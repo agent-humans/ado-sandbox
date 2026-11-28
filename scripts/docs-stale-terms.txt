@@ -1,6 +1,6 @@
 # Terms that were renamed or removed. scripts/check-docs.sh fails if any of
-# these appear in AGENTS.md, CLAUDE.md, docs/*.md (except the progress.md
-# session log) or skills. Decision records are not checked: they are history.
+# these appear in AGENTS.md, CLAUDE.md, docs/*.md or skills. History is not
+# checked: decision records, docs/session-log.md and docs/failures.md.
 #
 # When you rename or remove something, add the old name here, with a comment
 # saying what replaced it. Exact text match, case-sensitive.
@@ -24,6 +24,13 @@ pipeline-test.sh
 run-pipeline-test.py
 tests/unit/
 unittest
+# The plain Bash tests were ported to bats; their helper library is gone (decision 0023)
+check-tests-test.sh
+failure-hook-test.sh
+context-hook-test.sh
+tests/lib/assert.sh
+# The session log moved out of progress.md into docs/session-log.md (decision 0024)
+add a session log entry at the bottom
 # Tasks are rejected; there is no skip flag (decision 0012)
 --skip-tasks
 task-shims

@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Records failed implementation attempts in docs/failures.md (decision 0021).
 #   failure-hook.sh record   reads PostToolUseFailure JSON on stdin. Writes a
-#                            line only when a command that runs a test file
-#                            (tests/**/*-test.bats, or the transitional
-#                            *-test.sh) fails AND an artifact the test covers
+#                            line only when a command that runs a bats test
+#                            (tests/**/*-test.bats) fails AND an artifact it covers
 #                            changed after the test did: a failed green
 #                            attempt. Red runs and other failures are ignored.
 #   failure-hook.sh note <requirement or test> <what was tried, why it failed>
@@ -124,7 +123,7 @@ case "$mode" in
     input="$(cat)"
     [[ "$(json_value tool_name)" == "Bash" ]] || exit 0
     cmd="$(json_value command | tr '\\' '/')"
-    test_path="$(printf '%s' "$cmd" | grep -oE "[^ \"']*tests/[^ \"']*-test\.(bats|sh)" | head -n 1)"
+    test_path="$(printf '%s' "$cmd" | grep -oE "[^ \"']*tests/[^ \"']*-test\.bats" | head -n 1)"
     [[ -z "$test_path" ]] && exit 0
     test_rel="$(relative "$test_path")"
     [[ -n "$test_rel" && -f "$test_rel" ]] || exit 0

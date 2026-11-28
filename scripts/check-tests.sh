@@ -8,8 +8,9 @@
 #   scripts/check-tests.sh --all       check every artifact in the repository
 #
 # Artifacts are the paths matched by tests/artifact-paths.txt. A test covers a
-# path when a file under tests/ named <name>-test.sh or <name>-test.py (outside
-# tests/fixtures/) has a line "# Covers: <glob> [<glob>...]" that matches it.
+# path when a bats file under tests/ named <name>-test.bats (outside
+# tests/fixtures/) has a line "# Covers: <glob> [<glob>...]" that matches it
+# (decision 0019).
 # Exit code: 0 when every artifact checked is covered, 1 otherwise.
 set -euo pipefail
 
@@ -65,7 +66,7 @@ if [[ -d tests ]]; then
     # Split on spaces without glob expansion, so "sandbox/*" stays a pattern.
     read -r -a pats <<< "$line"
     cover_patterns+=("${pats[@]}")
-  done < <(find tests -type f \( -name '*-test.sh' -o -name '*-test.py' \) -not -path 'tests/fixtures/*' -exec grep -hE '^[[:space:]]*(#|//)[[:space:]]*Covers:' {} + 2>/dev/null || true)
+  done < <(find tests -type f -name '*-test.bats' -not -path 'tests/fixtures/*' -exec grep -hE '^[[:space:]]*(#|//)[[:space:]]*Covers:' {} + 2>/dev/null || true)
 fi
 
 is_artifact() {
@@ -109,7 +110,7 @@ if (( ${#missing[@]} > 0 )); then
     echo "FAIL: $rel is an artifact (see $ARTIFACTS) but no test covers it." >&2
   done
   cat >&2 <<'EOF'
-Write the test first: add or extend a test under tests/ (named <name>-test.sh or <name>-test.py),
+Write the test first: add or extend a bats test under tests/ (named <name>-test.bats),
 add a line "# Covers: <path or glob>" for the artifact, run it and see it fail,
 and only then write the artifact. See .claude/skills/test-first/SKILL.md.
 EOF

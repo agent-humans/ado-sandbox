@@ -39,8 +39,6 @@ Docs-only changes need no new test; `scripts/check-docs.sh` covers them.
 - Tag tests that need Docker with `# bats test_tags=docker`, and call `require_docker`.
 - Run one file with `vendor/bats/bats-core/bin/bats tests/<name>-test.bats`, and everything with `tests/run-all.sh`.
 
-*Transition:* until `vendor/bats/` exists, the only test is the plain Bash `tests/check-tests-test.sh`. The first build step vendors bats and ports that test.
-
 Put it where the requirement belongs:
 
 | Requirement area | Test location |
@@ -75,7 +73,8 @@ Rules for the test:
 ### 5. Run it: GREEN
 
 - Run the new test and see it pass.
-- Run the **whole suite** to catch regressions, and run `bash scripts/check-docs.sh`.
+- **Prove it can fail:** `bash scripts/check-red.sh tests/<name>-test.bats`. It deletes the covered artifacts in a throwaway copy and requires the test to fail (decision 0023). A test that still passes is vacuous: fix the test, not the check. This matters most when a test is added for an artifact that already exists, because then there was no natural red run.
+- Run the **whole suite** (`tests/run-all.sh`) to catch regressions, and run `bash scripts/check-docs.sh` and `bash scripts/check-guards.sh`.
 - Clean up with the tests green. Tidy the artifact and the test, then run everything again.
 
 ### 5a. When the artifact won't go green

@@ -43,6 +43,12 @@
           },
           {
             "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/check-guards.sh\" --hook stop",
+            "timeout": 15,
+            "statusMessage": "Checking the enforcement is switched on"
+          },
+          {
+            "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/hooks/context-hook.sh\"",
             "timeout": 10
           }
@@ -68,6 +74,11 @@
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/hooks/failure-hook.sh\" recent",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/check-guards.sh\" --hook session",
             "timeout": 15
           }
         ]

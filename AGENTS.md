@@ -22,11 +22,15 @@ It does **not** connect to Azure DevOps or register an agent. It is a local harn
 
 `AGENTS.md` is the source of truth. The docs below explain and expand on it, and must not contradict it.
 
-**Every session:** read [docs/progress.md](docs/progress.md) after this file, and the recent entries in [docs/failures.md](docs/failures.md) (Claude Code shows them when a session starts), before you start work. Before you finish, update progress.md's current state, known issues and next steps, and add a session log entry at the bottom.
+**Every session** ([0024](docs/decisions/0024-session-handoff-structure.md)):
+
+1. **Start:** read [docs/progress.md](docs/progress.md) after this file, especially "Awaiting the repository owner", and the recent entries in [docs/failures.md](docs/failures.md). Claude Code shows the failures and any guard warnings when the session starts.
+2. **Finish:** rewrite progress.md so it's true again (current state, environment, awaiting the owner, known issues, next steps). Append an entry to [docs/session-log.md](docs/session-log.md). The Stop hook blocks until progress.md is newer than every file you changed.
 
 | Doc | Covers |
 | --- | --- |
-| [docs/progress.md](docs/progress.md) | Where the project stands: current state, known issues, next steps, session log |
+| [docs/progress.md](docs/progress.md) | The present: current state, environment, awaiting the owner, known issues, next steps |
+| [docs/session-log.md](docs/session-log.md) | One entry per session: what was done and learned. **Append-only**, not loaded at start |
 | [docs/architecture.md](docs/architecture.md) | Design, components, run flow, security model, key decisions, open questions |
 | [docs/decisions/](docs/decisions/README.md) | Decision records: why each decision was made and what was rejected. **Append-only** |
 | [docs/failures.md](docs/failures.md) | Failed implementation attempts, one line each. **Append-only** |
@@ -51,9 +55,19 @@ It does **not** connect to Azure DevOps or register an agent. It is a local harn
 - every doc registered in the table above;
 - relative links resolve;
 - decision record numbering, index and append-only history;
-- `docs/progress.md` updated after other docs.
+- `docs/progress.md` updated after **any** change in the repository: docs, code, tests or settings ([0023](docs/decisions/0023-guard-enforcement-and-prove-red.md)).
 
-Claude Code runs it through hooks in `.claude/settings.json`: after every `.md` edit, and before finishing a turn. Another Stop hook shows you the estimated context window used and left ([0022](docs/decisions/0022-report-context-window-at-stop.md)). Other agents must run it themselves. When you rename or remove a term, add the old name to `scripts/docs-stale-terms.txt`. `CLAUDE.md` only imports this file and `docs/progress.md`; never put rules there.
+Claude Code runs it through hooks in `.claude/settings.json`: after every `.md` edit, and before finishing a turn. `scripts/check-guards.sh` checks, before every finish and at every session start, that the hooks, the artifact list and the enforcement files are all still in place ([0023](docs/decisions/0023-guard-enforcement-and-prove-red.md)). **Never remove or weaken a guard, hook or check to get past it.** Another Stop hook shows you the estimated context window used and left ([0022](docs/decisions/0022-report-context-window-at-stop.md)). Other agents must run `scripts/check-docs.sh`, `scripts/check-tests.sh --all` and `scripts/check-guards.sh` themselves. When you rename or remove a term, add the old name to `scripts/docs-stale-terms.txt`. `CLAUDE.md` only imports this file and `docs/progress.md`; never put rules there.
+
+## Working with the repository owner
+
+- **Planning days stay planning.** When the owner says a session is for planning, change docs only: no artifacts, no builds.
+- **Ask before anything outward-facing or hard to undo:** downloads, network access beyond what's already approved, pushing, and deleting or resetting history files.
+- **The owner's questions are the owner's.** Never resolve an item in progress.md's "Awaiting the repository owner", an open question in `docs/architecture.md` §10, or a Proposed decision record. Add new ones to that list. If work has to build on a Proposed decision, say so, and record it in the session log.
+- **Record decisions.** Any choice the owner makes about scope, design or process becomes a decision record, through the update-docs skill.
+- **Answer questions directly and briefly.** Offer pages or extra work in one line, rather than producing them unasked.
+- **Change repository files with the Edit and Write tools, not shell commands** (`sed -i`, redirects, scripts that write files). Shell writes skip the hooks that check each change. A shell write is allowed only as a repair the hooks can't allow, for example fixing a broken checker. Explain it in the session log.
+- **Commit at the end of a change** once all checks pass, with the attribution trailer. Never push without being asked.
 
 ## Hard requirements
 
@@ -134,10 +148,14 @@ The repository starts empty. Build toward this structure, and keep it updated he
 ├── scripts/
 │   ├── check-docs.sh         # Enforces the docs rules
 │   ├── check-tests.sh        # Refuses artifacts that no test covers
+│   ├── check-guards.sh       # Fails if hooks, artifact list or enforcement files are missing
+│   ├── check-red.sh          # Proves each test fails without its artifacts
+│   ├── doctor.sh             # Reports which tools are available
 │   ├── docs-stale-terms.txt  # Renamed or removed terms that must not return
 │   └── hooks/                # Claude Code hooks: docs-hook.sh, tests-hook.sh, failure-hook.sh, context-hook.sh
 ├── docs/
-│   ├── progress.md           # Session handoff: state, issues, next steps, log
+│   ├── progress.md           # Session handoff: the present only
+│   ├── session-log.md        # Append-only history, one entry per session
 │   ├── failures.md           # Append-only failure log, written by failure-hook.sh
 │   ├── architecture.md       # Design and decisions summary
 │   └── decisions/            # Append-only decision records (NNNN-slug.md)
@@ -159,12 +177,13 @@ The repository starts empty. Build toward this structure, and keep it updated he
 │   ├── hello.sh
 │   ├── steps.yml
 │   └── pipelines/            # Real fully built pipelines (secrets removed); acceptance tests
-├── vendor/bats/              # Pinned bats-core, bats-support, bats-assert, bats-file
+├── vendor/bats/              # Pinned bats-core, bats-support, bats-assert, bats-file (VERSIONS)
 └── tests/                    # bats-core tests, written BEFORE their artifacts (Test first)
     ├── run-all.sh            # Runs every *-test.bats (--fast skips docker-tagged tests)
-    ├── helpers/common.bash   # Loads the bats libraries; run_in_sandbox, require_docker
+    ├── helpers/              # common.bash (libraries, require_docker, make_repo), docs.bash
     ├── artifact-paths.txt    # Which paths are artifacts and need a covering test
-    ├── check-tests-test.bats # check-tests.sh and tests-hook.sh
+    ├── *-test.bats           # Tooling: check-tests, check-docs, docs-hook, failure-hook,
+    │                         #   context-hook, guards, check-red, doctor
     ├── network-test.bats     # Allowlisted host reachable; everything else blocked
     ├── sudo-test.bats        # Non-root user with working passwordless sudo
     ├── runner-test.bats      # run-pipeline.py through its CLI, including --plan
@@ -189,11 +208,11 @@ Never weaken, skip or delete a test to make an artifact pass. A bug fix starts w
 - Test names are requirement sentences: `@test "a host not on the allowlist is blocked"`.
 - Assertions use the bats-assert and bats-file libraries, loaded through `tests/helpers/common.bash`.
 - bats is vendored in `vendor/bats/`, so there's nothing to install. Run everything with `tests/run-all.sh`.
-- Tests that need Docker are tagged `docker` and call `require_docker`. When they're skipped, the change is unverified.
+- Tests that need Docker are tagged `docker` and call `require_docker`. When they're skipped, the change is unverified. The only other allowed skip is `require_windows`, for Windows path handling.
+- **Prove the test can fail:** `bash scripts/check-red.sh tests/<name>-test.bats` deletes the covered artifacts in a throwaway copy, and requires the test to fail ([0023](docs/decisions/0023-guard-enforcement-and-prove-red.md)).
 
 Details are in [docs/architecture.md §4.5](docs/architecture.md#45-test-suite-tests-bats-core).
 
-*Transition:* bats isn't vendored yet. Until it is, the plain Bash tests `tests/check-tests-test.sh`, `tests/failure-hook-test.sh` and `tests/context-hook-test.sh` (with `tests/lib/assert.sh`) stay, and `scripts/check-tests.sh` still accepts them. See `docs/progress.md`.
 
 **Enforcement** ([0019](docs/decisions/0019-bats-core-for-tests.md)):
 
@@ -303,7 +322,8 @@ Before you call a change done (every test here was written before its artifact; 
 5. `tests/pipeline-test.bats` and `tests/runner-test.bats` pass. Every example and every pipeline in `examples/pipelines/` produces the expected exit code and output. The tests include a deliberately failing step, and a pipeline with a `task:` step that must be rejected before anything runs.
 6. `shellcheck` passes on all shell scripts.
 7. `scripts/check-docs.sh` passes.
-8. `scripts/check-tests.sh --all` passes, and `tests/run-all.sh` passes with no `docker` tests skipped.
+8. `scripts/check-tests.sh --all` and `scripts/check-guards.sh` pass, and `tests/run-all.sh` passes with no `docker` tests skipped.
+9. `scripts/check-red.sh --all` passes: every test fails without its artifacts.
 
 If you cannot run Docker in your environment, say so explicitly. Do not claim the change is verified.
 

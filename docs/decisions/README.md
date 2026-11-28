@@ -77,3 +77,5 @@ Each record has one area, so related decisions can be found together.
 | [0020](0020-record-every-failure.md) | Record every failure in an append-only `docs/failures.md` | dev-experience | Superseded by 0021 |
 | [0021](0021-failures-are-implementation-failures.md) | `docs/failures.md` records failed implementation attempts only | dev-experience | Accepted |
 | [0022](0022-report-context-window-at-stop.md) | Show the context window used and left when each turn ends | dev-experience | Accepted |
+| [0023](0023-guard-enforcement-and-prove-red.md) | Guard the enforcement, prove tests can fail, and track every change | testing | Accepted |
+| [0024](0024-session-handoff-structure.md) | Keep the session handoff short, explicit and current | docs | Accepted |

@@ -1,0 +1,114 @@
+#!/usr/bin/env bats
+# Requirement: decision 0023. The enforcement can't be switched off silently:
+# scripts/check-guards.sh verifies that the Claude Code hooks are configured,
+# that tests/artifact-paths.txt keeps its required entries, and that the
+# enforcement files exist. It runs before a turn ends (blocking) and when a
+# session starts (warning).
+# Covers: scripts/check-guards.sh .claude/settings.json
+
+REQUIRED_FILES=(
+  scripts/check-docs.sh scripts/check-tests.sh scripts/check-guards.sh scripts/check-red.sh
+  scripts/hooks/docs-hook.sh scripts/hooks/tests-hook.sh scripts/hooks/failure-hook.sh
+  scripts/hooks/context-hook.sh vendor/bats/bats-core/bin/bats tests/run-all.sh tests/helpers/common.bash
+)
+
+setup() {
+  load helpers/common
+  T="$BATS_TEST_TMPDIR/repo"
+  mkdir -p "$T/scripts" "$T/.claude" "$T/tests"
+  cp "$REPO_ROOT/scripts/check-guards.sh" "$T/scripts/" 2>/dev/null || true
+  cp "$REPO_ROOT/.claude/settings.json" "$T/.claude/"
+  cp "$REPO_ROOT/tests/artifact-paths.txt" "$T/tests/"
+  local f
+  for f in "${REQUIRED_FILES[@]}"; do
+    [[ -e "$T/$f" ]] && continue
+    mkdir -p "$(dirname "$T/$f")" && touch "$T/$f"
+  done
+}
+
+guards() { bash "$T/scripts/check-guards.sh" "$@"; }
+drop_line() { grep -vF -- "$2" "$T/$1" > "$T/$1.tmp"; mv "$T/$1.tmp" "$T/$1"; }
+
+@test "the real repository passes its guards" {
+  run bash "$REPO_ROOT/scripts/check-guards.sh"
+  assert_success
+  assert_output --partial "check-guards: OK"
+}
+
+@test "a copy of the real configuration passes" {
+  run guards
+  assert_success
+}
+
+@test "a missing PreToolUse tests hook fails" {
+  drop_line .claude/settings.json 'tests-hook.sh\" pre'
+  run guards
+  assert_failure 1
+  assert_output --partial "tests-hook.sh pre"
+}
+
+@test "missing Stop hooks fail" {
+  drop_line .claude/settings.json 'docs-hook.sh\" stop'
+  drop_line .claude/settings.json 'check-guards.sh\" --hook stop'
+  run guards
+  assert_failure 1
+  assert_output --partial "docs-hook.sh stop"
+  assert_output --partial "check-guards.sh --hook stop"
+}
+
+@test "missing failure and context hooks fail" {
+  drop_line .claude/settings.json 'failure-hook.sh\" record'
+  drop_line .claude/settings.json 'context-hook.sh'
+  run guards
+  assert_failure 1
+  assert_output --partial "failure-hook.sh record"
+  assert_output --partial "context-hook.sh"
+}
+
+@test "invalid settings JSON fails" {
+  command -v python3 >/dev/null 2>&1 || command -v python >/dev/null 2>&1 || skip "needs Python to check JSON"
+  printf '{ "hooks": ' > "$T/.claude/settings.json"
+  run guards
+  assert_failure 1
+  assert_output --partial "not valid JSON"
+}
+
+@test "a required artifact pattern removed from tests/artifact-paths.txt fails" {
+  drop_line tests/artifact-paths.txt 'sandbox/*'
+  run guards
+  assert_failure 1
+  assert_output --partial "sandbox/*"
+}
+
+@test "a missing enforcement file fails" {
+  rm "$T/scripts/check-red.sh"
+  run guards
+  assert_failure 1
+  assert_output --partial "scripts/check-red.sh"
+}
+
+@test "--hook stop blocks with exit 2 when a guard fails" {
+  drop_line tests/artifact-paths.txt 'scripts/*'
+  run bash -c "echo '{}' | bash '$T/scripts/check-guards.sh' --hook stop"
+  assert_failure 2
+  assert_output --partial "scripts/*"
+}
+
+@test "--hook stop doesn't block twice in a row" {
+  drop_line tests/artifact-paths.txt 'scripts/*'
+  run bash -c "echo '{\"stop_hook_active\": true}' | bash '$T/scripts/check-guards.sh' --hook stop"
+  assert_success
+}
+
+@test "--hook session warns but never blocks" {
+  drop_line tests/artifact-paths.txt 'scripts/*'
+  run bash -c "echo '{}' | bash '$T/scripts/check-guards.sh' --hook session"
+  assert_success
+  assert_output --partial "WARNING"
+}
+
+@test "--hook session is quiet when everything is in place" {
+  run bash -c "echo '{}' | bash '$T/scripts/check-guards.sh' --hook session"
+  assert_success
+  assert_output ""
+}

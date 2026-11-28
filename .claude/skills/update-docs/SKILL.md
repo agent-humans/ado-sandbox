@@ -94,7 +94,7 @@ A change is a decision when it settles a question about scope, requirements or d
 
 ### 5. Check consistency
 
-First run `bash scripts/check-docs.sh` and fix everything it reports. In Claude Code, hooks run it after each `.md` edit and before the turn ends, but run it yourself anyway. It checks the line limit, stale terms, doc registration, relative links, decision record numbering and append-only history, and progress.md freshness.
+First run `bash scripts/check-docs.sh` and `bash scripts/check-guards.sh`, and fix everything they report. In Claude Code, hooks run them after each `.md` edit and before the turn ends, but run them yourself anyway. `check-docs.sh` checks the line limit, stale terms, doc registration, relative links, decision record numbering and append-only history (through git), and whether progress.md is newer than every changed file. `check-guards.sh` checks that the hooks and enforcement are still switched on.
 
 If the change renames or removes something (a file, flag, step type or command), add the old name to `scripts/docs-stale-terms.txt` with a comment, so it can't come back.
 
@@ -111,8 +111,10 @@ Then confirm the things the script can't check:
 
 ### 6. Update `docs/progress.md`
 
-- Make **Current state**, **Known issues** and **Next steps** true again: remove what this change fixed, and add any new gaps it leaves.
-- At the end of the session, add a **Session log** entry at the bottom. The log is append-only: never edit old entries.
+- progress.md describes **only the present** (decision 0024). Make **Current state**, **Environment**, **Awaiting the repository owner**, **Known issues** and **Next steps** true again: remove what this change fixed, and add any new gaps it leaves. Keep it short; history doesn't belong here.
+- Put anything that needs the owner (an unanswered question, a Proposed decision, an offer waiting for a yes) under **Awaiting the repository owner**. Never resolve those items yourself.
+- If the tools changed, refresh **Environment** from `bash scripts/doctor.sh --markdown`.
+- At the end of the session, append an entry to **`docs/session-log.md`**: what was done, what was learned, and any shell writes you had to make. The log is append-only: never edit old entries.
 - Look at the new entries in `docs/failures.md` from this session (failed implementation attempts, decision 0021). If you abandoned an approach that the hook didn't catch, record it with `failure-hook.sh note`. Append a `- Lesson:` line under any that taught something, and move repeating failures into **Known issues**. Never edit existing lines in failures.md.
 
 ### 7. Report

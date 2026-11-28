@@ -23,11 +23,12 @@ fail() {
 LIMIT=500
 STALE_TERMS="scripts/docs-stale-terms.txt"
 
-# Docs that describe the present. Decision records and docs/failures.md are
-# excluded: they are append-only history and may name old things. failures.md
-# is written automatically, so it also must not trip the progress check.
+# Docs that describe the present. The append-only history files (decision
+# records, docs/session-log.md, docs/failures.md) are excluded: they may name
+# old things, and appending to them doesn't require a progress update.
+HISTORY_DOCS=(docs/session-log.md docs/failures.md)
 current_docs=(AGENTS.md CLAUDE.md)
-while IFS= read -r f; do current_docs+=("$f"); done < <(find docs -maxdepth 1 -name '*.md' -not -name 'failures.md' | sort)
+while IFS= read -r f; do current_docs+=("$f"); done < <(find docs -maxdepth 1 -name '*.md' -not -name 'failures.md' -not -name 'session-log.md' | sort)
 while IFS= read -r f; do current_docs+=("$f"); done < <(find .claude/skills -name 'SKILL.md' 2>/dev/null | sort)
 
 decision_records=()
@@ -131,15 +132,24 @@ else
   echo "note: append-only check for decision records skipped (no git repository or no commits yet)."
 fi
 
-# 7. docs/progress.md is updated after any other doc changes.
+# 7. docs/progress.md is updated after ANY change in the repository (docs,
+#    code, tests, settings), so the next session never inherits a stale state.
+#    Exempt: git internals, vendored code, local files, and the append-only
+#    history files.
 if (( check_progress == 1 )) && [[ -f docs/progress.md ]]; then
   newer=()
-  for f in "${current_docs[@]}" docs/decisions/README.md "${decision_records[@]}"; do
-    [[ -f "$f" && "$f" != "docs/progress.md" ]] || continue
+  while IFS= read -r f; do
+    f="${f#./}"
+    case "$f" in
+      docs/progress.md|*.local.*) continue ;;
+    esac
+    for h in "${HISTORY_DOCS[@]}"; do [[ "$f" == "$h" ]] && continue 2; done
     [[ "$f" -nt docs/progress.md ]] && newer+=("$f")
-  done
+  done < <(find . -type f -not -path './.git/*' -not -path './vendor/*' | sort)
   if (( ${#newer[@]} > 0 )); then
-    fail "docs/progress.md is older than: ${newer[*]}. Update its current state, known issues and next steps, and add a session log entry."
+    shown="${newer[*]:0:10}"
+    (( ${#newer[@]} > 10 )) && shown="$shown (and $(( ${#newer[@]} - 10 )) more)"
+    fail "docs/progress.md is older than: $shown. Update its current state, known issues, next steps and awaiting-owner list, and append an entry to docs/session-log.md."
   fi
 fi
 

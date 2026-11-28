@@ -1,0 +1,7 @@
+# Vendored bats libraries (decision 0019). Update deliberately: fetch the new tag,
+# replace the folder, update this file, and run tests/run-all.sh.
+# name tag commit
+bats-core v1.14.0 eb7f42f8d608ac693d7a4b67474f6714ea68cfc5
+bats-support v0.3.0 24a72e14349690bcbf7c151b9d2d1cdd32d36eb1
+bats-assert v2.2.4 f1e9280eaae8f86cbe278a687e6ba755bc802c1a
+bats-file v0.4.0 13ad5e2ffcc360281432db3d43a306f7b3667d60

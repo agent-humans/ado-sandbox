@@ -258,9 +258,10 @@ setup() {
 | Test names | A requirement sentence that must be true: `@test "a task step is rejected before any step runs"` |
 | Traceability | Each file starts with a `# Requirement:` comment naming its source, and a `# Covers:` line listing the artifact globs it covers |
 | Assertions | bats-assert and bats-file. No hand-written `[ ... ]` checks where an assertion exists, because assertions print what they expected and what they got |
-| Helpers | `tests/helpers/common.bash`: `require_docker`, `run_in_sandbox <cmd>`, `run_sandbox <mode> <file>` (the host wrapper), `fixture <name>`, and Windows path handling in one place |
+| Helpers | `tests/helpers/common.bash`: `require_docker`, `require_windows`, `make_repo <paths>` (a throwaway copy of repository files), `win_path`, `fixture <name>`. Planned with the sandbox: `run_in_sandbox <cmd>` and `run_sandbox <mode> <file>` (the host wrapper) |
 | Tags | `docker` for tests that need Docker, plus area tags (`network`, `sudo`, `runner`, `pipeline`). `tests/run-all.sh --fast` runs `--filter-tags '!docker'` for a quick loop |
-| Skips | Only `require_docker` may skip, and it prints why. A skipped test is unverified, never passed |
+| Skips | Only `require_docker` (and `require_windows`, for Windows path checks) may skip, and it prints why. A skipped test is unverified, never passed |
+| Red proof | `scripts/check-red.sh <test>` or `--all` deletes the covered artifacts in a throwaway copy and requires each test to fail, which catches vacuous tests ([decision 0023](decisions/0023-guard-enforcement-and-prove-red.md)) |
 | Isolation | Each test creates what it needs in `$BATS_TEST_TMPDIR` and starts from a clean sandbox container. Tests don't depend on each other's order |
 | Output | The default pretty output locally; `--formatter junit` once CI exists |
 
@@ -397,7 +398,7 @@ When an open question below is answered, write a decision record for it, then re
 Every step is **test first** ([decision 0016](decisions/0016-test-first.md)): write the tests for the step's requirements, see them fail, then build the artifact until they pass. The [test-first skill](../.claude/skills/test-first/SKILL.md) describes the workflow.
 
 1. **Collect real inputs first.** Download the full YAML of two or three real pipelines into `examples/pipelines/`, after removing any secrets. Rewrite any `task:` steps as bash steps. Record each pipeline's expected result in `tests/fixtures/pipelines/`. These are the acceptance tests for the primary goal, and they show which features matter.
-2. **Test harness:** vendor bats-core, bats-support, bats-assert and bats-file into `vendor/bats/` at pinned tags. Write `tests/helpers/common.bash` and `tests/run-all.sh`. Port `tests/check-tests-test.sh` to `tests/check-tests-test.bats`, then restrict `scripts/check-tests.sh` to `*-test.bats` and delete `tests/lib/`. All of it test-first (§4.5).
+2. **Test harness.** *Done 2026-11-27:* bats-core and its libraries are vendored in `vendor/bats/`, with `tests/helpers/` and `tests/run-all.sh`. The tooling tests are ported to bats, and `scripts/check-tests.sh` accepts only `*-test.bats`.
 3. **Sandbox image:** tests for Ubuntu LTS, the non-root `vsts` user with sudo, and script mode (`tests/sudo-test.bats`). Then the `Dockerfile` and `entrypoint.sh`, run with `--network none`.
 4. **Network boundary:** `tests/network-test.bats`, covering every case in `AGENTS.md`. Then the proxy image, `compose.yaml` with both networks, and allowlist handling.
 5. **Wrappers:** tests for `run-sandbox` (exit codes, mounts, blocked-host summary). Then `run-sandbox` (Bash) and `run-sandbox.ps1`.
