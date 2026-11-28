@@ -37,8 +37,8 @@ It does **not** connect to Azure DevOps or register an agent. It is a local harn
 
 **Failed implementation attempts are recorded** ([0021](docs/decisions/0021-failures-are-implementation-failures.md)). `docs/failures.md` is for failures to implement something, not for every failed command.
 
-- **Automatic:** when a test run fails after an artifact it covers has changed (a failed green attempt), `scripts/hooks/failure-hook.sh` appends a line. Expected red runs, other failed commands, and hook blocks are not recorded.
-- **By hand:** when you abandon an approach, revert an attempt, or can't meet a requirement, record it with `bash scripts/hooks/failure-hook.sh note "<requirement or test>" "<what was tried and why it failed>"`.
+- **Automatic:** when a test run fails after an artifact it covers has changed (a failed green attempt), `.claude/hooks/failure-hook.sh` appends a line. Expected red runs, other failed commands, and hook blocks are not recorded.
+- **By hand:** when you abandon an approach, revert an attempt, or can't meet a requirement, record it with `bash .claude/hooks/failure-hook.sh note "<requirement or test>" "<what was tried and why it failed>"`.
 - Never edit or delete lines. When a failure teaches something, append an indented `- Lesson:` line under it. A failure that keeps coming back belongs in progress.md's known issues.
 - Run tests directly, not piped into `grep` or `tail`, so their exit code reaches the hook.
 
@@ -63,7 +63,7 @@ Any change to scope, requirements or design that settles a question needs a deci
 - decision record numbering, index, an explicit status, and append-only history once decided;
 - `docs/progress.md` updated after **any** change in the repository: docs, code, tests or settings ([0023](docs/decisions/0023-guard-enforcement-and-prove-red.md)).
 
-Claude Code runs it through hooks in `.claude/settings.json`: after every `.md` edit, and before finishing a turn. `scripts/check-guards.sh` checks, before every finish and at every session start, that the hooks, the artifact list and the enforcement files are all still in place ([0023](docs/decisions/0023-guard-enforcement-and-prove-red.md)). **Never remove or weaken a guard, hook or check to get past it.** Another Stop hook shows you the estimated context window used and left ([0022](docs/decisions/0022-report-context-window-at-stop.md)). Other agents must run `scripts/check-docs.sh`, `scripts/check-tests.sh --all` and `scripts/check-guards.sh` themselves. When you rename or remove a term, add the old name to `scripts/docs-stale-terms.txt`. `CLAUDE.md` only imports this file and `docs/progress.md`; never put rules there.
+Claude Code runs it through hooks configured in `.claude/settings.json`, with the hook scripts in `.claude/hooks/` ([0027](docs/decisions/0027-hooks-in-claude-hooks.md)): after every `.md` edit, and before finishing a turn. `scripts/check-guards.sh` checks, before every finish and at every session start, that the hooks, the artifact list and the enforcement files are all still in place ([0023](docs/decisions/0023-guard-enforcement-and-prove-red.md)). **Never remove or weaken a guard, hook or check to get past it.** Another Stop hook shows you the estimated context window used and left ([0022](docs/decisions/0022-report-context-window-at-stop.md)). Other agents must run `scripts/check-docs.sh`, `scripts/check-tests.sh --all` and `scripts/check-guards.sh` themselves. When you rename or remove a term, add the old name to `scripts/docs-stale-terms.txt`. `CLAUDE.md` only imports this file and `docs/progress.md`; never put rules there.
 
 ## Working with the repository owner
 
@@ -147,7 +147,8 @@ The repository starts empty. Build toward this structure, and keep it updated he
 ├── README.md                 # User-facing quick start
 ├── .gitattributes            # LF line endings
 ├── .claude/
-│   ├── settings.json         # Hooks that run scripts/check-docs.sh
+│   ├── settings.json         # Hook configuration: runs the scripts in .claude/hooks/
+│   ├── hooks/                # Hook scripts (0027): docs-hook.sh, tests-hook.sh, failure-hook.sh, context-hook.sh
 │   └── skills/
 │       ├── update-docs/SKILL.md  # How docs are updated (AGENTS.md → docs/)
 │       └── test-first/SKILL.md   # Write the failing test, then the artifact
@@ -157,8 +158,7 @@ The repository starts empty. Build toward this structure, and keep it updated he
 │   ├── check-guards.sh       # Fails if hooks, artifact list or enforcement files are missing
 │   ├── check-red.sh          # Proves each test fails without its artifacts
 │   ├── doctor.sh             # Reports which tools are available
-│   ├── docs-stale-terms.txt  # Renamed or removed terms that must not return
-│   └── hooks/                # Claude Code hooks: docs-hook.sh, tests-hook.sh, failure-hook.sh, context-hook.sh
+│   └── docs-stale-terms.txt  # Renamed or removed terms that must not return
 ├── docs/
 │   ├── progress.md           # Session handoff: the present only
 │   ├── session-log.md        # Append-only history, one entry per session

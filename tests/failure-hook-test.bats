@@ -3,18 +3,18 @@
 # decision 0021. docs/failures.md records failed implementation attempts: a
 # bats test run that fails after an artifact it covers has changed, or an
 # entry written by hand. Expected red runs and other failures are not recorded.
-# Covers: scripts/hooks/failure-hook.sh
+# Covers: .claude/hooks/failure-hook.sh
 
 setup() {
   load helpers/common
-  T="$(make_repo scripts/hooks/failure-hook.sh)"
+  T="$(make_repo .claude/hooks/failure-hook.sh)"
   mkdir -p "$T/docs" "$T/tests" "$T/sandbox" "$T/proxy"
   LOG="$T/docs/failures.md"
   printf '#!/usr/bin/env bats\n# Covers: sandbox/*\n' > "$T/tests/entry-test.bats"
   printf '#!/usr/bin/env bats\n# Covers: proxy/*\n' > "$T/tests/net-test.bats"
 }
 
-record() { printf '%s' "$1" | bash "$T/scripts/hooks/failure-hook.sh" record; }
+record() { printf '%s' "$1" | bash "$T/.claude/hooks/failure-hook.sh" record; }
 # bash_failed <command> <error>: a PostToolUseFailure payload for Bash.
 bash_failed() {
   local cmd="${1//\\/\\\\}"
@@ -89,6 +89,15 @@ artifact_newer_than_test() {
   assert_success
 }
 
+@test "the new log's header gives the hook's path in .claude/hooks/ (decision 0027)" {
+  artifact_newer_than_test
+  bash_failed "vendor/bats/bats-core/bin/bats tests/entry-test.bats" "not ok 1 x"
+  run grep -F 'bash .claude/hooks/failure-hook.sh note' "$LOG"
+  assert_success
+  run grep -F 'scripts/hooks' "$LOG"
+  assert_failure
+}
+
 @test "passing lines are left out of the entry" {
   artifact_newer_than_test
   bash_failed "vendor/bats/bats-core/bin/bats tests/entry-test.bats" "ok 1 first thing\nnot ok 2 broken"
@@ -122,14 +131,14 @@ artifact_newer_than_test() {
 # --- recorded by hand ---
 
 @test "note records an abandoned attempt and names the requirement" {
-  run bash "$T/scripts/hooks/failure-hook.sh" note "hard requirement 3" "Tried iptables in the container; root can remove the rules, so abandoned"
+  run bash "$T/.claude/hooks/failure-hook.sh" note "hard requirement 3" "Tried iptables in the container; root can remove the rules, so abandoned"
   assert_success
   run grep -F '· hard requirement 3 · Tried iptables' "$LOG"
   assert_success
 }
 
 @test "secrets are redacted" {
-  bash "$T/scripts/hooks/failure-hook.sh" note "network" "curl -H 'Authorization: Bearer abc123secret' token=abc123secret password=hunter2"
+  bash "$T/.claude/hooks/failure-hook.sh" note "network" "curl -H 'Authorization: Bearer abc123secret' token=abc123secret password=hunter2"
   run grep -E 'abc123secret|hunter2' "$LOG"
   assert_failure
 }
@@ -137,9 +146,9 @@ artifact_newer_than_test() {
 # --- recent ---
 
 @test "recent shows the latest entries, the count and where the log is" {
-  bash "$T/scripts/hooks/failure-hook.sh" note "req a" "first"
-  bash "$T/scripts/hooks/failure-hook.sh" note "req b" "second"
-  run bash "$T/scripts/hooks/failure-hook.sh" recent
+  bash "$T/.claude/hooks/failure-hook.sh" note "req a" "first"
+  bash "$T/.claude/hooks/failure-hook.sh" note "req b" "second"
+  run bash "$T/.claude/hooks/failure-hook.sh" recent
   assert_success
   assert_output --partial "req b"
   assert_output --partial "2 of 2"
@@ -147,7 +156,7 @@ artifact_newer_than_test() {
 }
 
 @test "recent prints nothing when there is no log" {
-  run bash "$T/scripts/hooks/failure-hook.sh" recent
+  run bash "$T/.claude/hooks/failure-hook.sh" recent
   assert_success
   assert_output ""
 }

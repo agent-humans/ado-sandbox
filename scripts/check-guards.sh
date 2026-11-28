@@ -20,23 +20,24 @@ ARTIFACTS="tests/artifact-paths.txt"
 
 # "<event key>|<text that must appear in the settings file>|<label>"
 REQUIRED_HOOKS=(
-  'PreToolUse|scripts/hooks/tests-hook.sh\" pre|tests-hook.sh pre (PreToolUse)'
-  'PostToolUse|scripts/hooks/docs-hook.sh\" post|docs-hook.sh post (PostToolUse)'
-  'Stop|scripts/hooks/docs-hook.sh\" stop|docs-hook.sh stop (Stop)'
-  'Stop|scripts/hooks/tests-hook.sh\" stop|tests-hook.sh stop (Stop)'
+  'PreToolUse|.claude/hooks/tests-hook.sh\" pre|tests-hook.sh pre (PreToolUse)'
+  'PostToolUse|.claude/hooks/docs-hook.sh\" post|docs-hook.sh post (PostToolUse)'
+  'Stop|.claude/hooks/docs-hook.sh\" stop|docs-hook.sh stop (Stop)'
+  'Stop|.claude/hooks/tests-hook.sh\" stop|tests-hook.sh stop (Stop)'
   'Stop|scripts/check-guards.sh\" --hook stop|check-guards.sh --hook stop (Stop)'
-  'Stop|scripts/hooks/context-hook.sh|context-hook.sh (Stop)'
-  'PostToolUseFailure|scripts/hooks/failure-hook.sh\" record|failure-hook.sh record (PostToolUseFailure)'
-  'SessionStart|scripts/hooks/failure-hook.sh\" recent|failure-hook.sh recent (SessionStart)'
+  'Stop|.claude/hooks/context-hook.sh|context-hook.sh (Stop)'
+  'PostToolUseFailure|.claude/hooks/failure-hook.sh\" record|failure-hook.sh record (PostToolUseFailure)'
+  'SessionStart|.claude/hooks/failure-hook.sh\" recent|failure-hook.sh recent (SessionStart)'
   'SessionStart|scripts/check-guards.sh\" --hook session|check-guards.sh --hook session (SessionStart)'
 )
 
-REQUIRED_ARTIFACT_PATTERNS=(Dockerfile compose.yaml 'proxy/*' 'sandbox/*' 'bin/*' 'scripts/*' .claude/settings.json)
+REQUIRED_ARTIFACT_PATTERNS=(Dockerfile compose.yaml 'proxy/*' 'sandbox/*' 'bin/*' 'scripts/*' .claude/settings.json '.claude/hooks/*')
 
+# The hook scripts live in .claude/hooks/ (decision 0027).
 REQUIRED_FILES=(
   scripts/check-docs.sh scripts/check-tests.sh scripts/check-guards.sh scripts/check-red.sh
-  scripts/hooks/docs-hook.sh scripts/hooks/tests-hook.sh scripts/hooks/failure-hook.sh
-  scripts/hooks/context-hook.sh vendor/bats/bats-core/bin/bats tests/run-all.sh tests/helpers/common.bash
+  .claude/hooks/docs-hook.sh .claude/hooks/tests-hook.sh .claude/hooks/failure-hook.sh
+  .claude/hooks/context-hook.sh vendor/bats/bats-core/bin/bats tests/run-all.sh tests/helpers/common.bash
 )
 
 problems=()

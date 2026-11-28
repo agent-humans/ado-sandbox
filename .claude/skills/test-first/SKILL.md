@@ -80,7 +80,7 @@ Rules for the test:
 ### 5a. When the artifact won't go green
 
 - A test run that fails after you changed a covered artifact is a **failed implementation attempt**. The PostToolUseFailure hook records it in `docs/failures.md` (decision 0021), so run tests directly, not piped into `grep` or `tail`.
-- If you abandon an approach, revert an attempt, or conclude a requirement can't be met as written, record it by hand: `bash scripts/hooks/failure-hook.sh note "<requirement or test>" "<what was tried and why it failed>"`. If it taught something, add a `- Lesson:` line.
+- If you abandon an approach, revert an attempt, or conclude a requirement can't be met as written, record it by hand: `bash .claude/hooks/failure-hook.sh note "<requirement or test>" "<what was tried and why it failed>"`. If it taught something, add a `- Lesson:` line.
 - Expected red runs (step 3) are not failures, and aren't recorded.
 
 ### 6. Record and report

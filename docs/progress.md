@@ -10,11 +10,11 @@ The handoff between sessions. It describes **only the present**, and is rewritte
 
 | Area | State |
 | --- | --- |
-| Docs | `AGENTS.md` (source of truth, under 500 lines), `docs/architecture.md` (draft design), decision records 0001–0026 (each explicitly Proposed, a draft, or decided and append-only: 0026), the append-only `docs/session-log.md` and `docs/failures.md` (empty: no failed attempts yet) |
+| Docs | `AGENTS.md` (source of truth, under 500 lines), `docs/architecture.md` (draft design), decision records 0001–0027 (each explicitly Proposed, a draft, or decided and append-only: 0026), the append-only `docs/session-log.md` and `docs/failures.md` (empty: no failed attempts yet) |
 | Git | Under git since 2026-11-27. Commit at the end of each change, once all checks pass |
-| Tests | bats-core 1.14.0, still vendored in `vendor/bats/`. Decision 0025 moves it to pnpm, which isn't built yet. 8 test files, 104 tests, all passing. `scripts/check-red.sh --all` proves every test fails without its artifacts |
+| Tests | bats-core 1.14.0, still vendored in `vendor/bats/`. Decision 0025 moves it to pnpm, which isn't built yet. 8 test files, 108 tests, all passing. `scripts/check-red.sh --all` proves every test fails without its artifacts |
 | Enforcement (Claude Code hooks) | Before an Edit or Write: an artifact needs a covering test. After a `.md` edit: docs check. At Stop: docs check (progress.md newer than every changed file), test coverage, guards, context window report. At SessionStart: recent failures, guard warnings. After a failed Bash command: failed green attempts are recorded |
-| Scripts | `check-docs.sh`, `check-tests.sh`, `check-guards.sh`, `check-red.sh`, `doctor.sh`, and `hooks/` (docs, tests, failure, context). All are artifacts, covered by tests |
+| Scripts | Checkers in `scripts/`: `check-docs.sh`, `check-tests.sh`, `check-guards.sh`, `check-red.sh`, `doctor.sh`. Hook scripts in `.claude/hooks/` (decision 0027): docs, tests, failure, context. All are artifacts, covered by tests |
 
 ## Environment
 

@@ -126,3 +126,7 @@ The append-only history of agent sessions on ci-sandbox (decision 0024). Add one
   - no record is deleted.
 - Test-first: 7 new cases in `check-docs-test.bats`, red 4/22, then green 22/22 after `check-docs.sh` learned `last_status` (the status at `HEAD` decides whether edits are allowed) and the explicit-status check. `check-red.sh` proves the test red. The real repository's 26 records all pass.
 - Updated `AGENTS.md`, the decisions README (rules renumbered 1–10), the update-docs skill, architecture §9 and progress.md.
+- **Hooks.** The owner chose the `.claude/hooks/` convention. Decision 0027 moves the four hook scripts there; the checkers stay in `scripts/`. `.claude/hooks/*` is a new required artifact pattern.
+- Test-first: pointed 5 test files and `tests/helpers/docs.bash` at the new path, and added 3 guard tests (pattern, old path, missing script) plus a failures.md header test. Red: 45, then 1 for the header. Green 108/108 after the move and the `settings.json`, `check-guards.sh` and header updates. `check-red.sh --all`: all 8 files red without their artifacts.
+- Docs: `AGENTS.md`, architecture (failure log row, §9), the test-first skill and progress.md. `scripts/hooks/` added to the stale terms. History keeps the old path.
+- **Shell write:** `git mv scripts/hooks .claude/hooks`, because Edit and Write can't move files and keep their git history. The contents didn't change in the move; the later edits went through Edit.

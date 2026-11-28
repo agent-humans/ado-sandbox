@@ -14,6 +14,7 @@ sandbox/*
 bin/*
 scripts/*
 .claude/settings.json
+.claude/hooks/*
 
 # Not artifacts:
 # - network/allowlist.txt is data owned by the repository owner; the code that

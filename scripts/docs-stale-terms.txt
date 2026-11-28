@@ -37,3 +37,5 @@ task-shims
 --task-shims
 # Multi-stage pipelines are the primary goal now (decision 0011)
 multi-stage or multi-job orchestration
+# Hook scripts moved to .claude/hooks/ (decision 0027)
+scripts/hooks/

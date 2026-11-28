@@ -3,7 +3,7 @@
 # every .md edit (without the progress check) and before a turn ends (with it),
 # sends failures back to the agent with exit 2, and never blocks twice in a
 # row. Its blocks are process checks, not failures to record.
-# Covers: scripts/hooks/docs-hook.sh
+# Covers: .claude/hooks/docs-hook.sh
 
 setup() {
   load helpers/common
@@ -11,8 +11,8 @@ setup() {
   make_docs_repo
 }
 
-post() { printf '{"tool_name":"Edit","tool_input":{"file_path":"%s"}}' "$1" | bash "$T/scripts/hooks/docs-hook.sh" post; }
-stop() { printf '%s' "$1" | bash "$T/scripts/hooks/docs-hook.sh" stop; }
+post() { printf '{"tool_name":"Edit","tool_input":{"file_path":"%s"}}' "$1" | bash "$T/.claude/hooks/docs-hook.sh" post; }
+stop() { printf '%s' "$1" | bash "$T/.claude/hooks/docs-hook.sh" stop; }
 
 @test "post ignores files that aren't Markdown" {
   echo "Use run-steps.py" >> "$T/docs/architecture.md"

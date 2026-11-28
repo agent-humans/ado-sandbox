@@ -2,20 +2,20 @@
 # Requirement: AGENTS.md "Test first"; decisions 0016, 0019 and 0021. An
 # artifact can't be written unless a tests/**/<name>-test.bats file declares
 # that it covers it. Hook blocks are not recorded as failures.
-# Covers: scripts/check-tests.sh scripts/hooks/tests-hook.sh
+# Covers: scripts/check-tests.sh .claude/hooks/tests-hook.sh
 
 setup() {
   load helpers/common
-  T="$(make_repo scripts/check-tests.sh scripts/hooks/tests-hook.sh scripts/hooks/failure-hook.sh tests/artifact-paths.txt)"
+  T="$(make_repo scripts/check-tests.sh .claude/hooks/tests-hook.sh .claude/hooks/failure-hook.sh tests/artifact-paths.txt)"
   mkdir -p "$T/sandbox" "$T/docs"
   # The copied scripts are artifacts themselves: cover them as the real repo does.
-  printf '# Covers: scripts/*\n' > "$T/tests/tooling-test.bats"
+  printf '# Covers: scripts/* .claude/hooks/*\n' > "$T/tests/tooling-test.bats"
 }
 
 check() { bash "$T/scripts/check-tests.sh" "$@"; }
 cover() { mkdir -p "$(dirname "$T/tests/$1")"; printf '# Covers: %s\n' "$2" > "$T/tests/$1"; }
-hook() { printf '{"tool_name":"Write","tool_input":{"file_path":"%s"}}' "$2" | bash "$T/scripts/hooks/tests-hook.sh" "$1"; }
-stop_hook() { printf '%s' "$1" | bash "$T/scripts/hooks/tests-hook.sh" stop; }
+hook() { printf '{"tool_name":"Write","tool_input":{"file_path":"%s"}}' "$2" | bash "$T/.claude/hooks/tests-hook.sh" "$1"; }
+stop_hook() { printf '%s' "$1" | bash "$T/.claude/hooks/tests-hook.sh" stop; }
 break_checker() { printf '#!/usr/bin/env bash\necho "syntax error near unexpected token" >&2\nexit 2\n' > "$T/scripts/check-tests.sh"; }
 
 # --- check-tests.sh with paths ---

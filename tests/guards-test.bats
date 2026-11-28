@@ -3,13 +3,14 @@
 # scripts/check-guards.sh verifies that the Claude Code hooks are configured,
 # that tests/artifact-paths.txt keeps its required entries, and that the
 # enforcement files exist. It runs before a turn ends (blocking) and when a
-# session starts (warning).
+# session starts (warning). Decision 0027: the hook scripts live in
+# .claude/hooks/.
 # Covers: scripts/check-guards.sh .claude/settings.json
 
 REQUIRED_FILES=(
   scripts/check-docs.sh scripts/check-tests.sh scripts/check-guards.sh scripts/check-red.sh
-  scripts/hooks/docs-hook.sh scripts/hooks/tests-hook.sh scripts/hooks/failure-hook.sh
-  scripts/hooks/context-hook.sh vendor/bats/bats-core/bin/bats tests/run-all.sh tests/helpers/common.bash
+  .claude/hooks/docs-hook.sh .claude/hooks/tests-hook.sh .claude/hooks/failure-hook.sh
+  .claude/hooks/context-hook.sh vendor/bats/bats-core/bin/bats tests/run-all.sh tests/helpers/common.bash
 )
 
 setup() {
@@ -78,6 +79,27 @@ drop_line() { grep -vF -- "$2" "$T/$1" > "$T/$1.tmp"; mv "$T/$1.tmp" "$T/$1"; }
   run guards
   assert_failure 1
   assert_output --partial "sandbox/*"
+}
+
+@test "the hook scripts' artifact pattern removed from tests/artifact-paths.txt fails" {
+  drop_line tests/artifact-paths.txt '.claude/hooks/*'
+  run guards
+  assert_failure 1
+  assert_output --partial ".claude/hooks/*"
+}
+
+@test "hooks configured from the old scripts/hooks/ folder fail (decision 0027)" {
+  sed -i 's#\.claude/hooks/#scripts/hooks/#g' "$T/.claude/settings.json"
+  run guards
+  assert_failure 1
+  assert_output --partial "tests-hook.sh pre"
+}
+
+@test "a missing hook script fails" {
+  rm "$T/.claude/hooks/failure-hook.sh"
+  run guards
+  assert_failure 1
+  assert_output --partial ".claude/hooks/failure-hook.sh"
 }
 
 @test "a missing enforcement file fails" {

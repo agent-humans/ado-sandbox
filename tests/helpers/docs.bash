@@ -2,7 +2,7 @@
 # docs tests. Call make_docs_repo from setup(); it sets $T to the repo root.
 
 make_docs_repo() {
-  T="$(make_repo scripts/check-docs.sh scripts/docs-stale-terms.txt scripts/hooks/docs-hook.sh)"
+  T="$(make_repo scripts/check-docs.sh scripts/docs-stale-terms.txt .claude/hooks/docs-hook.sh)"
   mkdir -p "$T/docs/decisions" "$T/.claude/skills/demo"
   cat > "$T/AGENTS.md" <<'EOF'
 # AGENTS.md

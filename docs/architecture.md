@@ -357,7 +357,7 @@ These must stay true. Each one has a test in `tests/network-test.bats`.
 | Image to run | `run-sandbox --image <name>` | Users, per run |
 | Offline packages | `run-sandbox --packages <dir>` | Users, per run |
 | Context window shown at the end of each turn | `CI_SANDBOX_CONTEXT_WINDOW` (tokens) overrides the assumed window | Users, per environment ([0022](decisions/0022-report-context-window-at-stop.md)) |
-| Failure log | `docs/failures.md`: failed implementation attempts, recorded by `scripts/hooks/failure-hook.sh` (failed green test runs) or by agents (`note`) | Hooks and agents append; agents add `Lesson:` lines; nobody edits ([0021](decisions/0021-failures-are-implementation-failures.md)) |
+| Failure log | `docs/failures.md`: failed implementation attempts, recorded by `.claude/hooks/failure-hook.sh` (failed green test runs) or by agents (`note`) | Hooks and agents append; agents add `Lesson:` lines; nobody edits ([0021](decisions/0021-failures-are-implementation-failures.md)) |
 | Variable groups and secrets | `run-sandbox --var NAME=value`, `--var-file <file>` | Users, per run. Never committed |
 
 ## 9. Key decisions
@@ -381,6 +381,7 @@ Each decision has a full record (context, alternatives, consequences) in [decisi
 | Test language | bats-core, `<name>-test.bats` | [0019](decisions/0019-bats-core-for-tests.md) |
 | Test dependencies | bats and its libraries installed with pnpm (corepack), pinned by the lockfile | [0025](decisions/0025-install-bats-with-pnpm.md) |
 | Decision records | Explicitly Proposed (draft) or decided (append-only) | [0026](decisions/0026-proposed-drafts-accepted-append-only.md) |
+| Hook scripts | In `.claude/hooks/`; checkers stay in `scripts/` | [0027](decisions/0027-hooks-in-claude-hooks.md) |
 
 When an open question below is answered, write a decision record for it, then remove the question from this document.
 

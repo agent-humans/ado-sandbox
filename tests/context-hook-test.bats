@@ -2,11 +2,11 @@
 # Requirement: decision 0022. When a turn ends, show how much of the context
 # window the conversation uses and how much is left, estimated from the last
 # main-thread assistant message's token usage in the transcript. Never blocks.
-# Covers: scripts/hooks/context-hook.sh
+# Covers: .claude/hooks/context-hook.sh
 
 setup() {
   load helpers/common
-  T="$(make_repo scripts/hooks/context-hook.sh)"
+  T="$(make_repo .claude/hooks/context-hook.sh)"
   TR="$T/transcript.jsonl"
   {
     printf '{"type":"user","message":{"role":"user","content":"hi"}}\n'
@@ -24,7 +24,7 @@ usage_line() {
 }
 hook() { # <transcript path> [window override]
   printf '{"session_id":"s","transcript_path":"%s","stop_hook_active":false}' "${1//\\/\\\\}" \
-    | env ${2:+CI_SANDBOX_CONTEXT_WINDOW=$2} bash "$T/scripts/hooks/context-hook.sh"
+    | env ${2:+CI_SANDBOX_CONTEXT_WINDOW=$2} bash "$T/.claude/hooks/context-hook.sh"
 }
 
 @test "shows used, window, percentage and left as a systemMessage" {
@@ -85,6 +85,6 @@ hook() { # <transcript path> [window override]
 }
 
 @test "garbage input exits 0" {
-  run bash -c "echo 'not json' | bash '$T/scripts/hooks/context-hook.sh'"
+  run bash -c "echo 'not json' | bash '$T/.claude/hooks/context-hook.sh'"
   assert_success
 }
