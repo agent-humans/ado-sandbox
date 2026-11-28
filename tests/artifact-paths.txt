@@ -1,0 +1,23 @@
+# Paths that are artifacts (decision 0016). An artifact can only be written
+# when a test file under tests/ (named <name>-test.sh or <name>-test.py, outside
+# tests/fixtures/) has a
+# line "# Covers: <pattern>" that matches it. Enforced by scripts/check-tests.sh
+# through the Claude Code hooks in .claude/settings.json.
+#
+# One glob per line, relative to the repository root. * also matches /.
+# Removing a line here weakens enforcement: treat it like changing a test.
+
+Dockerfile
+compose.yaml
+proxy/*
+sandbox/*
+bin/*
+scripts/check-tests.sh
+scripts/hooks/tests-hook.sh
+scripts/hooks/failure-hook.sh
+scripts/hooks/context-hook.sh
+
+# Not artifacts:
+# - network/allowlist.txt is data owned by the repository owner; the code that
+#   reads it (proxy/*) is covered.
+# - examples/ and tests/ are inputs and tests, not behavior.

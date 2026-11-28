@@ -1,0 +1,79 @@
+# Decision records
+
+**Last updated:** 2026-11-27
+
+This folder is the permanent log of decisions about ci-sandbox: what was decided, why, and what was rejected. Records are short, numbered, and **append-only**.
+
+## Rules
+
+1. **One decision per file**, named `NNNN-short-slug.md`, for example `0012-bash-only-steps.md`. Numbers are four digits, sequential, and never reused, even for rejected records.
+2. **Append-only.** Once a record is merged, its existing text is never edited or deleted. Two kinds of change are allowed, and both only add lines at the end:
+   - **Status changes:** append a line to the record's `## Status history`, for example `- 2027-03-02: Superseded by [0021](0021-fresh-container-per-job.md)`.
+   - **Corrections:** append a dated `## Addendum YYYY-MM-DD` section, for broken links or factual slips. An addendum never changes the decision.
+3. **Changing a decision means a new record.** The new record says `Supersedes: [NNNN](...)` and explains what changed. Then append `Superseded by` to the old record's status history.
+4. **Record rejected options too**, when they were seriously considered. A `Rejected` record stops the same question from being argued again without new information.
+5. **Start from the template:** copy [0000-template.md](0000-template.md). Keep records short: one screen is the target.
+6. **Flow:** a decision that changes a rule goes into `AGENTS.md` first, then down through `docs/`, as the [update-docs skill](../../.claude/skills/update-docs/SKILL.md) describes. The record holds the reasoning. `AGENTS.md` holds the resulting rule. `docs/architecture.md` holds the design.
+7. **No personal names, secrets or internal URLs.** Use roles, such as "Repository owner".
+
+This README is the one file in the folder that is edited in place. Update a row in the index whenever a record's status history changes.
+
+## Status lifecycle
+
+```text
+Proposed ──▶ Accepted ──▶ Deprecated
+    │            │
+    │            └──────▶ Superseded by NNNN
+    └──▶ Rejected
+```
+
+| Status | Meaning |
+| --- | --- |
+| Proposed | Written down and under discussion. Code may follow it provisionally |
+| Accepted | In force. `AGENTS.md` and `docs/` must agree with it |
+| Rejected | Considered and turned down. Kept so the question isn't reopened without new information |
+| Deprecated | No longer applies, and nothing replaces it (for example, a feature was removed) |
+| Superseded by NNNN | Replaced by a newer record |
+
+## Areas
+
+Each record has one area, so related decisions can be found together.
+
+| Area | Covers | Decisions to expect |
+| --- | --- | --- |
+| `scope` | What ci-sandbox is and isn't | Project name; supporting another CI format |
+| `platform` | Docker, images, Compose, host OS support | Base image; ARM64 images; Compose version |
+| `sandbox` | The container's user, filesystem and limits | sudo; CPU and memory limits; directory layout |
+| `network` | Egress, the proxy and the allowlist | Proxy choice; SNI checking; allowlist profiles |
+| `pipeline` | How YAML is read and run | Input format; step types; job isolation; condition syntax |
+| `toolchain` | What is installed in the image, and how | Optional build args; proxy settings for Java and Maven |
+| `dev-experience` | Wrappers, commands, output, Windows support | CLI flags; full-YAML download helper; Windows paths |
+| `testing` | How ci-sandbox itself is tested | Network tests; acceptance pipelines |
+| `docs` | How documentation is kept | AGENTS.md rules; this folder |
+
+## Index
+
+| # | Decision | Area | Status |
+| --- | --- | --- | --- |
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | docs | Accepted |
+| [0002](0002-docker-container-as-sandbox.md) | Use a Docker container as the sandbox | platform | Accepted |
+| [0003](0003-pin-latest-ubuntu-lts.md) | Pin the base image to the latest Ubuntu LTS | platform | Accepted |
+| [0004](0004-non-root-user-with-sudo.md) | Run steps as a non-root user with passwordless sudo | sandbox | Accepted |
+| [0005](0005-egress-through-allowlist-proxy.md) | Allow outbound traffic only through an allowlist proxy | network | Accepted |
+| [0006](0006-squid-as-egress-proxy.md) | Use Squid as the egress proxy | network | Accepted |
+| [0007](0007-no-tls-interception.md) | Filter HTTPS by host name without decrypting it | network | Accepted |
+| [0008](0008-plain-text-allowlist.md) | Keep the allowlist as a plain-text domain list in the repository | network | Accepted |
+| [0009](0009-docker-compose-orchestration.md) | Use Docker Compose to run the sandbox and proxy | platform | Accepted |
+| [0010](0010-project-name-ci-sandbox.md) | Name the project ci-sandbox | scope | Accepted |
+| [0011](0011-fully-built-yaml-primary-input.md) | Run fully built ADO YAML as the primary input | pipeline | Accepted |
+| [0012](0012-bash-only-steps.md) | Support bash steps only; never support ADO tasks | pipeline | Accepted |
+| [0013](0013-agents-md-source-of-truth.md) | AGENTS.md is the source of truth, capped at 500 lines | docs | Accepted |
+| [0014](0014-one-container-per-run.md) | Run all jobs of a pipeline in one container | pipeline | Proposed |
+| [0015](0015-enforce-docs-rules-with-checks.md) | Enforce the docs rules with a check script and Claude Code hooks | docs | Accepted |
+| [0016](0016-test-first.md) | Write the test first, then the artifact that passes it | testing | Accepted |
+| [0017](0017-enforce-test-presence-with-hooks.md) | Enforce test presence with a check script and Claude Code hooks | testing | Superseded by 0018 |
+| [0018](0018-test-files-end-in-test.md) | Test files are named `<name>-test.sh` or `<name>-test.py` | testing | Superseded by 0019 |
+| [0019](0019-bats-core-for-tests.md) | Write all tests in bats-core, as `<name>-test.bats` | testing | Accepted |
+| [0020](0020-record-every-failure.md) | Record every failure in an append-only `docs/failures.md` | dev-experience | Superseded by 0021 |
+| [0021](0021-failures-are-implementation-failures.md) | `docs/failures.md` records failed implementation attempts only | dev-experience | Accepted |
+| [0022](0022-report-context-window-at-stop.md) | Show the context window used and left when each turn ends | dev-experience | Accepted |

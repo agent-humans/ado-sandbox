@@ -1,0 +1,32 @@
+# Terms that were renamed or removed. scripts/check-docs.sh fails if any of
+# these appear in AGENTS.md, CLAUDE.md, docs/*.md (except the progress.md
+# session log) or skills. Decision records are not checked: they are history.
+#
+# When you rename or remove something, add the old name here, with a comment
+# saying what replaced it. Exact text match, case-sensitive.
+
+# Replaced by run-pipeline.py (decision 0011)
+run-steps.py
+# Replaced by pipeline-test.sh
+test_steps.sh
+# Test files end in -test (decision 0018): name-test.sh, name-test.py
+test_network.sh
+test_sudo.sh
+test_pipeline.sh
+test_check_tests.sh
+test_check_docs.sh
+tests/unit/test_
+named `test_*`
+# Tests are bats-core files named name-test.bats (decision 0019)
+network-test.sh
+sudo-test.sh
+pipeline-test.sh
+run-pipeline-test.py
+tests/unit/
+unittest
+# Tasks are rejected; there is no skip flag (decision 0012)
+--skip-tasks
+task-shims
+--task-shims
+# Multi-stage pipelines are the primary goal now (decision 0011)
+multi-stage or multi-job orchestration

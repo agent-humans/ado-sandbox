@@ -1,0 +1,3 @@
+# Local, per-user files
+.claude/settings.local.json
+*.local.*
