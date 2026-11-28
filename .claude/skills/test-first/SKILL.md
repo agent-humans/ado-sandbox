@@ -22,11 +22,48 @@ This is decision [0016](../../../docs/decisions/0016-test-first.md). An artifact
 
 Docs-only changes need no new test; `scripts/check-docs.sh` covers them.
 
+## Binding rules (moved from AGENTS.md by decision 0028)
+
+**Every requirement gets a failing test before the artifact that meets it exists.**
+
+1. **Test:** write a test for the requirement, citing its source (a hard requirement in `AGENTS.md`, a section of `docs/architecture.md`, or a decision record).
+2. **Red:** run it and see it fail, for the reason you expect.
+3. **Artifact:** write the smallest artifact that makes it pass: Dockerfile, Compose file, proxy config, script or runner code.
+4. **Green:** run it and see it pass. Then run the whole suite.
+
+Never weaken, skip or delete a test to make an artifact pass. A bug fix starts with a test that reproduces the bug. If you can't run a test (for example, there's no Docker), say so: the change is not verified.
+
+**Tests are written in bats-core** ([0019](../../../docs/decisions/0019-bats-core-for-tests.md), installed with pnpm per [0025](../../../docs/decisions/0025-install-bats-with-pnpm.md)):
+
+- Files are named `<name>-test.bats`, for example `tests/network-test.bats`. No other names count as tests.
+- Test names are requirement sentences: `@test "a host not on the allowlist is blocked"`.
+- Assertions use the bats-assert and bats-file libraries, loaded through `tests/helpers/common.bash`.
+- bats-core and its libraries are pnpm `devDependencies` in `package.json`, pinned by `pnpm-lock.yaml`. pnpm itself is pinned by the `packageManager` field and enabled with `corepack enable`. Install once with `pnpm install --frozen-lockfile` (it downloads from the npm registry), then run everything with `tests/run-all.sh`. Don't vendor bats or install it any other way.
+- **Transition:** until the move to pnpm is built (test first), the tests still run from the old `vendor/bats/` copy, which is then deleted.
+- Tests that need Docker are tagged `docker` and call `require_docker`. When they're skipped, the change is unverified. The only other allowed skip is `require_windows`, for Windows path handling.
+- **Prove the test can fail:** `bash scripts/check-red.sh tests/<name>-test.bats` deletes the covered artifacts in a throwaway copy, and requires the test to fail ([0023](../../../docs/decisions/0023-guard-enforcement-and-prove-red.md)).
+
+Details are in [docs/architecture.md §4.5](../../../docs/architecture.md#45-test-suite-tests-bats-core).
+
+**Enforcement** ([0019](../../../docs/decisions/0019-bats-core-for-tests.md)):
+
+- Paths listed in `tests/artifact-paths.txt` are artifacts.
+- A test declares what it covers with a `# Covers: <glob>` line, in a `tests/**/<name>-test.bats` file outside `tests/fixtures/`.
+- `scripts/check-tests.sh` refuses any artifact that no test covers. Claude Code runs it through hooks: before every Edit or Write, which blocks the write, and before finishing, which scans every artifact. If the checker itself crashes, writes go through with a warning so it can be repaired, but finishing stays blocked.
+- Removing a line from `tests/artifact-paths.txt`, or a `Covers:` line from a test, weakens enforcement. Treat it like deleting a test.
+
+**Failed implementation attempts are recorded** ([0021](../../../docs/decisions/0021-failures-are-implementation-failures.md)). `docs/failures.md` is for failures to implement something, not for every failed command.
+
+- **Automatic:** when a test run fails after an artifact it covers has changed (a failed green attempt), `.claude/hooks/failure-hook.sh` appends a line. Expected red runs, other failed commands, and hook blocks are not recorded.
+- **By hand:** when you abandon an approach, revert an attempt, or can't meet a requirement, record it with `bash .claude/hooks/failure-hook.sh note "<requirement or test>" "<what was tried and why it failed>"`.
+- Never edit or delete lines. When a failure teaches something, append an indented `- Lesson:` line under it. A failure that keeps coming back belongs in progress.md's known issues.
+- Run tests directly, not piped into `grep` or `tail`, so their exit code reaches the hook.
+
 ## Procedure
 
 ### 1. Pin down the requirement
 
-- Find where the requirement is written: an `AGENTS.md` hard requirement, a section of `docs/architecture.md`, or a decision record in `docs/decisions/`.
+- Find where the requirement is written: an `AGENTS.md` hard requirement, a binding doc or skill that `AGENTS.md` links (for example `docs/network.md` or the verify-change skill), a section of `docs/architecture.md`, or a decision record in `docs/decisions/`.
 - If it isn't written down anywhere, stop. A new requirement goes into the docs first (follow the update-docs skill), and only then gets a test.
 - Restate it as one observable outcome. For example: "a `task:` step makes `run-sandbox pipeline` exit non-zero before any step runs, and the output names the step."
 
@@ -85,7 +122,8 @@ Rules for the test:
 
 ### 6. Record and report
 
-- In `docs/progress.md`, update the current state, and add a session log line for each requirement: the test name, a one-line summary of the red, and green.
+- In `docs/progress.md`, update the current state. In `docs/session-log.md`, add a line for each requirement: the test name, a one-line summary of the red, and green.
+- Before calling the change done, run through the [verify-change skill](../verify-change/SKILL.md).
 - Tell the user, for each requirement: its source, the test, how it failed first, and that it now passes. If a test couldn't run, say so and why.
 
 ## Never

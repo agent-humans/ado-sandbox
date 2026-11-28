@@ -1,0 +1,31 @@
+---
+name: verify-change
+description: The definition of done for ci-sandbox. Use before calling any change done, committing, or reporting a change as verified. Lists every build, test and check that must pass, including every network boundary case.
+---
+
+# Verifying changes
+
+Binding rules, moved out of `AGENTS.md` by decision [0028](../../../docs/decisions/0028-agents-md-index-under-100-lines.md). If anything here disagrees with `AGENTS.md`, `AGENTS.md` wins.
+
+Before you call a change done (every test here was written before its artifact; see the [test-first skill](../test-first/SKILL.md)):
+
+1. `docker compose build` succeeds for both the sandbox and the proxy.
+2. `tests/network-test.bats` passes. It runs with a test allowlist that contains one known host. Inside the sandbox:
+   - `curl https://<allowlisted host>` succeeds.
+   - `curl https://<host not on the list>` fails with a proxy denial.
+   - `curl --noproxy '*' https://<allowlisted host>` fails, because there is no direct route.
+   - `curl https://<IP address>` fails, even when that address belongs to an allowlisted host.
+   - `curl` to an allowlisted host on a port other than 80 or 443 fails.
+   - As root, through `sudo`, unsetting the proxy variables still gets no direct access.
+   - With an empty allowlist, every outbound request fails.
+3. `tests/sudo-test.bats` passes. The step user isn't root (`id -u` is not 0), `sudo -n true` succeeds, and `sudo dpkg -i` can install a small local `.deb` test fixture.
+4. Building with each optional build arg set to `true` still succeeds. For a quick check, at least build with all of them enabled at once.
+5. `tests/pipeline-test.bats` and `tests/runner-test.bats` pass. Every example and every pipeline in `examples/pipelines/` produces the expected exit code and output. The tests include a deliberately failing step, and a pipeline with a `task:` step that must be rejected before anything runs.
+6. `shellcheck` passes on all shell scripts.
+7. `scripts/check-docs.sh` passes.
+8. `scripts/check-tests.sh --all` and `scripts/check-guards.sh` pass, and `tests/run-all.sh` passes with no `docker` tests skipped.
+9. `scripts/check-red.sh --all` passes: every test fails without its artifacts.
+
+If you cannot run Docker in your environment, say so explicitly. Do not claim the change is verified.
+
+Then commit at the end of the change, once all checks pass, with the attribution trailer. Never push without being asked.

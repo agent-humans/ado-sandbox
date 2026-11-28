@@ -18,12 +18,30 @@ setup() {
   assert_output --partial "check-docs: OK"
 }
 
-@test "AGENTS.md over 500 lines fails" {
-  for i in $(seq 500); do echo "x" >> "$T/AGENTS.md"; done
+@test "AGENTS.md over 100 lines fails (decision 0028)" {
+  for i in $(seq 100); do echo "x" >> "$T/AGENTS.md"; done
   touch "$T/docs/progress.md"
   run check_docs
   assert_failure
-  assert_output --partial "hard limit is 500"
+  assert_output --partial "hard limit is 100"
+}
+
+@test "AGENTS.md at exactly 100 lines passes" {
+  local have
+  have=$(wc -l < "$T/AGENTS.md" | tr -d ' ')
+  for i in $(seq $((100 - have))); do echo "x" >> "$T/AGENTS.md"; done
+  touch "$T/docs/progress.md"
+  run check_docs
+  assert_success
+}
+
+@test "a skill not linked from AGENTS.md fails (decision 0028)" {
+  mkdir -p "$T/.claude/skills/hidden"
+  printf -- '---\nname: hidden\ndescription: hidden\n---\n\n# Hidden\n' > "$T/.claude/skills/hidden/SKILL.md"
+  touch "$T/docs/progress.md"
+  run check_docs
+  assert_failure
+  assert_output --partial ".claude/skills/hidden/SKILL.md is not linked from AGENTS.md"
 }
 
 @test "a stale term from the repository's list fails in a current doc" {

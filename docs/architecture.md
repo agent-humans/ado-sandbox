@@ -189,6 +189,30 @@ Jobs share files through the workspace (`/__w/1/s`), which stays the same for th
 | `container:` jobs, `services:` | Fail clearly. Possible later (see §10) |
 | `template:`, `extends:`, `${{ }}` | Fail: the input isn't fully built |
 
+#### Runner rules (binding, moved from AGENTS.md by decision 0028)
+
+`run-pipeline.py` runs all three modes. `steps` and `script` input becomes a pipeline with one stage and one job.
+
+The runner:
+
+- **Validates before running anything.**
+  - It rejects input that isn't fully built (`template:`, `extends:`, or `${{` anywhere), and explains how to download the full YAML.
+  - It rejects unsupported keys and every non-bash step, listing **all** offenders with their stage, job and display name.
+  - It prints the plan: the stages, jobs and steps.
+- **Runs stages and jobs one at a time,** in `dependsOn` order. `strategy: matrix` and `parallel` are expanded and run in sequence. `deployment:` jobs run with the `runOnce` strategy.
+- **Handles conditions** at stage, job and step level, with `succeeded()`, `failed()`, `succeededOrFailed()`, `always()`, `eq`/`ne`/`and`/`or`/`not`, `variables[...]`, `dependencies.*` and `stageDependencies.*`.
+- **Honors step properties:** `displayName`, `env`, `workingDirectory`, `condition`, `continueOnError`, `enabled`, `timeoutInMinutes`. Each step runs as a temporary script with `bash --noprofile --norc -e -o pipefail`.
+- **Resolves variables:**
+  - ADO predefined variables (`TF_BUILD=True`, `AGENT_*`, `BUILD_*`, `SYSTEM_*`);
+  - `variables:` at pipeline, stage and job level;
+  - values given with `--var` and `--var-file`, which replace variable groups and secrets;
+  - output variables passed between jobs and stages.
+
+  It expands `$(var)` in step bodies before running them.
+- **Parses logging commands:** `##vso[task.setvariable]` (including `isOutput=true`), `##vso[task.logissue]` and `##vso[task.complete]`. It prints `##[group]`, `##[error]` and `##[warning]` readably.
+- **Ignores** `pool`, `trigger`, `pr`, `schedules` and `resources.pipelines`, with an info line in the plan. It **rejects** `container:` jobs, `services:`, variable `group:` entries without a local value, and checkouts of other repositories.
+- **Reports** a summary table (stage → job → result and duration). The exit code is 0 only when the result is `Succeeded` or `SucceededWithIssues`.
+
 ### 4.4 Host wrapper (`bin/run-sandbox`, `bin/run-sandbox.ps1`)
 
 This is the only command users need. It:
@@ -382,6 +406,7 @@ Each decision has a full record (context, alternatives, consequences) in [decisi
 | Test dependencies | bats and its libraries installed with pnpm (corepack), pinned by the lockfile | [0025](decisions/0025-install-bats-with-pnpm.md) |
 | Decision records | Explicitly Proposed (draft) or decided (append-only) | [0026](decisions/0026-proposed-drafts-accepted-append-only.md) |
 | Hook scripts | In `.claude/hooks/`; checkers stay in `scripts/` | [0027](decisions/0027-hooks-in-claude-hooks.md) |
+| AGENTS.md size | Under 100 lines; detail in linked, binding docs and skills | [0028](decisions/0028-agents-md-index-under-100-lines.md) |
 
 When an open question below is answered, write a decision record for it, then remove the question from this document.
 
@@ -407,7 +432,7 @@ Every step is **test first** ([decision 0016](decisions/0016-test-first.md)): wr
 1. **Collect real inputs first.** Download the full YAML of two or three real pipelines into `examples/pipelines/`, after removing any secrets. Rewrite any `task:` steps as bash steps. Record each pipeline's expected result in `tests/fixtures/pipelines/`. These are the acceptance tests for the primary goal, and they show which features matter.
 2. **Test harness.** *Done 2026-11-27:* bats-core and its libraries are vendored in `vendor/bats/`, with `tests/helpers/` and `tests/run-all.sh`. The tooling tests are ported to bats, and `scripts/check-tests.sh` accepts only `*-test.bats`. **Still to do:** move bats from `vendor/bats/` to pnpm ([decision 0025](decisions/0025-install-bats-with-pnpm.md)), test first.
 3. **Sandbox image:** tests for Ubuntu LTS, the non-root `vsts` user with sudo, and script mode (`tests/sudo-test.bats`). Then the `Dockerfile` and `entrypoint.sh`, run with `--network none`.
-4. **Network boundary:** `tests/network-test.bats`, covering every case in `AGENTS.md`. Then the proxy image, `compose.yaml` with both networks, and allowlist handling.
+4. **Network boundary:** `tests/network-test.bats`, covering every case in the [verify-change skill](../.claude/skills/verify-change/SKILL.md). Then the proxy image, `compose.yaml` with both networks, and allowlist handling.
 5. **Wrappers:** tests for `run-sandbox` (exit codes, mounts, blocked-host summary). Then `run-sandbox` (Bash) and `run-sandbox.ps1`.
 6. **Runner, steps mode:** cases in `tests/runner-test.bats` (through `--plan`) and `tests/pipeline-test.bats` for `script`/`bash` steps, variables, conditions and logging commands. Then `run-pipeline.py`.
 7. **Runner, pipeline mode:** tests for validation (rejecting non-bash steps and unexpanded templates), stages, jobs, `dependsOn`, output variables and matrix. Then extend `run-pipeline.py`.

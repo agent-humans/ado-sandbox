@@ -10,10 +10,11 @@ The handoff between sessions. It describes **only the present**, and is rewritte
 
 | Area | State |
 | --- | --- |
-| Docs | `AGENTS.md` (source of truth, under 500 lines), `docs/architecture.md` (draft design), decision records 0001–0027 (each explicitly Proposed, a draft, or decided and append-only: 0026), the append-only `docs/session-log.md` and `docs/failures.md` (empty: no failed attempts yet) |
+| Docs | `AGENTS.md` (source of truth and index, 95 of 100 lines: 0028), `docs/architecture.md` (draft design; runner rules in §4.3), `docs/network.md`, `docs/layout.md`, decision records 0001–0028 (each explicitly Proposed, a draft, or decided and append-only: 0026), the append-only `docs/session-log.md` and `docs/failures.md` (empty: no failed attempts yet) |
 | Git | Under git since 2026-11-27. Commit at the end of each change, once all checks pass |
-| Tests | bats-core 1.14.0, still vendored in `vendor/bats/`. Decision 0025 moves it to pnpm, which isn't built yet. 8 test files, 108 tests, all passing. `scripts/check-red.sh --all` proves every test fails without its artifacts |
+| Tests | bats-core 1.14.0, still vendored in `vendor/bats/`. Decision 0025 moves it to pnpm, which isn't built yet. 8 test files, 110 tests, all passing. `scripts/check-red.sh --all` proves every test fails without its artifacts |
 | Enforcement (Claude Code hooks) | Before an Edit or Write: an artifact needs a covering test. After a `.md` edit: docs check. At Stop: docs check (progress.md newer than every changed file), test coverage, guards, context window report. At SessionStart: recent failures, guard warnings. After a failed Bash command: failed green attempts are recorded |
+| Skills | `update-docs`, `test-first`, `customize-toolchain`, `verify-change`. All binding and linked from `AGENTS.md`; `check-docs.sh` fails if a skill isn't linked |
 | Scripts | Checkers in `scripts/`: `check-docs.sh`, `check-tests.sh`, `check-guards.sh`, `check-red.sh`, `doctor.sh`. Hook scripts in `.claude/hooks/` (decision 0027): docs, tests, failure, context. All are artifacts, covered by tests |
 
 ## Environment
@@ -53,7 +54,8 @@ Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 4. **The context window size is an assumption** (0022): 1M for Claude 5 and `[1m]` models, 200k otherwise. Override it with `CI_SANDBOX_CONTEXT_WINDOW`.
 5. **`check-red.sh` proves a test can fail, not that it tests the right thing.** Still read the tests.
 6. **The scripts haven't been linted,** because shellcheck isn't installed.
-7. **The docs and the code disagree on how bats is installed** until decision 0025 is built. The docs state the pnpm target and mark `vendor/bats/` as the transition.
+7. **Rules now live in several binding files** (0028): AGENTS.md, `docs/network.md`, `docs/layout.md`, architecture §4.3 and four skills. Keeping them consistent depends on the update-docs flow; `check-docs.sh` only checks links, registration and stale terms.
+8. **The docs and the code disagree on how bats is installed** until decision 0025 is built. The docs state the pnpm target and mark `vendor/bats/` as the transition.
 
 ## Next steps
 

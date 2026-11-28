@@ -14,6 +14,8 @@ make_docs_repo() {
 | [docs/failures.md](docs/failures.md) | Failed attempts |
 | [docs/architecture.md](docs/architecture.md) | Design |
 | [docs/decisions/](docs/decisions/README.md) | Records |
+
+Skills: [demo](.claude/skills/demo/SKILL.md)
 EOF
   printf '# CLAUDE.md\n\n@AGENTS.md\n' > "$T/CLAUDE.md"
   printf '# Architecture\n\nSee [AGENTS.md](../AGENTS.md).\n' > "$T/docs/architecture.md"

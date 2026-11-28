@@ -28,3 +28,4 @@ Agents load `AGENTS.md` on every task, and docs drift apart when they are update
 <!-- Append only. Add a new line for each status change; never edit lines above. -->
 
 - 2026-11-27: Accepted
+- 2026-11-28: Superseded by [0028](0028-agents-md-index-under-100-lines.md) (cap lowered to 100 lines; detail moved to linked docs and skills)

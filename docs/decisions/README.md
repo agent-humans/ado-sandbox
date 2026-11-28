@@ -70,7 +70,7 @@ Each record has one area, so related decisions can be found together.
 | [0010](0010-project-name-ci-sandbox.md) | Name the project ci-sandbox | scope | Accepted |
 | [0011](0011-fully-built-yaml-primary-input.md) | Run fully built ADO YAML as the primary input | pipeline | Accepted |
 | [0012](0012-bash-only-steps.md) | Support bash steps only; never support ADO tasks | pipeline | Accepted |
-| [0013](0013-agents-md-source-of-truth.md) | AGENTS.md is the source of truth, capped at 500 lines | docs | Accepted |
+| [0013](0013-agents-md-source-of-truth.md) | AGENTS.md is the source of truth, capped at 500 lines | docs | Superseded by 0028 |
 | [0014](0014-one-container-per-run.md) | Run all jobs of a pipeline in one container | pipeline | Proposed |
 | [0015](0015-enforce-docs-rules-with-checks.md) | Enforce the docs rules with a check script and Claude Code hooks | docs | Accepted |
 | [0016](0016-test-first.md) | Write the test first, then the artifact that passes it | testing | Accepted |
@@ -85,3 +85,4 @@ Each record has one area, so related decisions can be found together.
 | [0025](0025-install-bats-with-pnpm.md) | Install bats-core and its libraries with pnpm | testing | Accepted |
 | [0026](0026-proposed-drafts-accepted-append-only.md) | Proposed records are drafts; decided records are append-only | docs | Accepted |
 | [0027](0027-hooks-in-claude-hooks.md) | Keep the Claude Code hook scripts in `.claude/hooks/` | dev-experience | Accepted |
+| [0028](0028-agents-md-index-under-100-lines.md) | AGENTS.md is a short index under 100 lines; detail lives in linked docs and skills | docs | Accepted |

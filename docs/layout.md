@@ -1,0 +1,68 @@
+# Expected repository layout
+
+**Status:** Binding (decision 0028), moved out of `AGENTS.md`. Parts of it aren't built yet.
+**Last updated:** 2026-11-28
+
+The repository started empty. Build toward this structure, and keep this file updated when the structure changes. If it ever disagrees with [AGENTS.md](../AGENTS.md), `AGENTS.md` wins.
+
+```text
+.
+├── AGENTS.md                 # Source of truth and index, under 100 lines (decision 0028)
+├── CLAUDE.md                 # Imports AGENTS.md and docs/progress.md for Claude Code
+├── README.md                 # User-facing quick start
+├── .gitattributes            # LF line endings
+├── .claude/
+│   ├── settings.json         # Hook configuration: runs the scripts in .claude/hooks/
+│   ├── hooks/                # Hook scripts (0027): docs-hook.sh, tests-hook.sh, failure-hook.sh, context-hook.sh
+│   └── skills/
+│       ├── update-docs/SKILL.md          # How docs are updated (AGENTS.md → docs/)
+│       ├── test-first/SKILL.md           # Write the failing test, then the artifact
+│       ├── customize-toolchain/SKILL.md  # Dockerfile toolchain and runtime installs
+│       └── verify-change/SKILL.md        # Definition of done
+├── scripts/
+│   ├── check-docs.sh         # Enforces the docs rules
+│   ├── check-tests.sh        # Refuses artifacts that no test covers
+│   ├── check-guards.sh       # Fails if hooks, artifact list or enforcement files are missing
+│   ├── check-red.sh          # Proves each test fails without its artifacts
+│   ├── doctor.sh             # Reports which tools are available
+│   └── docs-stale-terms.txt  # Renamed or removed terms that must not return
+├── docs/
+│   ├── progress.md           # Session handoff: the present only
+│   ├── session-log.md        # Append-only history, one entry per session
+│   ├── failures.md           # Append-only failure log, written by failure-hook.sh
+│   ├── architecture.md       # Design and decisions summary
+│   ├── network.md            # Network allowlist rules
+│   ├── layout.md             # This file
+│   └── decisions/            # Decision records (NNNN-slug.md): Proposed drafts, append-only once decided
+├── Dockerfile                # Sandbox image; toolchain is customized here
+├── compose.yaml              # sandbox + proxy services, internal + egress networks
+├── network/
+│   └── allowlist.txt         # Outbound allowlist (source of truth)
+├── proxy/
+│   ├── Dockerfile            # Ubuntu LTS + Squid
+│   └── squid.conf            # Reads allowlist.txt; denies everything else
+├── sandbox/
+│   ├── entrypoint.sh         # Dispatches to pipeline, steps or script mode
+│   ├── run-pipeline.py       # Validates, plans and runs stages, jobs and steps
+│   └── ado-env.sh            # Sets ADO predefined variables
+├── bin/
+│   ├── run-sandbox           # Host wrapper (bash): builds, starts the proxy, runs the sandbox
+│   └── run-sandbox.ps1       # Host wrapper for Windows/PowerShell
+├── examples/
+│   ├── hello.sh
+│   ├── steps.yml
+│   └── pipelines/            # Real fully built pipelines (secrets removed); acceptance tests
+├── package.json              # pnpm devDependencies: bats, bats-support, bats-assert, bats-file
+├── pnpm-lock.yaml            # Pins the exact bats versions (node_modules/ is git-ignored)
+└── tests/                    # bats-core tests, written BEFORE their artifacts (Test first)
+    ├── run-all.sh            # Runs every *-test.bats (--fast skips docker-tagged tests)
+    ├── helpers/              # common.bash (libraries, require_docker, make_repo), docs.bash
+    ├── artifact-paths.txt    # Which paths are artifacts and need a covering test
+    ├── *-test.bats           # Tooling: check-tests, check-docs, docs-hook, failure-hook,
+    │                         #   context-hook, guards, check-red, doctor
+    ├── network-test.bats     # Allowlisted host reachable; everything else blocked
+    ├── sudo-test.bats        # Non-root user with working passwordless sudo
+    ├── runner-test.bats      # run-pipeline.py through its CLI, including --plan
+    ├── pipeline-test.bats    # Examples and pipelines end to end; exit codes and output
+    └── fixtures/             # Test inputs: offline .deb, pipelines with expected results
+```

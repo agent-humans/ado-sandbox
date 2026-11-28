@@ -9,53 +9,84 @@ description: How to update documentation in ci-sandbox. Use whenever a change to
 
 **Every docs update starts at `AGENTS.md` and flows down through `docs/`.**
 
-`AGENTS.md` is the source of truth for what ci-sandbox is and the rules for building it. The files in `docs/` explain and expand on it. They must never contradict it. A change is made in `AGENTS.md` first, then carried into each file in `docs/` that it affects.
+`AGENTS.md` is the source of truth and the index for what ci-sandbox is and the rules for building it. It is kept under 100 lines ([0028](../../../docs/decisions/0028-agents-md-index-under-100-lines.md)). The docs and skills it links hold the detail, and they are binding too. They must never contradict it. A change is made in `AGENTS.md` first (its rule, summary line or link), then carried into each doc and skill it affects.
 
 ```text
-AGENTS.md               rules, scope, requirements, layout, conventions
+AGENTS.md               purpose, index, hard requirements, conventions, things not to do
    │
    ▼
 docs/decisions/         records: why each decision was made (append-only once decided)
    │
    ▼
-docs/architecture.md    design, diagrams, decision summary, open questions
+docs/architecture.md    design, diagrams, runner rules, decision summary, open questions
    │
    ▼
-docs/*.md               any other docs (each listed in AGENTS.md)
+docs/*.md, skills       other binding docs and skills (each linked from AGENTS.md)
 ```
+
+## Binding rules (moved from AGENTS.md by decision 0028)
+
+**Every session** ([0024](../../../docs/decisions/0024-session-handoff-structure.md)):
+
+1. **Start:** read `docs/progress.md` after `AGENTS.md`, especially "Awaiting the repository owner", and the recent entries in `docs/failures.md`. Claude Code shows the failures and any guard warnings when the session starts.
+2. **Finish:** rewrite progress.md so it's true again (current state, environment, awaiting the owner, known issues, next steps). Append an entry to `docs/session-log.md`. The Stop hook blocks until progress.md is newer than every file you changed.
+
+**The doc table in `AGENTS.md`:** progress.md is the present; session-log.md is one entry per session, **append-only**, and not loaded at start; architecture.md is the design, components, run flow, security model, key decisions and open questions; `docs/decisions/` holds the records; failures.md holds failed implementation attempts, one line each, **append-only**. When you add, rename or remove a doc or a skill, update the index in `AGENTS.md`.
+
+**Decision records are explicitly Proposed or decided** ([0026](../../../docs/decisions/0026-proposed-drafts-accepted-append-only.md)). Each record's status history ends in one explicit status: `Proposed`, `Accepted`, `Rejected`, `Deprecated` or `Superseded by NNNN`.
+
+- **Proposed** means a draft. Its text may be revised, but only the repository owner moves it out of Proposed.
+- **Accepted** (or any other decided status) means **append-only**, from the commit that records it. Never edit or delete the existing text. To change a decision, add a new record that supersedes it, and append the status change to the old record.
+- Records are never deleted, and numbers are never reused. A dropped proposal becomes `Rejected`.
+
+Any change to scope, requirements or design that settles a question needs a decision record. The rules are in [docs/decisions/README.md](../../../docs/decisions/README.md).
+
+**Enforcement.** `scripts/check-docs.sh` checks these rules:
+
+- the line limit (100);
+- renamed or removed terms coming back (listed in `scripts/docs-stale-terms.txt`);
+- every doc registered in the `AGENTS.md` table, and every skill linked from `AGENTS.md`;
+- relative links resolve;
+- decision record numbering, index, an explicit status, and append-only history once decided;
+- `docs/progress.md` updated after **any** change in the repository: docs, code, tests or settings ([0023](../../../docs/decisions/0023-guard-enforcement-and-prove-red.md)).
+
+Claude Code runs it through hooks configured in `.claude/settings.json`, with the hook scripts in `.claude/hooks/` ([0027](../../../docs/decisions/0027-hooks-in-claude-hooks.md)): after every `.md` edit, and before finishing a turn. `scripts/check-guards.sh` checks, before every finish and at every session start, that the hooks, the artifact list and the enforcement files are all still in place ([0023](../../../docs/decisions/0023-guard-enforcement-and-prove-red.md)). **Never remove or weaken a guard, hook or check to get past it.** Another Stop hook shows you the estimated context window used and left ([0022](../../../docs/decisions/0022-report-context-window-at-stop.md)). Other agents must run `scripts/check-docs.sh`, `scripts/check-tests.sh --all` and `scripts/check-guards.sh` themselves. When you rename or remove a term, add the old name to `scripts/docs-stale-terms.txt`. `CLAUDE.md` only imports `AGENTS.md` and `docs/progress.md`; never put rules there.
 
 This applies even when the request names only one doc. For example, "add X to architecture.md" still starts with checking whether `AGENTS.md` has to change.
 
 ## What belongs where
 
-| Kind of content | `AGENTS.md` | `docs/` |
+| Kind of content | `AGENTS.md` | Linked docs and skills |
 | --- | --- | --- |
-| Goals, scope, non-goals | Short statement | Full explanation and reasoning |
-| Hard requirements and invariants | Yes, as rules | Referenced, with why they exist |
-| Supported and rejected inputs (step types, pipeline features) | The list | Behavior details and edge cases |
-| Repository layout and file names | Yes | Only where the design needs them |
-| Conventions (shell, Python, line endings, naming) | Yes | No |
-| How to verify changes (tests) | Yes | No |
-| Things not to do | Yes | No |
-| Diagrams, run flows, component internals | No | Yes |
-| Key decisions and alternatives considered | No | Yes |
-| Open questions | No | Yes |
+| Goals, scope, non-goals | Short statement | Full explanation and reasoning (`docs/architecture.md`) |
+| Hard requirements | **In full**, as rules | Detail and why (`docs/network.md`, `docs/architecture.md`) |
+| Things not to do | **In full** | Repeated where relevant |
+| Working with the owner, session rules, conventions | Yes | Detail in the update-docs skill |
+| Index of every doc and skill, with when to read it | Yes | No |
+| Supported and rejected inputs (step types, pipeline features) | One line + link | Runner rules and feature table (`docs/architecture.md` §4.3) |
+| Repository layout and file names | Link | `docs/layout.md` |
+| Network allowlist rules | Covered by hard requirements + link | `docs/network.md` |
+| Test-first procedure, bats conventions, coverage enforcement, failure recording | One line + link | test-first skill |
+| Docs process, decision-record rules, checks, hooks and guards | One line + link | update-docs skill |
+| Toolchain and runtime installs | One line + link | customize-toolchain skill |
+| How to verify changes (definition of done) | One line + link | verify-change skill |
+| Diagrams, run flows, component internals, key decisions, open questions | No | `docs/architecture.md`, `docs/decisions/` |
 
-If content changes something an agent must **do or not do**, it goes in `AGENTS.md`. If it only explains **how or why**, it can live only in `docs/`.
+A **procedure** an agent follows when starting a kind of work goes in a skill. A **reference** (design, layout, rules looked up while working) goes in `docs/`. Both are binding once `AGENTS.md` links them.
 
-## Hard limit: `AGENTS.md` is at most 500 lines
+## Hard limit: `AGENTS.md` is under 100 lines
 
-`AGENTS.md` must never be longer than **500 lines**, as counted by `wc -l AGENTS.md`. This is a hard limit, not a target. Agents load the whole file into context on every task, so it has to stay short.
+`AGENTS.md` must never be longer than **100 lines**, as counted by `wc -l AGENTS.md` ([0028](../../../docs/decisions/0028-agents-md-index-under-100-lines.md)). This is a hard limit, not a target. Agents load the whole file into context on every task, so it has to stay short.
 
-When a change would push `AGENTS.md` over 500 lines, move content out:
+When a change would push `AGENTS.md` over 100 lines, move content out:
 
-1. **Pick what to move.** Choose the longest section that is detail rather than rule, for example a long supported-features table, step-by-step behavior, or examples.
-2. **Move it to a docs entry.** Put it in the existing doc that covers that topic, or create a new `docs/<topic>.md` with a `# Title`, `**Status:**` and `**Last updated:**` lines.
-3. **Leave a short summary behind.** In `AGENTS.md`, keep the rules from that section as a few lines, then a link: `Details: [docs/<topic>.md](docs/<topic>.md)`. Hard requirements and "things not to do" always stay in `AGENTS.md`, in full.
-4. **Register the doc.** Add any new doc to the documentation table in `AGENTS.md`.
-5. **Count again.** Repeat until `wc -l AGENTS.md` reports 500 or fewer.
+1. **Pick what to move.** Choose the longest part that is detail rather than an always-on rule, for example a table, step-by-step behavior, or examples.
+2. **Move it to a skill or a doc.** Procedures go to an existing skill, or a new `.claude/skills/<name>/SKILL.md` with `name` and `description` frontmatter. References go to an existing doc, or a new `docs/<topic>.md` with a `# Title`, `**Status:**` and `**Last updated:**` lines.
+3. **Leave a short summary behind.** In `AGENTS.md`, keep one line and a link. Hard requirements and "things not to do" always stay in `AGENTS.md`, in full.
+4. **Register it.** Add any new doc or skill to the index in `AGENTS.md`. `check-docs.sh` fails if one is missing.
+5. **Count again.** Repeat until `wc -l AGENTS.md` reports 100 or fewer.
 
-Never meet the limit by joining lines, deleting rules, or squeezing tables onto fewer lines. Always move content to `docs/`.
+Never meet the limit by joining lines, deleting rules, or squeezing tables onto fewer lines. Always move content.
 
 ## Procedure
 
@@ -73,7 +104,8 @@ When unsure, treat it as a rule change.
 - Read the whole file first.
 - Make the change in the right section. Keep the existing structure.
 - Remove or rewrite anything the change makes untrue. Don't leave old rules beside new ones.
-- If the change creates, renames or removes a doc in `docs/`, update the documentation list in `AGENTS.md`.
+- If the change creates, renames or removes a doc in `docs/` or a skill, update the index in `AGENTS.md`.
+- If the rule lives in a linked doc or skill, change it there too, and keep the `AGENTS.md` summary line true.
 
 ### 3. Write a decision record, if the change is a decision
 
@@ -102,7 +134,7 @@ If the change renames or removes something (a file, flag, step type or command),
 
 Then confirm the things the script can't check:
 
-- [ ] `wc -l AGENTS.md` is **500 or less**. If not, follow [Hard limit](#hard-limit-agentsmd-is-at-most-500-lines) before doing anything else.
+- [ ] `wc -l AGENTS.md` is **100 or less**. If not, follow [Hard limit](#hard-limit-agentsmd-is-under-100-lines) before doing anything else.
 - [ ] No decided record was edited, except for lines appended to its status history or a new addendum at the end. Check with `git diff docs/decisions/`: only additions (`+` lines), except in records whose committed status is Proposed.
 - [ ] Nothing in `docs/` contradicts `AGENTS.md`. If the two disagree, `AGENTS.md` wins. If `AGENTS.md` itself looks wrong, **ask the user**; don't change it quietly.
 - [ ] A search for the removed or renamed terms finds no stale matches. For example, a removed flag or an old file name.
@@ -124,7 +156,7 @@ Then confirm the things the script can't check:
 Tell the user:
 
 - What changed in `AGENTS.md`, or that it didn't need to change, and why.
-- The line count of `AGENTS.md` after the change (for example, `AGENTS.md: 241 / 500 lines`), and any content you moved to `docs/` to stay under the limit.
+- The line count of `AGENTS.md` after the change (for example, `AGENTS.md: 92 / 100 lines`), and any content you moved to a doc or skill to stay under the limit.
 - Which docs changed, with one line each.
 - Anything you found that conflicts, or that you couldn't resolve, as a question.
 

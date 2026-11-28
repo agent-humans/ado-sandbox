@@ -20,7 +20,8 @@ fail() {
   failures=$((failures + 1))
 }
 
-LIMIT=500
+# AGENTS.md is a short index (decision 0028).
+LIMIT=100
 STALE_TERMS="scripts/docs-stale-terms.txt"
 
 # Docs that describe the present. The append-only history files (decision
@@ -71,6 +72,12 @@ done
 if [[ -d docs/decisions ]]; then
   grep -qF "docs/decisions/" AGENTS.md || fail "docs/decisions/ is not listed in AGENTS.md."
 fi
+# Every skill is linked from AGENTS.md, so agents without skill support find
+# the rules it holds (decision 0028).
+while IFS= read -r f; do
+  f="${f#./}"
+  grep -qF "$f" AGENTS.md || fail "$f is not linked from AGENTS.md. Add it to the skills index."
+done < <(find .claude/skills -name 'SKILL.md' 2>/dev/null | sort)
 
 # 4. Relative links to .md files and folders resolve. Code blocks and inline
 #    code are ignored, so examples don't count. Links to planned files that

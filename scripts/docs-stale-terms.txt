@@ -39,3 +39,5 @@ task-shims
 multi-stage or multi-job orchestration
 # Hook scripts moved to .claude/hooks/ (decision 0027)
 scripts/hooks/
+# AGENTS.md is capped at 100 lines now (decision 0028)
+500 lines
