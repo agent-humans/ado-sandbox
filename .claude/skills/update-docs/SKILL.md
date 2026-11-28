@@ -15,7 +15,7 @@ description: How to update documentation in ci-sandbox. Use whenever a change to
 AGENTS.md               rules, scope, requirements, layout, conventions
    │
    ▼
-docs/decisions/         append-only records: why each decision was made
+docs/decisions/         records: why each decision was made (append-only once decided)
    │
    ▼
 docs/architecture.md    design, diagrams, decision summary, open questions
@@ -80,7 +80,9 @@ When unsure, treat it as a rule change.
 A change is a decision when it settles a question about scope, requirements or design: something chosen over alternatives. Answering an open question always counts.
 
 - Follow the rules in [docs/decisions/README.md](../../../docs/decisions/README.md). Copy `0000-template.md` to the next free number.
-- **Records are append-only.** Never edit or delete the existing text of a record. To change a decision, write a new record with `Supersedes:`, then append `Superseded by [NNNN](...)` to the old record's status history.
+- **Give every record an explicit status** ([0026](../../../docs/decisions/0026-proposed-drafts-accepted-append-only.md)). A choice the owner made is `Accepted`. Your own proposal, or a question still open, is `Proposed`, and it goes under "Awaiting the repository owner" in progress.md.
+- **Proposed records are drafts.** You may revise their text. Only the owner moves a record out of Proposed.
+- **Decided records are append-only.** Never edit or delete the existing text of a record whose committed status isn't Proposed. To change a decision, write a new record with `Supersedes:`, then append `Superseded by [NNNN](...)` to the old record's status history. Never delete a record: a dropped proposal becomes `Rejected`.
 - Add the new record to the index in `docs/decisions/README.md`, and update the index status of any record you superseded.
 - Link the record from the decision summary table in `docs/architecture.md`.
 
@@ -94,14 +96,14 @@ A change is a decision when it settles a question about scope, requirements or d
 
 ### 5. Check consistency
 
-First run `bash scripts/check-docs.sh` and `bash scripts/check-guards.sh`, and fix everything they report. In Claude Code, hooks run them after each `.md` edit and before the turn ends, but run them yourself anyway. `check-docs.sh` checks the line limit, stale terms, doc registration, relative links, decision record numbering and append-only history (through git), and whether progress.md is newer than every changed file. `check-guards.sh` checks that the hooks and enforcement are still switched on.
+First run `bash scripts/check-docs.sh` and `bash scripts/check-guards.sh`, and fix everything they report. In Claude Code, hooks run them after each `.md` edit and before the turn ends, but run them yourself anyway. `check-docs.sh` checks the line limit, stale terms, doc registration, relative links, decision record numbering, explicit status, and append-only history for decided records (through git), and whether progress.md is newer than every changed file. `check-guards.sh` checks that the hooks and enforcement are still switched on.
 
 If the change renames or removes something (a file, flag, step type or command), add the old name to `scripts/docs-stale-terms.txt` with a comment, so it can't come back.
 
 Then confirm the things the script can't check:
 
 - [ ] `wc -l AGENTS.md` is **500 or less**. If not, follow [Hard limit](#hard-limit-agentsmd-is-at-most-500-lines) before doing anything else.
-- [ ] No existing decision record was edited, except for lines appended to its status history or a new addendum at the end. Check with `git diff docs/decisions/`: only additions (`+` lines) in existing records.
+- [ ] No decided record was edited, except for lines appended to its status history or a new addendum at the end. Check with `git diff docs/decisions/`: only additions (`+` lines), except in records whose committed status is Proposed.
 - [ ] Nothing in `docs/` contradicts `AGENTS.md`. If the two disagree, `AGENTS.md` wins. If `AGENTS.md` itself looks wrong, **ask the user**; don't change it quietly.
 - [ ] A search for the removed or renamed terms finds no stale matches. For example, a removed flag or an old file name.
 - [ ] Cross-references still work: section anchors like `#43-...`, relative links like `../AGENTS.md`, and section numbers mentioned in the text (`see §10`).

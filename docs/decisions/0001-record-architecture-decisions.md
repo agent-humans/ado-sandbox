@@ -29,3 +29,4 @@ Keep decision records in `docs/decisions/`, one Markdown file per decision, numb
 <!-- Append only. Add a new line for each status change; never edit lines above. -->
 
 - 2026-11-27: Accepted
+- 2026-11-28: Superseded by [0026](0026-proposed-drafts-accepted-append-only.md) (Proposed records are drafts; decided records are append-only)

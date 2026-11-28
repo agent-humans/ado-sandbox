@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Requirement: AGENTS.md "Documentation" (enforcement); decisions 0013, 0015,
-# 0021 and 0023. scripts/check-docs.sh enforces the docs rules, including:
+# 0021, 0023 and 0026. scripts/check-docs.sh enforces the docs rules, including:
 # progress.md is updated after ANY change in the repository, and the
 # append-only history files (session log, failures log, decision records)
 # don't count as current docs.
@@ -134,6 +134,83 @@ setup() {
 @test "appending to an existing decision record passes" {
   git -C "$T" init -q && git -C "$T" add -A && git -C "$T" -c user.name=t -c user.email=t@t commit -qm base
   echo "- 2026-02-01: Deprecated" >> "$T/docs/decisions/0001-first.md"
+  touch "$T/docs/progress.md"
+  run check_docs
+  assert_success
+}
+
+# Decision 0026: Proposed records are drafts; decided records are append-only.
+
+# make_proposed_record: adds 0002-draft.md with status Proposed, indexes it,
+# and commits the repository.
+make_proposed_record() {
+  printf '# 0002. Draft\n\nFirst wording.\n\n## Status history\n\n- 2026-01-02: Proposed\n' > "$T/docs/decisions/0002-draft.md"
+  echo "| [0002](0002-draft.md) | Draft |" >> "$T/docs/decisions/README.md"
+  git -C "$T" init -q && git -C "$T" add -A && git -C "$T" -c user.name=t -c user.email=t@t commit -qm base
+}
+
+@test "editing a committed Proposed decision record passes" {
+  make_proposed_record
+  sed -i 's/First wording./Second wording./' "$T/docs/decisions/0002-draft.md"
+  touch "$T/docs/progress.md"
+  run check_docs
+  assert_success
+}
+
+@test "accepting a Proposed record while revising its text passes" {
+  make_proposed_record
+  sed -i 's/First wording./Final wording./' "$T/docs/decisions/0002-draft.md"
+  echo "- 2026-01-03: Accepted" >> "$T/docs/decisions/0002-draft.md"
+  touch "$T/docs/progress.md"
+  run check_docs
+  assert_success
+}
+
+@test "editing a record once Accepted is committed fails" {
+  make_proposed_record
+  echo "- 2026-01-03: Accepted" >> "$T/docs/decisions/0002-draft.md"
+  git -C "$T" -c user.name=t -c user.email=t@t commit -qam accept
+  sed -i 's/First wording./Changed wording./' "$T/docs/decisions/0002-draft.md"
+  touch "$T/docs/progress.md"
+  run check_docs
+  assert_failure
+  assert_output --partial "append-only"
+}
+
+@test "deleting a Proposed decision record fails" {
+  make_proposed_record
+  rm "$T/docs/decisions/0002-draft.md"
+  touch "$T/docs/progress.md"
+  run check_docs
+  assert_failure
+  assert_output --partial "0002-draft.md was deleted"
+}
+
+@test "a decision record without an explicit status fails" {
+  printf '# 0002. Vague\n\nNo status here.\n' > "$T/docs/decisions/0002-vague.md"
+  echo "| [0002](0002-vague.md) | Vague |" >> "$T/docs/decisions/README.md"
+  touch "$T/docs/progress.md"
+  run check_docs
+  assert_failure
+  assert_output --partial "0002-vague.md has no explicit status"
+}
+
+@test "a decision record whose last status is unknown fails" {
+  printf '# 0002. Odd\n\n## Status history\n\n- 2026-01-02: Proposed\n- 2026-01-03: Maybe\n' > "$T/docs/decisions/0002-odd.md"
+  echo "| [0002](0002-odd.md) | Odd |" >> "$T/docs/decisions/README.md"
+  touch "$T/docs/progress.md"
+  run check_docs
+  assert_failure
+  assert_output --partial "0002-odd.md has no explicit status"
+}
+
+@test "every status in the lifecycle counts as explicit" {
+  local s n=2
+  for s in "Proposed" "Accepted" "Rejected" "Deprecated" "Superseded by [0001](0001-first.md)"; do
+    printf '# %04d. S\n\n## Status history\n\n- 2026-01-02: Proposed\n- 2026-01-03: %s\n' "$n" "$s" > "$T/docs/decisions/$(printf '%04d' "$n")-s.md"
+    echo "| [$(printf '%04d' "$n")]($(printf '%04d' "$n")-s.md) | S |" >> "$T/docs/decisions/README.md"
+    n=$((n + 1))
+  done
   touch "$T/docs/progress.md"
   run check_docs
   assert_success

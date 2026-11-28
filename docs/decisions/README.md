@@ -1,20 +1,23 @@
 # Decision records
 
-**Last updated:** 2026-11-27
+**Last updated:** 2026-11-28
 
-This folder is the permanent log of decisions about ci-sandbox: what was decided, why, and what was rejected. Records are short, numbered, and **append-only**.
+This folder is the permanent log of decisions about ci-sandbox: what was decided, why, and what was rejected. Records are short and numbered. Each is explicitly **Proposed** (a draft) or decided, and decided records are **append-only** ([0026](0026-proposed-drafts-accepted-append-only.md)).
 
 ## Rules
 
 1. **One decision per file**, named `NNNN-short-slug.md`, for example `0012-bash-only-steps.md`. Numbers are four digits, sequential, and never reused, even for rejected records.
-2. **Append-only.** Once a record is merged, its existing text is never edited or deleted. Two kinds of change are allowed, and both only add lines at the end:
+2. **An explicit status.** The last line of every record's `## Status history` is one of `Proposed`, `Accepted`, `Rejected`, `Deprecated` or `Superseded by NNNN`. `scripts/check-docs.sh` fails a record without one.
+3. **Proposed records are drafts.** While the committed status is `Proposed`, the text may be revised. Agents may write and revise Proposed records, but only the repository owner moves a record out of Proposed, by appending the new status.
+4. **Decided records are append-only.** Once a status other than `Proposed` is committed, the existing text is never edited or deleted. Two kinds of change are allowed, and both only add lines at the end:
    - **Status changes:** append a line to the record's `## Status history`, for example `- 2027-03-02: Superseded by [0021](0021-fresh-container-per-job.md)`.
    - **Corrections:** append a dated `## Addendum YYYY-MM-DD` section, for broken links or factual slips. An addendum never changes the decision.
-3. **Changing a decision means a new record.** The new record says `Supersedes: [NNNN](...)` and explains what changed. Then append `Superseded by` to the old record's status history.
-4. **Record rejected options too**, when they were seriously considered. A `Rejected` record stops the same question from being argued again without new information.
-5. **Start from the template:** copy [0000-template.md](0000-template.md). Keep records short: one screen is the target.
-6. **Flow:** a decision that changes a rule goes into `AGENTS.md` first, then down through `docs/`, as the [update-docs skill](../../.claude/skills/update-docs/SKILL.md) describes. The record holds the reasoning. `AGENTS.md` holds the resulting rule. `docs/architecture.md` holds the design.
-7. **No personal names, secrets or internal URLs.** Use roles, such as "Repository owner".
+5. **Changing a decided record means a new record.** The new record says `Supersedes: [NNNN](...)` and explains what changed. Then append `Superseded by` to the old record's status history.
+6. **No record is deleted.** A dropped proposal is marked `Rejected`.
+7. **Record rejected options too**, when they were seriously considered. A `Rejected` record stops the same question from being argued again without new information.
+8. **Start from the template:** copy [0000-template.md](0000-template.md). Keep records short: one screen is the target.
+9. **Flow:** a decision that changes a rule goes into `AGENTS.md` first, then down through `docs/`, as the [update-docs skill](../../.claude/skills/update-docs/SKILL.md) describes. The record holds the reasoning. `AGENTS.md` holds the resulting rule. `docs/architecture.md` holds the design.
+10. **No personal names, secrets or internal URLs.** Use roles, such as "Repository owner".
 
 This README is the one file in the folder that is edited in place. Update a row in the index whenever a record's status history changes.
 
@@ -29,7 +32,7 @@ Proposed ──▶ Accepted ──▶ Deprecated
 
 | Status | Meaning |
 | --- | --- |
-| Proposed | Written down and under discussion. Code may follow it provisionally |
+| Proposed | A draft under discussion. Its text may be revised. Code may follow it provisionally |
 | Accepted | In force. `AGENTS.md` and `docs/` must agree with it |
 | Rejected | Considered and turned down. Kept so the question isn't reopened without new information |
 | Deprecated | No longer applies, and nothing replaces it (for example, a feature was removed) |
@@ -55,7 +58,7 @@ Each record has one area, so related decisions can be found together.
 
 | # | Decision | Area | Status |
 | --- | --- | --- | --- |
-| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | docs | Accepted |
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | docs | Superseded by 0026 |
 | [0002](0002-docker-container-as-sandbox.md) | Use a Docker container as the sandbox | platform | Accepted |
 | [0003](0003-pin-latest-ubuntu-lts.md) | Pin the base image to the latest Ubuntu LTS | platform | Accepted |
 | [0004](0004-non-root-user-with-sudo.md) | Run steps as a non-root user with passwordless sudo | sandbox | Accepted |
@@ -80,3 +83,4 @@ Each record has one area, so related decisions can be found together.
 | [0023](0023-guard-enforcement-and-prove-red.md) | Guard the enforcement, prove tests can fail, and track every change | testing | Accepted |
 | [0024](0024-session-handoff-structure.md) | Keep the session handoff short, explicit and current | docs | Accepted |
 | [0025](0025-install-bats-with-pnpm.md) | Install bats-core and its libraries with pnpm | testing | Accepted |
+| [0026](0026-proposed-drafts-accepted-append-only.md) | Proposed records are drafts; decided records are append-only | docs | Accepted |

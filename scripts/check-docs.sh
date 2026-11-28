@@ -97,7 +97,24 @@ for f in "${current_docs[@]}" docs/decisions/README.md "${decision_records[@]}";
   check_links "$f"
 done
 
-# 5. Decision records: naming, numbering, index, status history.
+# last_status: reads a decision record on stdin and prints the status on the
+# last "- YYYY-MM-DD: <status>" line of its "## Status history" section, or
+# nothing when there is none.
+last_status() {
+  awk '
+    { sub(/\r$/, "") }
+    /^## Status history/ { in_history = 1; next }
+    /^## / { in_history = 0 }
+    in_history && /^- [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]: / { status = substr($0, 15) }
+    END { print status }
+  '
+}
+
+# An explicit status (decision 0026): Proposed, Accepted, Rejected,
+# Deprecated or "Superseded by NNNN", optionally followed by a note.
+STATUS_RE='^((Proposed|Accepted|Rejected|Deprecated)([^A-Za-z].*)?|Superseded by .+)$'
+
+# 5. Decision records: naming, numbering, index, explicit status.
 if [[ -d docs/decisions ]]; then
   expected=1
   for f in "${decision_records[@]}"; do
@@ -113,16 +130,25 @@ if [[ -d docs/decisions ]]; then
     fi
     expected=$((num + 1))
     grep -qF "($name)" docs/decisions/README.md || fail "$f is not in the index in docs/decisions/README.md."
-    grep -q '^## Status history' "$f" || fail "$f has no '## Status history' section."
+    if ! grep -q '^## Status history' "$f"; then
+      fail "$f has no explicit status: no '## Status history' section."
+    elif [[ ! "$(last_status < "$f")" =~ $STATUS_RE ]]; then
+      fail "$f has no explicit status: the last status history line must be Proposed, Accepted, Rejected, Deprecated or Superseded by NNNN."
+    fi
   done
 fi
 
-# 6. Decision records are append-only (needs git and at least one commit).
+# 6. Decided records are append-only (decision 0026; needs git and at least
+#    one commit). A record whose committed status is Proposed is a draft and
+#    may be edited. No record may be deleted.
 if git rev-parse --verify HEAD >/dev/null 2>&1; then
   while IFS=$'\t' read -r added deleted path; do
     [[ -z "${path:-}" ]] && continue
     if [[ "$deleted" != "0" ]]; then
-      fail "$path: $deleted line(s) removed or changed. Decision records are append-only; write a new record instead."
+      if [[ "$(git show "HEAD:$path" 2>/dev/null | last_status)" =~ ^Proposed([^A-Za-z].*)?$ ]]; then
+        continue
+      fi
+      fail "$path: $deleted line(s) removed or changed. Decided records are append-only (only Proposed records are drafts); write a new record instead."
     fi
   done < <(git diff HEAD --numstat -- 'docs/decisions/[0-9]*.md' 2>/dev/null)
   while IFS= read -r path; do

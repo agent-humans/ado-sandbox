@@ -32,7 +32,7 @@ It does **not** connect to Azure DevOps or register an agent. It is a local harn
 | [docs/progress.md](docs/progress.md) | The present: current state, environment, awaiting the owner, known issues, next steps |
 | [docs/session-log.md](docs/session-log.md) | One entry per session: what was done and learned. **Append-only**, not loaded at start |
 | [docs/architecture.md](docs/architecture.md) | Design, components, run flow, security model, key decisions, open questions |
-| [docs/decisions/](docs/decisions/README.md) | Decision records: why each decision was made and what was rejected. **Append-only** |
+| [docs/decisions/](docs/decisions/README.md) | Decision records: why each decision was made and what was rejected. **Proposed** records are drafts; decided records are **append-only** |
 | [docs/failures.md](docs/failures.md) | Failed implementation attempts, one line each. **Append-only** |
 
 **Failed implementation attempts are recorded** ([0021](docs/decisions/0021-failures-are-implementation-failures.md)). `docs/failures.md` is for failures to implement something, not for every failed command.
@@ -42,7 +42,13 @@ It does **not** connect to Azure DevOps or register an agent. It is a local harn
 - Never edit or delete lines. When a failure teaches something, append an indented `- Lesson:` line under it. A failure that keeps coming back belongs in progress.md's known issues.
 - Run tests directly, not piped into `grep` or `tail`, so their exit code reaches the hook.
 
-**Decision records are append-only.** Never edit or delete the existing text of a record in `docs/decisions/`. To change a decision, add a new record that supersedes it, and append the status change to the old record. Any change to scope, requirements or design that settles a question needs a decision record. The rules are in [docs/decisions/README.md](docs/decisions/README.md).
+**Decision records are explicitly Proposed or decided** ([0026](docs/decisions/0026-proposed-drafts-accepted-append-only.md)). Each record's status history ends in one explicit status: `Proposed`, `Accepted`, `Rejected`, `Deprecated` or `Superseded by NNNN`.
+
+- **Proposed** means a draft. Its text may be revised, but only the repository owner moves it out of Proposed.
+- **Accepted** (or any other decided status) means **append-only**, from the commit that records it. Never edit or delete the existing text. To change a decision, add a new record that supersedes it, and append the status change to the old record.
+- Records are never deleted, and numbers are never reused. A dropped proposal becomes `Rejected`.
+
+Any change to scope, requirements or design that settles a question needs a decision record. The rules are in [docs/decisions/README.md](docs/decisions/README.md).
 
 **Every docs update starts here, in `AGENTS.md`, and then flows down through `docs/`.** Follow the [update-docs skill](.claude/skills/update-docs/SKILL.md) for any change to these files. When you add, rename or remove a doc, update the table above.
 
@@ -54,7 +60,7 @@ It does **not** connect to Azure DevOps or register an agent. It is a local harn
 - renamed or removed terms coming back (listed in `scripts/docs-stale-terms.txt`);
 - every doc registered in the table above;
 - relative links resolve;
-- decision record numbering, index and append-only history;
+- decision record numbering, index, an explicit status, and append-only history once decided;
 - `docs/progress.md` updated after **any** change in the repository: docs, code, tests or settings ([0023](docs/decisions/0023-guard-enforcement-and-prove-red.md)).
 
 Claude Code runs it through hooks in `.claude/settings.json`: after every `.md` edit, and before finishing a turn. `scripts/check-guards.sh` checks, before every finish and at every session start, that the hooks, the artifact list and the enforcement files are all still in place ([0023](docs/decisions/0023-guard-enforcement-and-prove-red.md)). **Never remove or weaken a guard, hook or check to get past it.** Another Stop hook shows you the estimated context window used and left ([0022](docs/decisions/0022-report-context-window-at-stop.md)). Other agents must run `scripts/check-docs.sh`, `scripts/check-tests.sh --all` and `scripts/check-guards.sh` themselves. When you rename or remove a term, add the old name to `scripts/docs-stale-terms.txt`. `CLAUDE.md` only imports this file and `docs/progress.md`; never put rules there.
@@ -158,7 +164,7 @@ The repository starts empty. Build toward this structure, and keep it updated he
 │   ├── session-log.md        # Append-only history, one entry per session
 │   ├── failures.md           # Append-only failure log, written by failure-hook.sh
 │   ├── architecture.md       # Design and decisions summary
-│   └── decisions/            # Append-only decision records (NNNN-slug.md)
+│   └── decisions/            # Decision records (NNNN-slug.md): Proposed drafts, append-only once decided
 ├── Dockerfile                # Sandbox image; toolchain is customized here
 ├── compose.yaml              # sandbox + proxy services, internal + egress networks
 ├── network/

@@ -1,6 +1,6 @@
 # Progress
 
-**Last updated:** 2026-11-27
+**Last updated:** 2026-11-28
 
 The handoff between sessions. It describes **only the present**, and is rewritten at the end of every session so it stays true (decision 0024). History goes in [session-log.md](session-log.md); failed implementation attempts go in [failures.md](failures.md).
 
@@ -10,9 +10,9 @@ The handoff between sessions. It describes **only the present**, and is rewritte
 
 | Area | State |
 | --- | --- |
-| Docs | `AGENTS.md` (source of truth, under 500 lines), `docs/architecture.md` (draft design), decision records 0001–0025, the append-only `docs/session-log.md` and `docs/failures.md` (empty: no failed attempts yet) |
+| Docs | `AGENTS.md` (source of truth, under 500 lines), `docs/architecture.md` (draft design), decision records 0001–0026 (each explicitly Proposed, a draft, or decided and append-only: 0026), the append-only `docs/session-log.md` and `docs/failures.md` (empty: no failed attempts yet) |
 | Git | Under git since 2026-11-27. Commit at the end of each change, once all checks pass |
-| Tests | bats-core 1.14.0, still vendored in `vendor/bats/`. Decision 0025 moves it to pnpm, which isn't built yet. 8 test files, 97 tests, all passing. `scripts/check-red.sh --all` proves every test fails without its artifacts |
+| Tests | bats-core 1.14.0, still vendored in `vendor/bats/`. Decision 0025 moves it to pnpm, which isn't built yet. 8 test files, 104 tests, all passing. `scripts/check-red.sh --all` proves every test fails without its artifacts |
 | Enforcement (Claude Code hooks) | Before an Edit or Write: an artifact needs a covering test. After a `.md` edit: docs check. At Stop: docs check (progress.md newer than every changed file), test coverage, guards, context window report. At SessionStart: recent failures, guard warnings. After a failed Bash command: failed green attempts are recorded |
 | Scripts | `check-docs.sh`, `check-tests.sh`, `check-guards.sh`, `check-red.sh`, `doctor.sh`, and `hooks/` (docs, tests, failure, context). All are artifacts, covered by tests |
 
@@ -39,7 +39,7 @@ From `bash scripts/doctor.sh --markdown`, on the owner's Windows machine (Git Ba
 Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 
 1. **Open questions in `docs/architecture.md` §10.** The ones that block building: proxy lifetime (1), a fresh container per job (10), Windows path handling (8), and where the test runner runs (12).
-2. **Decision 0014 (all jobs in one container) is Proposed.** It depends on open question 10.
+2. **Decision 0014 (all jobs in one container) is Proposed.** It depends on open question 10. Under 0026 it's a draft, so it can be revised before you decide.
 3. **Renaming the folder** from `ado-sandbox` to `ci-sandbox`. Claude Code keys transcripts and memory by folder path, so renaming starts fresh from Claude Code's point of view.
 4. **Installing shellcheck**, which `AGENTS.md` requires, and **starting Docker**, which is needed for every sandbox test.
 5. **Approving the pnpm downloads** for decision 0025: `corepack enable` (fetches pnpm) and `pnpm install` (fetches bats and its libraries from the npm registry).

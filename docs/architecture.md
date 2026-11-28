@@ -1,7 +1,7 @@
 # ci-sandbox architecture
 
 **Status:** Draft, for planning. Nothing described here is built yet.
-**Last updated:** 2026-11-27
+**Last updated:** 2026-11-28
 
 This document describes how ci-sandbox is designed and why. For the rules that coding agents must follow while building it, see [AGENTS.md](../AGENTS.md). `AGENTS.md` is the source of truth: if the two disagree, `AGENTS.md` wins, and this document is corrected to match. Changes follow the [update-docs skill](../.claude/skills/update-docs/SKILL.md). The reasoning behind each decision is in [decisions/](decisions/README.md).
 
@@ -362,7 +362,7 @@ These must stay true. Each one has a test in `tests/network-test.bats`.
 
 ## 9. Key decisions
 
-Each decision has a full record (context, alternatives, consequences) in [decisions/](decisions/README.md). Those records are append-only and are the authority on why. This table is only a summary.
+Each decision has a full record (context, alternatives, consequences) in [decisions/](decisions/README.md). Decided records are append-only, Proposed records are drafts ([decision 0026](decisions/0026-proposed-drafts-accepted-append-only.md)), and the records are the authority on why. This table is only a summary.
 
 | Decision | Chosen | Record |
 | --- | --- | --- |
@@ -380,6 +380,7 @@ Each decision has a full record (context, alternatives, consequences) in [decisi
 | Development method | Test first: failing test, then the artifact | [0016](decisions/0016-test-first.md) |
 | Test language | bats-core, `<name>-test.bats` | [0019](decisions/0019-bats-core-for-tests.md) |
 | Test dependencies | bats and its libraries installed with pnpm (corepack), pinned by the lockfile | [0025](decisions/0025-install-bats-with-pnpm.md) |
+| Decision records | Explicitly Proposed (draft) or decided (append-only) | [0026](decisions/0026-proposed-drafts-accepted-append-only.md) |
 
 When an open question below is answered, write a decision record for it, then remove the question from this document.
 

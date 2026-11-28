@@ -116,3 +116,13 @@ The append-only history of agent sessions on ci-sandbox (decision 0024). Add one
 - Fixed a wrong reference in progress.md: the test-runner open question is §10 item 12, not 13.
 - Found during a check: node v25.2.1 is installed, and pnpm isn't.
 - No shell writes.
+
+### 2026-11-28: Session 3 (Proposed vs decided records; hooks in .claude/hooks)
+
+- **Decision records.** The owner asked for explicitly Proposed and Accepted records. Decision 0026 supersedes 0001:
+  - every record ends in an explicit status;
+  - Proposed records are drafts that may be revised;
+  - decided records are append-only from the commit that records them;
+  - no record is deleted.
+- Test-first: 7 new cases in `check-docs-test.bats`, red 4/22, then green 22/22 after `check-docs.sh` learned `last_status` (the status at `HEAD` decides whether edits are allowed) and the explicit-status check. `check-red.sh` proves the test red. The real repository's 26 records all pass.
+- Updated `AGENTS.md`, the decisions README (rules renumbered 1–10), the update-docs skill, architecture §9 and progress.md.
