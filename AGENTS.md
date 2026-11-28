@@ -177,7 +177,8 @@ The repository starts empty. Build toward this structure, and keep it updated he
 │   ├── hello.sh
 │   ├── steps.yml
 │   └── pipelines/            # Real fully built pipelines (secrets removed); acceptance tests
-├── vendor/bats/              # Pinned bats-core, bats-support, bats-assert, bats-file (VERSIONS)
+├── package.json              # pnpm devDependencies: bats, bats-support, bats-assert, bats-file
+├── pnpm-lock.yaml            # Pins the exact bats versions (node_modules/ is git-ignored)
 └── tests/                    # bats-core tests, written BEFORE their artifacts (Test first)
     ├── run-all.sh            # Runs every *-test.bats (--fast skips docker-tagged tests)
     ├── helpers/              # common.bash (libraries, require_docker, make_repo), docs.bash
@@ -202,12 +203,13 @@ The repository starts empty. Build toward this structure, and keep it updated he
 
 Never weaken, skip or delete a test to make an artifact pass. A bug fix starts with a test that reproduces the bug. If you can't run a test (for example, there's no Docker), say so: the change is not verified.
 
-**Tests are written in bats-core** ([0019](docs/decisions/0019-bats-core-for-tests.md)):
+**Tests are written in bats-core** ([0019](docs/decisions/0019-bats-core-for-tests.md), installed with pnpm per [0025](docs/decisions/0025-install-bats-with-pnpm.md)):
 
 - Files are named `<name>-test.bats`, for example `tests/network-test.bats`. No other names count as tests.
 - Test names are requirement sentences: `@test "a host not on the allowlist is blocked"`.
 - Assertions use the bats-assert and bats-file libraries, loaded through `tests/helpers/common.bash`.
-- bats is vendored in `vendor/bats/`, so there's nothing to install. Run everything with `tests/run-all.sh`.
+- bats-core and its libraries are pnpm `devDependencies` in `package.json`, pinned by `pnpm-lock.yaml`. pnpm itself is pinned by the `packageManager` field and enabled with `corepack enable`. Install once with `pnpm install --frozen-lockfile` (it downloads from the npm registry), then run everything with `tests/run-all.sh`. Don't vendor bats or install it any other way.
+- **Transition:** until the move to pnpm is built (test first), the tests still run from the old `vendor/bats/` copy, which is then deleted.
 - Tests that need Docker are tagged `docker` and call `require_docker`. When they're skipped, the change is unverified. The only other allowed skip is `require_windows`, for Windows path handling.
 - **Prove the test can fail:** `bash scripts/check-red.sh tests/<name>-test.bats` deletes the covered artifacts in a throwaway copy, and requires the test to fail ([0023](docs/decisions/0023-guard-enforcement-and-prove-red.md)).
 
@@ -298,7 +300,7 @@ Software installed at runtime lasts only for that container run. Each run starts
 
 - **Shell scripts:** `#!/usr/bin/env bash` with `set -euo pipefail`. Must pass `shellcheck`.
 - **Python:** standard library plus `pyyaml` only. Python 3.12+ type hints.
-- **Tests:** bats-core only, from `vendor/bats/` ([0019](docs/decisions/0019-bats-core-for-tests.md)). No Python test frameworks.
+- **Tests:** bats-core only, installed with pnpm ([0019](docs/decisions/0019-bats-core-for-tests.md), [0025](docs/decisions/0025-install-bats-with-pnpm.md)). No Python test frameworks.
 - **Host wrappers** must work from Git Bash, WSL, Linux and macOS (`run-sandbox`), and from PowerShell 5.1+ (`run-sandbox.ps1`). The primary developer machine is Windows. Watch for CRLF line endings: add a `.gitattributes` that forces `eol=lf` for `*.sh`, `*.py`, `*.conf`, `*.txt`, `Dockerfile` and `sandbox/*`.
 - **Naming:** images are `ci-sandbox` and `ci-sandbox-proxy`. The Compose project name is `ci-sandbox`.
 - **Mounting:** the host workspace mounts at `/__w/1/s` (the ADO `Build.SourcesDirectory` layout), read-write. Artifacts go under `/__w/1/a`.

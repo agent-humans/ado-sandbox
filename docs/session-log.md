@@ -106,3 +106,13 @@ The append-only history of agent sessions on ci-sandbox (decision 0024). Add one
   - `AGENTS.md` got "Working with the repository owner", guard and red-proof rules, and an updated layout.
   - Skills, architecture §4.5 and §11, and the stale terms updated. Decision records 0023 and 0024.
 - **Shell writes this session** (before the Edit/Write rule existed): several doc and script edits were made with Python or `sed` through Bash, including the `AGENTS.md` update in this session. From this entry on, use Edit and Write.
+
+### 2026-11-27: Planning session 2 (bats through pnpm)
+
+- The owner said vendoring bats was wrong: it should be installed with pnpm. The owner chose corepack to provide pnpm, deleting `vendor/bats/` (no fallback), and a **docs-only** session.
+- Decision record 0025 supersedes 0019. bats and its libraries become pnpm `devDependencies`, pinned by `pnpm-lock.yaml`, with pnpm pinned through `packageManager` and corepack. Everything else from 0019 stays.
+- Updated `AGENTS.md` (layout, Test first, Conventions; 343 lines), architecture §4.5, §9 and §11, the test-first skill, the decisions index and progress.md. The docs mark `vendor/bats/` as the transition until the move is built.
+- `vendor/bats` isn't in the stale terms yet, because the transition notes still name it. Add it when the vendor folder is deleted.
+- Fixed a wrong reference in progress.md: the test-runner open question is §10 item 12, not 13.
+- Found during a check: node v25.2.1 is installed, and pnpm isn't.
+- No shell writes.

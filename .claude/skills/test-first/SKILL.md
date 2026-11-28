@@ -37,7 +37,7 @@ Docs-only changes need no new test; `scripts/check-docs.sh` covers them.
 - Name each test as a requirement sentence: `@test "a task step is rejected before any step runs"`.
 - Load `tests/helpers/common.bash` in `setup`, and use bats-assert (`assert_success`, `assert_failure`, `assert_output --partial ...`).
 - Tag tests that need Docker with `# bats test_tags=docker`, and call `require_docker`.
-- Run one file with `vendor/bats/bats-core/bin/bats tests/<name>-test.bats`, and everything with `tests/run-all.sh`.
+- Run everything with `tests/run-all.sh`. Run one file with `tests/run-all.sh` plus bats options, or with the bats binary directly: `node_modules/.bin/bats tests/<name>-test.bats` once bats is installed with pnpm ([0025](../../../docs/decisions/0025-install-bats-with-pnpm.md)), or `vendor/bats/bats-core/bin/bats tests/<name>-test.bats` until then.
 
 Put it where the requirement belongs:
 

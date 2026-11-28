@@ -45,3 +45,4 @@
 <!-- Append only. Add a new line for each status change; never edit lines above. -->
 
 - 2026-11-27: Accepted
+- 2026-11-27: Superseded by [0025](0025-install-bats-with-pnpm.md) (bats is installed with pnpm instead of vendored; everything else stays)

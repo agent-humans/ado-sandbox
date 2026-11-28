@@ -10,9 +10,9 @@ The handoff between sessions. It describes **only the present**, and is rewritte
 
 | Area | State |
 | --- | --- |
-| Docs | `AGENTS.md` (source of truth, under 500 lines), `docs/architecture.md` (draft design), decision records 0001–0024, the append-only `docs/session-log.md` and `docs/failures.md` (empty: no failed attempts yet) |
+| Docs | `AGENTS.md` (source of truth, under 500 lines), `docs/architecture.md` (draft design), decision records 0001–0025, the append-only `docs/session-log.md` and `docs/failures.md` (empty: no failed attempts yet) |
 | Git | Under git since 2026-11-27. Commit at the end of each change, once all checks pass |
-| Tests | bats-core 1.14.0, vendored in `vendor/bats/`. 8 test files, 97 tests, all passing. `scripts/check-red.sh --all` proves every test fails without its artifacts |
+| Tests | bats-core 1.14.0, still vendored in `vendor/bats/`. Decision 0025 moves it to pnpm, which isn't built yet. 8 test files, 97 tests, all passing. `scripts/check-red.sh --all` proves every test fails without its artifacts |
 | Enforcement (Claude Code hooks) | Before an Edit or Write: an artifact needs a covering test. After a `.md` edit: docs check. At Stop: docs check (progress.md newer than every changed file), test coverage, guards, context window report. At SessionStart: recent failures, guard warnings. After a failed Bash command: failed green attempts are recorded |
 | Scripts | `check-docs.sh`, `check-tests.sh`, `check-guards.sh`, `check-red.sh`, `doctor.sh`, and `hooks/` (docs, tests, failure, context). All are artifacts, covered by tests |
 
@@ -29,18 +29,21 @@ From `bash scripts/doctor.sh --markdown`, on the owner's Windows machine (Git Ba
 | python3 | ok | Python 3.12.4 |
 | pyyaml | ok | 6.0.3 |
 | shellcheck | **missing** | not on PATH; `AGENTS.md` requires it for shell scripts |
-| bats | ok | 1.14.0, vendored |
+| bats | ok | 1.14.0, vendored (moving to pnpm, decision 0025) |
+| node | ok | v25.2.1 (nvm4w); not yet reported by `doctor.sh` |
+| pnpm | **missing** | not on PATH; decision 0025 enables it with `corepack enable` |
 | windows | note | Git Bash with cygpath; watch for path conversion and CRLF (git `core.autocrlf=true`; `.gitattributes` forces LF) |
 
 ## Awaiting the repository owner
 
 Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 
-1. **Open questions in `docs/architecture.md` §10.** The ones that block building: proxy lifetime (1), a fresh container per job (10), Windows path handling (8), and where the test runner runs (13).
+1. **Open questions in `docs/architecture.md` §10.** The ones that block building: proxy lifetime (1), a fresh container per job (10), Windows path handling (8), and where the test runner runs (12).
 2. **Decision 0014 (all jobs in one container) is Proposed.** It depends on open question 10.
 3. **Renaming the folder** from `ado-sandbox` to `ci-sandbox`. Claude Code keys transcripts and memory by folder path, so renaming starts fresh from Claude Code's point of view.
 4. **Installing shellcheck**, which `AGENTS.md` requires, and **starting Docker**, which is needed for every sandbox test.
-5. **Real fully built pipelines** for `examples/pipelines/`, with secrets removed (`docs/architecture.md` §11 step 1).
+5. **Approving the pnpm downloads** for decision 0025: `corepack enable` (fetches pnpm) and `pnpm install` (fetches bats and its libraries from the npm registry).
+6. **Real fully built pipelines** for `examples/pipelines/`, with secrets removed (`docs/architecture.md` §11 step 1).
 
 ## Known issues
 
@@ -50,11 +53,18 @@ Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 4. **The context window size is an assumption** (0022): 1M for Claude 5 and `[1m]` models, 200k otherwise. Override it with `CI_SANDBOX_CONTEXT_WINDOW`.
 5. **`check-red.sh` proves a test can fail, not that it tests the right thing.** Still read the tests.
 6. **The scripts haven't been linted,** because shellcheck isn't installed.
+7. **The docs and the code disagree on how bats is installed** until decision 0025 is built. The docs state the pnpm target and mark `vendor/bats/` as the transition.
 
 ## Next steps
 
 In order, each test-first. Items that need the owner are above.
 
-1. `docs/architecture.md` §11 step 3: the sandbox image. Write `tests/sudo-test.bats` (Docker-tagged), then the `Dockerfile` and `sandbox/entrypoint.sh`. This needs Docker running.
-2. §11 step 4: the network boundary. Write `tests/network-test.bats`, then the proxy image, `compose.yaml` and allowlist handling.
-3. Optionally, a git pre-commit hook that runs the checks, written test-first, so other agents are covered too.
+1. **Move bats to pnpm** (decision 0025), test first, once the owner approves the downloads:
+   - tests that require `package.json` (with `packageManager`), `pnpm-lock.yaml` and a git-ignored `node_modules/`;
+   - `run-all.sh` and `common.bash` load bats from `node_modules`, and fail with a "run pnpm install" message when it's missing;
+   - update `check-red.sh`, `check-guards.sh`, `doctor.sh` (report node and pnpm), and `check-docs.sh`'s `vendor/` exemption;
+   - check that each library is on npm at the pinned version, and that the shims work in Git Bash;
+   - delete `vendor/bats/`, remove the transition notes, and add `vendor/bats` to `scripts/docs-stale-terms.txt`.
+2. `docs/architecture.md` §11 step 3: the sandbox image. Write `tests/sudo-test.bats` (Docker-tagged), then the `Dockerfile` and `sandbox/entrypoint.sh`. This needs Docker running.
+3. §11 step 4: the network boundary. Write `tests/network-test.bats`, then the proxy image, `compose.yaml` and allowlist handling.
+4. Optionally, a git pre-commit hook that runs the checks, written test-first, so other agents are covered too.
