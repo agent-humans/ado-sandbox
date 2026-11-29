@@ -49,6 +49,12 @@
           },
           {
             "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/check-lint.sh\" --hook stop",
+            "timeout": 60,
+            "statusMessage": "Checking lint and formatting with Biome"
+          },
+          {
+            "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/context-hook.sh\"",
             "timeout": 10
           }

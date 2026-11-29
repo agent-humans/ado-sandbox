@@ -40,3 +40,4 @@
 <!-- Append only. Add a new line for each status change; never edit lines above. -->
 
 - 2026-11-27: Accepted
+- 2026-11-28: Superseded by [0029](0029-pin-pnpm-without-corepack.md)

@@ -82,7 +82,9 @@ Each record has one area, so related decisions can be found together.
 | [0022](0022-report-context-window-at-stop.md) | Show the context window used and left when each turn ends | dev-experience | Accepted |
 | [0023](0023-guard-enforcement-and-prove-red.md) | Guard the enforcement, prove tests can fail, and track every change | testing | Accepted |
 | [0024](0024-session-handoff-structure.md) | Keep the session handoff short, explicit and current | docs | Accepted |
-| [0025](0025-install-bats-with-pnpm.md) | Install bats-core and its libraries with pnpm | testing | Accepted |
+| [0025](0025-install-bats-with-pnpm.md) | Install bats-core and its libraries with pnpm | testing | Superseded by 0029 |
 | [0026](0026-proposed-drafts-accepted-append-only.md) | Proposed records are drafts; decided records are append-only | docs | Accepted |
 | [0027](0027-hooks-in-claude-hooks.md) | Keep the Claude Code hook scripts in `.claude/hooks/` | dev-experience | Accepted |
 | [0028](0028-agents-md-index-under-100-lines.md) | AGENTS.md is a short index under 100 lines; detail lives in linked docs and skills | docs | Accepted |
+| [0029](0029-pin-pnpm-without-corepack.md) | Pin pnpm with `packageManager`, without corepack | testing | Accepted |
+| [0030](0030-lint-and-format-with-biome.md) | Lint and format with Biome | dev-experience | Accepted |

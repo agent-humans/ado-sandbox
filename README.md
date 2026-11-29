@@ -59,14 +59,14 @@ Add your own tools in the marked section at the end of the `Dockerfile`, or buil
 
 - Docker with Docker Compose
 - Bash: Git Bash, WSL, Linux or macOS. Or PowerShell 5.1+ on Windows.
-- For the test suite: Python 3 and Node.js with pnpm. Check your machine with `bash scripts/doctor.sh`.
+- For the test suite and linting: Bash 4+, Python 3, and Node.js with pnpm 10+ (then run `pnpm install --frozen-lockfile`). Check your machine with `bash scripts/doctor.sh`.
 
 ## Contributing
 
 Start with [AGENTS.md](AGENTS.md). It holds the rules for this repository and links everything else. It applies to humans as well as AI agents.
 
 - **Test first.** Every behavior gets a failing [bats](https://github.com/bats-core/bats-core) test before the code that makes it pass. Run the suite with `tests/run-all.sh`.
-- **Checks.** Run `scripts/check-docs.sh`, `scripts/check-tests.sh --all` and `scripts/check-guards.sh` before committing.
+- **Checks.** Run `scripts/check-docs.sh`, `scripts/check-tests.sh --all`, `scripts/check-guards.sh` and `pnpm lint` (Biome) before committing.
 - **Decisions** are recorded in [docs/decisions/](docs/decisions/README.md). The design is in [docs/architecture.md](docs/architecture.md).
 
 ## License

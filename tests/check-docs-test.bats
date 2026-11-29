@@ -140,9 +140,17 @@ setup() {
   assert_success
 }
 
+# Requirement: decision 0029 (0025 consequences). Files pnpm installs in
+# node_modules/ are not repository changes.
+@test "installed node_modules files don't require a progress update" {
+  mkdir -p "$T/node_modules/.bin" && sleep 1 && echo "x" > "$T/node_modules/.bin/biome"
+  run check_docs
+  assert_success
+}
+
 @test "editing an existing decision record fails once the repository has commits" {
   git -C "$T" init -q && git -C "$T" add -A && git -C "$T" -c user.name=t -c user.email=t@t commit -qm base
-  sed -i 's/# 0001. First/# 0001. Changed/' "$T/docs/decisions/0001-first.md"
+  sed_inplace 's/# 0001. First/# 0001. Changed/' "$T/docs/decisions/0001-first.md"
   touch "$T/docs/progress.md"
   run check_docs
   assert_failure
@@ -169,7 +177,7 @@ make_proposed_record() {
 
 @test "editing a committed Proposed decision record passes" {
   make_proposed_record
-  sed -i 's/First wording./Second wording./' "$T/docs/decisions/0002-draft.md"
+  sed_inplace 's/First wording./Second wording./' "$T/docs/decisions/0002-draft.md"
   touch "$T/docs/progress.md"
   run check_docs
   assert_success
@@ -177,7 +185,7 @@ make_proposed_record() {
 
 @test "accepting a Proposed record while revising its text passes" {
   make_proposed_record
-  sed -i 's/First wording./Final wording./' "$T/docs/decisions/0002-draft.md"
+  sed_inplace 's/First wording./Final wording./' "$T/docs/decisions/0002-draft.md"
   echo "- 2026-01-03: Accepted" >> "$T/docs/decisions/0002-draft.md"
   touch "$T/docs/progress.md"
   run check_docs
@@ -188,7 +196,7 @@ make_proposed_record() {
   make_proposed_record
   echo "- 2026-01-03: Accepted" >> "$T/docs/decisions/0002-draft.md"
   git -C "$T" -c user.name=t -c user.email=t@t commit -qam accept
-  sed -i 's/First wording./Changed wording./' "$T/docs/decisions/0002-draft.md"
+  sed_inplace 's/First wording./Changed wording./' "$T/docs/decisions/0002-draft.md"
   touch "$T/docs/progress.md"
   run check_docs
   assert_failure

@@ -15,6 +15,9 @@ bin/*
 scripts/*
 .claude/settings.json
 .claude/hooks/*
+package.json
+pnpm-lock.yaml
+biome.json
 
 # Not artifacts:
 # - network/allowlist.txt is data owned by the repository owner; the code that

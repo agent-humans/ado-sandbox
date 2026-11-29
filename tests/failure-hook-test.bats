@@ -23,8 +23,8 @@ bash_failed() {
 entries() { grep -cE '^- [0-9]{4}-' "$LOG" 2>/dev/null || true; }
 artifact_newer_than_test() {
   touch "$T/sandbox/entrypoint.sh"
-  touch -d '2021-01-01 00:00' "$T/tests/entry-test.bats"
-  touch -d '2022-01-01 00:00' "$T/sandbox/entrypoint.sh"
+  touch -t 202101010000 "$T/tests/entry-test.bats"
+  touch -t 202201010000 "$T/sandbox/entrypoint.sh"
 }
 
 # --- not recorded ---
@@ -48,15 +48,15 @@ artifact_newer_than_test() {
 }
 
 @test "a red run where the test is newer than its artifacts is not recorded" {
-  touch -d '2020-01-01 00:00' "$T/sandbox/entrypoint.sh"
-  touch -d '2021-01-01 00:00' "$T/tests/entry-test.bats"
+  touch -t 202001010000 "$T/sandbox/entrypoint.sh"
+  touch -t 202101010000 "$T/tests/entry-test.bats"
   run bash_failed "vendor/bats/bats-core/bin/bats tests/entry-test.bats" "not ok 1 entrypoint runs scripts"
   assert_file_not_exists "$LOG"
 }
 
 @test "plain Bash *-test.sh runs are not test runs (tests are bats)" {
   printf '# Covers: sandbox/*\n' > "$T/tests/entry-test.sh"
-  touch -d '2021-01-01 00:00' "$T/tests/entry-test.sh"
+  touch -t 202101010000 "$T/tests/entry-test.sh"
   artifact_newer_than_test
   run bash_failed "bash tests/entry-test.sh" "FAIL - something"
   assert_file_not_exists "$LOG"

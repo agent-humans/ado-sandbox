@@ -25,19 +25,22 @@ REQUIRED_HOOKS=(
   'Stop|.claude/hooks/docs-hook.sh\" stop|docs-hook.sh stop (Stop)'
   'Stop|.claude/hooks/tests-hook.sh\" stop|tests-hook.sh stop (Stop)'
   'Stop|scripts/check-guards.sh\" --hook stop|check-guards.sh --hook stop (Stop)'
+  'Stop|scripts/check-lint.sh\" --hook stop|check-lint.sh --hook stop (Stop)'
   'Stop|.claude/hooks/context-hook.sh|context-hook.sh (Stop)'
   'PostToolUseFailure|.claude/hooks/failure-hook.sh\" record|failure-hook.sh record (PostToolUseFailure)'
   'SessionStart|.claude/hooks/failure-hook.sh\" recent|failure-hook.sh recent (SessionStart)'
   'SessionStart|scripts/check-guards.sh\" --hook session|check-guards.sh --hook session (SessionStart)'
 )
 
-REQUIRED_ARTIFACT_PATTERNS=(Dockerfile compose.yaml 'proxy/*' 'sandbox/*' 'bin/*' 'scripts/*' .claude/settings.json '.claude/hooks/*')
+REQUIRED_ARTIFACT_PATTERNS=(Dockerfile compose.yaml 'proxy/*' 'sandbox/*' 'bin/*' 'scripts/*' .claude/settings.json '.claude/hooks/*'
+  package.json pnpm-lock.yaml biome.json)
 
 # The hook scripts live in .claude/hooks/ (decision 0027).
 REQUIRED_FILES=(
   scripts/check-docs.sh scripts/check-tests.sh scripts/check-guards.sh scripts/check-red.sh
   .claude/hooks/docs-hook.sh .claude/hooks/tests-hook.sh .claude/hooks/failure-hook.sh
   .claude/hooks/context-hook.sh vendor/bats/bats-core/bin/bats tests/run-all.sh tests/helpers/common.bash
+  scripts/check-lint.sh
 )
 
 problems=()

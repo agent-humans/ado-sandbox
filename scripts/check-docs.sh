@@ -167,8 +167,8 @@ fi
 
 # 7. docs/progress.md is updated after ANY change in the repository (docs,
 #    code, tests, settings), so the next session never inherits a stale state.
-#    Exempt: git internals, vendored code, local files, and the append-only
-#    history files.
+#    Exempt: git internals, vendored code, installed packages (node_modules,
+#    decision 0029), local files, and the append-only history files.
 if (( check_progress == 1 )) && [[ -f docs/progress.md ]]; then
   newer=()
   while IFS= read -r f; do
@@ -178,7 +178,7 @@ if (( check_progress == 1 )) && [[ -f docs/progress.md ]]; then
     esac
     for h in "${HISTORY_DOCS[@]}"; do [[ "$f" == "$h" ]] && continue 2; done
     [[ "$f" -nt docs/progress.md ]] && newer+=("$f")
-  done < <(find . -type f -not -path './.git/*' -not -path './vendor/*' | sort)
+  done < <(find . -type f -not -path './.git/*' -not -path './vendor/*' -not -path './node_modules/*' | sort)
   if (( ${#newer[@]} > 0 )); then
     shown="${newer[*]:0:10}"
     (( ${#newer[@]} > 10 )) && shown="$shown (and $(( ${#newer[@]} - 10 )) more)"
