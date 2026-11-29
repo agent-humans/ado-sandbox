@@ -10,7 +10,7 @@
 REQUIRED_FILES=(
   scripts/check-docs.sh scripts/check-tests.sh scripts/check-guards.sh scripts/check-red.sh
   .claude/hooks/docs-hook.sh .claude/hooks/tests-hook.sh .claude/hooks/failure-hook.sh
-  .claude/hooks/context-hook.sh vendor/bats/bats-core/bin/bats tests/run-all.sh tests/helpers/common.bash
+  .claude/hooks/context-hook.sh package.json pnpm-lock.yaml tests/run-all.sh tests/helpers/common.bash
   scripts/check-lint.sh
 )
 
@@ -85,6 +85,15 @@ drop_line() { grep -vF -- "$2" "$T/$1" > "$T/$1.tmp"; mv "$T/$1.tmp" "$T/$1"; }
   assert_output --partial "artifact pattern missing from tests/artifact-paths.txt: package.json"
   assert_output --partial "artifact pattern missing from tests/artifact-paths.txt: pnpm-lock.yaml"
   assert_output --partial "artifact pattern missing from tests/artifact-paths.txt: biome.json"
+}
+
+# Requirement: decision 0034. The test runner comes from package.json and
+# pnpm-lock.yaml, so they are enforcement files.
+@test "a missing pnpm-lock.yaml fails" {
+  rm "$T/pnpm-lock.yaml"
+  run guards
+  assert_failure 1
+  assert_output --partial "enforcement file missing: pnpm-lock.yaml"
 }
 
 @test "a missing check-lint.sh fails" {

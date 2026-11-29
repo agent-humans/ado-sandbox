@@ -7,7 +7,8 @@
 
 setup() {
   load helpers/common
-  T="$(make_repo scripts/check-red.sh vendor/bats)"
+  T="$(make_repo scripts/check-red.sh)"
+  ln -s "$REPO_ROOT/node_modules" "$T/node_modules"
   mkdir -p "$T/sandbox" "$T/tests"
   printf '#!/usr/bin/env bash\necho tool\n' > "$T/sandbox/tool.sh"
   cat > "$T/tests/good-test.bats" <<'EOF'
@@ -51,6 +52,16 @@ red() { bash "$T/scripts/check-red.sh" "$@"; }
   assert_failure 1
   assert_output --partial "tests/vacuous-test.bats"
   assert_output --partial "still passes"
+}
+
+# Requirement: decision 0034. A test that fails only because bats can't run
+# must never count as red.
+@test "without node_modules it fails and says to run pnpm install, instead of reporting red" {
+  rm "$T/node_modules"
+  run red tests/vacuous-test.bats
+  assert_failure 1
+  assert_output --partial "pnpm install"
+  refute_output --partial "red OK"
 }
 
 @test "a test whose artifacts don't exist yet is skipped, not failed" {

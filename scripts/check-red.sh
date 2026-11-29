@@ -13,7 +13,13 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
-BATS="vendor/bats/bats-core/bin/bats"
+BATS="$ROOT/node_modules/.bin/bats"
+# Without bats every test would "fail", so every test would look red
+# (decision 0034). Refuse instead.
+if [[ ! -x "$BATS" ]]; then
+  echo "check-red: bats isn't installed. Run: pnpm install --frozen-lockfile (decision 0034)" >&2
+  exit 1
+fi
 
 covered_artifacts() {
   local test="$1" line pats=() more f p
@@ -30,7 +36,7 @@ covered_artifacts() {
       # shellcheck disable=SC2053  # glob match on purpose
       if [[ "$f" == $p ]]; then printf '%s\n' "$f"; break; fi
     done
-  done < <(find . -type f -not -path './.git/*' -not -path './tests/*' -not -path './vendor/*' | sort)
+  done < <(find . -type f -not -path './.git/*' -not -path './tests/*' -not -path './node_modules/*' | sort)
 }
 
 check_one() {
@@ -45,7 +51,9 @@ check_one() {
     return 0
   fi
   copy="$(mktemp -d)"
-  tar -c --exclude=./.git -f - . | tar -x -f - -C "$copy"
+  # The copy shares the installed packages instead of copying them.
+  tar -c --exclude=./.git --exclude=./node_modules -f - . | tar -x -f - -C "$copy"
+  ln -s "$ROOT/node_modules" "$copy/node_modules"
   for a in "${arts[@]}"; do rm -f "$copy/$a"; done
   if (cd "$copy" && "$BATS" "$test" >/dev/null 2>&1); then
     echo "FAIL: $test still passes without its artifacts (${arts[*]}): it can't fail, so it proves nothing" >&2

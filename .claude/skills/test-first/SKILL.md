@@ -34,13 +34,12 @@ Docs-only changes need no new test; `scripts/check-docs.sh` covers them.
 
 Never weaken, skip or delete a test to make an artifact pass. A bug fix starts with a test that reproduces the bug. If you can't run a test (for example, there's no Docker), say so: the change is not verified.
 
-**Tests are written in bats-core** ([0019](../../../docs/decisions/0019-bats-core-for-tests.md), installed with pnpm per [0029](../../../docs/decisions/0029-pin-pnpm-without-corepack.md)):
+**Tests are written in bats-core** ([0019](../../../docs/decisions/0019-bats-core-for-tests.md), installed with pnpm per [0034](../../../docs/decisions/0034-install-bats-from-github-tags.md)):
 
 - Files are named `<name>-test.bats`, for example `tests/network-test.bats`. No other names count as tests.
 - Test names are requirement sentences: `@test "a host not on the allowlist is blocked"`.
 - Assertions use the bats-assert and bats-file libraries, loaded through `tests/helpers/common.bash`.
-- bats-core and its libraries are pnpm `devDependencies` in `package.json`, pinned by `pnpm-lock.yaml`. pnpm itself is pinned by the `packageManager` field; install pnpm 10 or later on `PATH` (no corepack). Install once with `pnpm install --frozen-lockfile` (it downloads from the npm registry), then run everything with `tests/run-all.sh`. Don't vendor bats or install it any other way.
-- **Transition:** until the move to pnpm is built (test first), the tests still run from the old `vendor/bats/` copy, which is then deleted.
+- bats-core and its libraries are pnpm `devDependencies` in `package.json`, from their GitHub release tags (`github:bats-core/<repo>#<tag>`), pinned to commits by `pnpm-lock.yaml` ([0034](../../../docs/decisions/0034-install-bats-from-github-tags.md)). Never take a bats package from the npm registry: npm's `bats-file` is a security placeholder. pnpm itself is pinned by the `packageManager` field; install pnpm 10 or later on `PATH` (no corepack). Install once per clone or worktree with `pnpm install --frozen-lockfile` (it downloads from GitHub and the npm registry), then run everything with `tests/run-all.sh`. Don't vendor bats or install it any other way.
 - Tests that need Docker are tagged `docker` and call `require_docker`. When they're skipped, the change is unverified. The only other allowed skip is `require_windows`, for Windows path handling.
 - **Prove the test can fail:** `bash scripts/check-red.sh tests/<name>-test.bats` deletes the covered artifacts in a throwaway copy, and requires the test to fail ([0023](../../../docs/decisions/0023-guard-enforcement-and-prove-red.md)).
 
@@ -75,7 +74,7 @@ Details are in [docs/architecture.md §4.5](../../../docs/architecture.md#45-tes
 - Name each test as a requirement sentence: `@test "a task step is rejected before any step runs"`.
 - Load `tests/helpers/common.bash` in `setup`, and use bats-assert (`assert_success`, `assert_failure`, `assert_output --partial ...`).
 - Tag tests that need Docker with `# bats test_tags=docker`, and call `require_docker`.
-- Run everything with `tests/run-all.sh`. Run one file with `tests/run-all.sh` plus bats options, or with the bats binary directly: `node_modules/.bin/bats tests/<name>-test.bats` once bats is installed with pnpm ([0029](../../../docs/decisions/0029-pin-pnpm-without-corepack.md)), or `vendor/bats/bats-core/bin/bats tests/<name>-test.bats` until then.
+- Run everything with `tests/run-all.sh`. Run one file with `tests/run-all.sh` plus bats options, or with the bats binary directly: `node_modules/.bin/bats tests/<name>-test.bats`.
 
 Put it where the requirement belongs:
 

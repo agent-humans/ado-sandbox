@@ -41,3 +41,5 @@ multi-stage or multi-job orchestration
 scripts/hooks/
 # AGENTS.md is capped at 100 lines now (decision 0028)
 500 lines
+# bats is installed with pnpm from GitHub tags; the vendored copy is gone (decision 0034)
+vendor/bats

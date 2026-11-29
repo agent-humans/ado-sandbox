@@ -58,11 +58,12 @@ fi
 
 check shellcheck shellcheck --version
 
-bats="$ROOT/vendor/bats/bats-core/bin/bats"
-if [[ -x "$bats" || -f "$bats" ]]; then
-  add ok bats "$(first_line bash "$bats" --version) (vendored in vendor/bats/)"
+# bats comes from node_modules (decision 0034).
+bats="$ROOT/node_modules/.bin/bats"
+if [[ -x "$bats" ]]; then
+  add ok bats "$(first_line "$bats" --version) (node_modules)"
 else
-  add missing bats "vendor/bats/ is missing"
+  add missing bats "not installed; run pnpm install --frozen-lockfile"
 fi
 
 # pnpm manages the development tools (decision 0029); Biome lints (0030).

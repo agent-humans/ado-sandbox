@@ -36,3 +36,4 @@ Everything in 0025 stays, except how pnpm is installed:
 <!-- Append only. Add a new line for each status change; never edit lines above. -->
 
 - 2026-11-28: Accepted
+- 2026-11-28: Superseded by [0034](0034-install-bats-from-github-tags.md)

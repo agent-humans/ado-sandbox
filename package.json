@@ -8,6 +8,10 @@
     "lint": "bash scripts/check-lint.sh"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9"
+    "@biomejs/biome": "2.6.9",
+    "bats": "github:bats-core/bats-core#v1.14.0",
+    "bats-assert": "github:bats-core/bats-assert#v2.2.4",
+    "bats-file": "github:bats-core/bats-file#v0.4.0",
+    "bats-support": "github:bats-core/bats-support#v0.3.0"
   }
 }

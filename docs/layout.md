@@ -52,8 +52,8 @@ The repository started empty. Build toward this structure, and keep this file up
 │   ├── hello.sh
 │   ├── steps.yml
 │   └── pipelines/            # Real fully built pipelines (secrets removed); acceptance tests
-├── package.json              # pnpm devDependencies (Biome; bats and its libraries); packageManager pins pnpm
-├── pnpm-lock.yaml            # Pins the exact versions (node_modules/ is git-ignored)
+├── package.json              # pnpm devDependencies (Biome from npm; bats and its libraries from GitHub tags); packageManager pins pnpm
+├── pnpm-lock.yaml            # Pins the exact versions and commits (node_modules/ is git-ignored)
 ├── biome.json                # Biome lint and format settings (decision 0030)
 └── tests/                    # bats-core tests, written BEFORE their artifacts (Test first)
     ├── run-all.sh            # Runs every *-test.bats (--fast skips docker-tagged tests)

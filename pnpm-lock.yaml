@@ -188,6 +188,18 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.9
         version: 2.6.9
+      bats:
+        specifier: github:bats-core/bats-core#v1.14.0
+        version: https://codeload.github.com/bats-core/bats-core/tar.gz/eb7f42f8d608ac693d7a4b67474f6714ea68cfc5
+      bats-assert:
+        specifier: github:bats-core/bats-assert#v2.2.4
+        version: https://codeload.github.com/bats-core/bats-assert/tar.gz/f1e9280eaae8f86cbe278a687e6ba755bc802c1a(bats-support@https://codeload.github.com/bats-core/bats-support/tar.gz/24a72e14349690bcbf7c151b9d2d1cdd32d36eb1)(bats@https://codeload.github.com/bats-core/bats-core/tar.gz/eb7f42f8d608ac693d7a4b67474f6714ea68cfc5)
+      bats-file:
+        specifier: github:bats-core/bats-file#v0.4.0
+        version: https://codeload.github.com/bats-core/bats-file/tar.gz/13ad5e2ffcc360281432db3d43a306f7b3667d60(bats-support@https://codeload.github.com/bats-core/bats-support/tar.gz/24a72e14349690bcbf7c151b9d2d1cdd32d36eb1)
+      bats-support:
+        specifier: github:bats-core/bats-support#v0.3.0
+        version: https://codeload.github.com/bats-core/bats-support/tar.gz/24a72e14349690bcbf7c151b9d2d1cdd32d36eb1
 
 packages:
 
@@ -260,6 +272,28 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  bats-assert@https://codeload.github.com/bats-core/bats-assert/tar.gz/f1e9280eaae8f86cbe278a687e6ba755bc802c1a:
+    resolution: {gitHosted: true, integrity: sha512-NnrYbIjskHKUaUX3SVXyEv0sZJM6v9LoIUD2kGgvtEQlxS88lAXYYTrF76+LZhTgVJdfoWISJ4K4p/GjGrYBAA==, tarball: https://codeload.github.com/bats-core/bats-assert/tar.gz/f1e9280eaae8f86cbe278a687e6ba755bc802c1a}
+    version: 2.2.4
+    peerDependencies:
+      bats: 0.4 || ^1
+      bats-support: ^0.3
+
+  bats-file@https://codeload.github.com/bats-core/bats-file/tar.gz/13ad5e2ffcc360281432db3d43a306f7b3667d60:
+    resolution: {gitHosted: true, integrity: sha512-4wdTRN63xfc0DMECLsqQIvsxR8notvZSCDCjzNS0p5ogOFKQ23KReTZ8W05UDhsNPgSM9gCu5Lb4BO4hbwC3/A==, tarball: https://codeload.github.com/bats-core/bats-file/tar.gz/13ad5e2ffcc360281432db3d43a306f7b3667d60}
+    version: 0.2.0
+    peerDependencies:
+      bats-support: git+https://github.com/bats-core/bats-support.git#v0.3.0
+
+  bats-support@https://codeload.github.com/bats-core/bats-support/tar.gz/24a72e14349690bcbf7c151b9d2d1cdd32d36eb1:
+    resolution: {gitHosted: true, integrity: sha512-eUCE6RM1Fb9pYG9IMJAIatsOiRXzohK64GZyj7ozet8q6I7gUcNsO1CNZwu3H9P1JZF0oYW3iiCwCuSmtfkDRw==, tarball: https://codeload.github.com/bats-core/bats-support/tar.gz/24a72e14349690bcbf7c151b9d2d1cdd32d36eb1}
+    version: 0.3.0
+
+  bats@https://codeload.github.com/bats-core/bats-core/tar.gz/eb7f42f8d608ac693d7a4b67474f6714ea68cfc5:
+    resolution: {gitHosted: true, integrity: sha512-mMxlkOzMA3QOlMZ6unJCPxdZsN5KgN5U7nA9exCOy54vI+YNcFrVnCn7o+amRM/zDbpjqlmIXJ8ufGIwueexEQ==, tarball: https://codeload.github.com/bats-core/bats-core/tar.gz/eb7f42f8d608ac693d7a4b67474f6714ea68cfc5}
+    version: 1.14.0
+    hasBin: true
+
 snapshots:
 
   '@biomejs/biome@2.6.9':
@@ -304,3 +338,16 @@ snapshots:
 
   '@biomejs/cli-win32-x64@2.6.9':
     optional: true
+
+  bats-assert@https://codeload.github.com/bats-core/bats-assert/tar.gz/f1e9280eaae8f86cbe278a687e6ba755bc802c1a(bats-support@https://codeload.github.com/bats-core/bats-support/tar.gz/24a72e14349690bcbf7c151b9d2d1cdd32d36eb1)(bats@https://codeload.github.com/bats-core/bats-core/tar.gz/eb7f42f8d608ac693d7a4b67474f6714ea68cfc5):
+    dependencies:
+      bats: https://codeload.github.com/bats-core/bats-core/tar.gz/eb7f42f8d608ac693d7a4b67474f6714ea68cfc5
+      bats-support: https://codeload.github.com/bats-core/bats-support/tar.gz/24a72e14349690bcbf7c151b9d2d1cdd32d36eb1
+
+  bats-file@https://codeload.github.com/bats-core/bats-file/tar.gz/13ad5e2ffcc360281432db3d43a306f7b3667d60(bats-support@https://codeload.github.com/bats-core/bats-support/tar.gz/24a72e14349690bcbf7c151b9d2d1cdd32d36eb1):
+    dependencies:
+      bats-support: https://codeload.github.com/bats-core/bats-support/tar.gz/24a72e14349690bcbf7c151b9d2d1cdd32d36eb1
+
+  bats-support@https://codeload.github.com/bats-core/bats-support/tar.gz/24a72e14349690bcbf7c151b9d2d1cdd32d36eb1: {}
+
+  bats@https://codeload.github.com/bats-core/bats-core/tar.gz/eb7f42f8d608ac693d7a4b67474f6714ea68cfc5: {}

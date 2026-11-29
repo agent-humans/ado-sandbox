@@ -181,3 +181,15 @@ The append-only history of agent sessions on ci-sandbox (decision 0024). Add one
 - Worktree `session-files`, from `main`. While I was writing it, `main` had already gained 0032 from another worktree, which had been renumbered from 0029 after colliding with `biome-lint`. So this record is 0033. Shared registries (decision index, architecture §9 table, sequential numbers) are a new awaiting-owner item.
 - Docs only. The hooks watch the main checkout, so I ran the checks in the worktree by hand.
 - **Shell write (earlier, main checkout):** `touch docs/progress.md` after the merge, to clear a timestamp false alarm. 0032, merged at the same time, replaces that timestamp check with git.
+
+### 2026-11-28: Session 5, continued (bats from pnpm: decision 0034)
+
+- The owner asked to fix the vendored bats. Checked npm first, as 0025 and 0029 required: `bats` there stops at 1.13.0, and `bats-file` is `0.0.1-security`, npm's placeholder for a package taken down for security reasons. The owner chose GitHub tags through pnpm. Decision **0034** supersedes 0029: bats-core v1.14.0, bats-support v0.3.0, bats-assert v2.2.4 and bats-file v0.4.0 from `github:bats-core/...` tags, pinned to the same commits as `vendor/bats/VERSIONS` by the lockfile; no bats package from the npm registry.
+- Test-first, worktree `bats-pnpm`:
+  - the new `tests/bats-deps-test.bats` (8 tests: GitHub specifiers, commit pins with integrity, nothing from the npm registry, Bats 1.14.0 from `node_modules`, vendor gone, `run-all.sh` and `common.bash` say "pnpm install" when it's missing): red 7 of 8 (the npm-registry guard already held);
+  - `check-red-test.bats` gained "without node_modules it fails and says to run pnpm install, instead of reporting red". Before, a missing bats made every test look red;
+  - doctor (bats from `node_modules`, missing with "pnpm install") and guards (`package.json` and `pnpm-lock.yaml` replace the vendored bats as enforcement files): red, then green.
+  - My replace in `failure-hook-test.bats` dropped a space (`node_modules/.bin/batstests/...`), which turned 6 tests red. Fixed the strings; the hook was fine. The doctor regexes first matched across lines (bash's `.` matches newlines); they now grep single lines.
+- Green: `tests/run-all.sh` 152/152 on macOS with the real runner, and `scripts/check-red.sh --all` proves all 10 files red. Neither could run on macOS before. Biome, coverage and guards pass. `vendor/bats` added to the stale terms; it caught two mentions in architecture and progress.md.
+- Not verified: Windows (no pnpm there yet, so pnpm's bats shim in Git Bash is untested), shellcheck, Docker.
+- **Shell writes:** `pnpm install` (lockfile and `node_modules/`), and `git rm -r vendor`, because Edit and Write can't delete files.

@@ -78,7 +78,7 @@ These are non-negotiable. Do not weaken them to make something easier.
 
 - **Shell scripts:** `#!/usr/bin/env bash` with `set -euo pipefail`. Must pass `shellcheck`.
 - **Python:** standard library plus `pyyaml` only. Python 3.12+ type hints.
-- **Tests:** bats-core only, installed with pnpm ([0019](docs/decisions/0019-bats-core-for-tests.md), [0029](docs/decisions/0029-pin-pnpm-without-corepack.md)). No Python test frameworks.
+- **Tests:** bats-core only, installed with pnpm from its GitHub tags ([0019](docs/decisions/0019-bats-core-for-tests.md), [0034](docs/decisions/0034-install-bats-from-github-tags.md)). No Python test frameworks.
 - **Lint and format:** Biome checks every file type it supports except Markdown (`biome.json`), run with `pnpm lint` (`scripts/check-lint.sh`) ([0030](docs/decisions/0030-lint-and-format-with-biome.md)).
 - **Host wrappers** must work from Git Bash, WSL, Linux and macOS (`run-sandbox`), and from PowerShell 5.1+ (`run-sandbox.ps1`). The primary developer machine is Windows. Watch for CRLF line endings: add a `.gitattributes` that forces `eol=lf` for `*.sh`, `*.py`, `*.conf`, `*.txt`, `Dockerfile` and `sandbox/*`.
 - **Naming:** images are `ci-sandbox` and `ci-sandbox-proxy`. The Compose project name is `ci-sandbox`.

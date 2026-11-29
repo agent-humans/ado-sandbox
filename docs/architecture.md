@@ -229,7 +229,7 @@ The Bash and PowerShell versions must behave the same. Keep most of the logic in
 
 Every test is written in [bats-core](https://github.com/bats-core/bats-core), the Bash Automated Testing System ([decision 0019](decisions/0019-bats-core-for-tests.md)). Tests are written **before** the artifacts they cover ([decision 0016](decisions/0016-test-first.md)), and hooks refuse any artifact without a covering test (§8).
 
-bats-core and its libraries are pnpm `devDependencies`, pinned by `pnpm-lock.yaml`, with pnpm pinned by `packageManager`, without corepack ([decision 0029](decisions/0029-pin-pnpm-without-corepack.md)). Until that move is built, test-first, they still come from the old `vendor/bats/` copy.
+bats-core and its libraries are pnpm `devDependencies` from their GitHub release tags, pinned to commits by `pnpm-lock.yaml`, with pnpm pinned by `packageManager`, without corepack ([decision 0034](decisions/0034-install-bats-from-github-tags.md)). None of them come from the npm registry: npm's `bats` is older, and npm's `bats-file` is a security placeholder.
 
 ```text
 package.json                  devDependencies; packageManager pins pnpm
@@ -404,7 +404,7 @@ Each decision has a full record (context, alternatives, consequences) in [decisi
 | Job isolation | All jobs share one container *(Proposed)* | [0014](decisions/0014-one-container-per-run.md) |
 | Development method | Test first: failing test, then the artifact | [0016](decisions/0016-test-first.md) |
 | Test language | bats-core, `<name>-test.bats` | [0019](decisions/0019-bats-core-for-tests.md) |
-| Test dependencies | bats and its libraries installed with pnpm, pinned by the lockfile; pnpm pinned by `packageManager`, no corepack | [0029](decisions/0029-pin-pnpm-without-corepack.md) |
+| Test dependencies | bats and its libraries installed with pnpm from their GitHub tags, pinned by the lockfile; pnpm pinned by `packageManager`, no corepack | [0034](decisions/0034-install-bats-from-github-tags.md) |
 | Lint and format | Biome, for every file type it supports; Stop hook | [0030](decisions/0030-lint-and-format-with-biome.md) |
 | Branching | Every change in its own worktree and branch; merged into local `main` when the checks pass | [0031](decisions/0031-work-in-worktrees-merge-locally.md) |
 | Decision records | Explicitly Proposed (draft) or decided (append-only) | [0026](decisions/0026-proposed-drafts-accepted-append-only.md) |
@@ -435,7 +435,7 @@ When an open question below is answered, write a decision record for it, then re
 Every step is **test first** ([decision 0016](decisions/0016-test-first.md)): write the tests for the step's requirements, see them fail, then build the artifact until they pass. The [test-first skill](../.claude/skills/test-first/SKILL.md) describes the workflow.
 
 1. **Collect real inputs first.** Download the full YAML of two or three real pipelines into `examples/pipelines/`, after removing any secrets. Rewrite any `task:` steps as bash steps. Record each pipeline's expected result in `tests/fixtures/pipelines/`. These are the acceptance tests for the primary goal, and they show which features matter.
-2. **Test harness.** *Done 2026-11-27:* bats-core and its libraries are vendored in `vendor/bats/`, with `tests/helpers/` and `tests/run-all.sh`. The tooling tests are ported to bats, and `scripts/check-tests.sh` accepts only `*-test.bats`. **Still to do:** move bats from `vendor/bats/` to pnpm ([decision 0029](decisions/0029-pin-pnpm-without-corepack.md)), test first. *Done 2026-11-28:* pnpm at the root, with Biome as the first dependency ([decision 0030](decisions/0030-lint-and-format-with-biome.md)).
+2. **Test harness.** *Done 2026-11-27:* bats-core and its libraries (first vendored, now installed with pnpm), with `tests/helpers/` and `tests/run-all.sh`. The tooling tests are ported to bats, and `scripts/check-tests.sh` accepts only `*-test.bats`. *Done 2026-11-28:* pnpm at the root, with Biome as the first dependency ([decision 0030](decisions/0030-lint-and-format-with-biome.md)), and bats moved from the vendored copy to pnpm, from its GitHub tags ([decision 0034](decisions/0034-install-bats-from-github-tags.md)).
 3. **Sandbox image:** tests for Ubuntu LTS, the non-root `vsts` user with sudo, and script mode (`tests/sudo-test.bats`). Then the `Dockerfile` and `entrypoint.sh`, run with `--network none`.
 4. **Network boundary:** `tests/network-test.bats`, covering every case in the [verify-change skill](../.claude/skills/verify-change/SKILL.md). Then the proxy image, `compose.yaml` with both networks, and allowlist handling.
 5. **Wrappers:** tests for `run-sandbox` (exit codes, mounts, blocked-host summary). Then `run-sandbox` (Bash) and `run-sandbox.ps1`.

@@ -6,7 +6,8 @@
 
 setup() {
   load helpers/common
-  T="$(make_repo scripts/doctor.sh vendor/bats)"
+  T="$(make_repo scripts/doctor.sh)"
+  ln -s "$REPO_ROOT/node_modules" "$T/node_modules"
 }
 
 doctor() { bash "$T/scripts/doctor.sh" "$@"; }
@@ -26,9 +27,20 @@ doctor() { bash "$T/scripts/doctor.sh" "$@"; }
   assert_output 0
 }
 
-@test "reports the vendored bats with its version" {
+# Requirement: decision 0034 (bats from node_modules).
+@test "reports bats from node_modules with its version" {
   run doctor
-  assert_output --regexp 'ok +bats .*1\.14\.0'
+  # One line: bash's =~ lets . match newlines, so grep the lines instead.
+  run grep -E '^ok +bats +.*1\.14\.0.*node_modules' <<< "$output"
+  assert_success
+}
+
+@test "reports bats as missing, with pnpm install, when node_modules is missing" {
+  rm "$T/node_modules"
+  run doctor
+  assert_success
+  run grep -E '^missing +bats +.*pnpm install' <<< "$output"
+  assert_success
 }
 
 @test "reports a tool that isn't on PATH as missing, even with an empty PATH" {
