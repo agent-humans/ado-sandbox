@@ -134,10 +134,60 @@ setup() {
   assert_success
 }
 
-@test "vendored files don't require a progress update" {
-  mkdir -p "$T/vendor/bats" && sleep 1 && echo "x" > "$T/vendor/bats/VERSIONS"
+@test "installed packages in node_modules don't require a progress update (decision 0030)" {
+  mkdir -p "$T/node_modules/bats" && sleep 1 && echo "x" > "$T/node_modules/bats/package.json"
   run check_docs
   assert_success
+}
+
+# Decision 0029: in a git repository, "changed" means changed according to
+# git (differs from HEAD, or untracked and not ignored), not "has a newer
+# timestamp". A fresh clone, checkout or worktree writes files in path order,
+# so many come out newer than docs/progress.md without having changed.
+
+commit_docs_repo() {
+  git -C "$T" init -q && git -C "$T" add -A && git -C "$T" -c user.name=t -c user.email=t@t commit -qm base
+}
+
+@test "files unchanged since the last commit don't require a progress update, whatever their timestamps" {
+  commit_docs_repo
+  touch "$T/AGENTS.md" "$T/scripts/check-docs.sh" "$T/docs/architecture.md"
+  run check_docs
+  assert_success
+}
+
+@test "a worktree's .git file doesn't require a progress update, with or without commits" {
+  git -C "$T" init -q --separate-git-dir "$BATS_TEST_TMPDIR/gitdir"
+  assert_file_exists "$T/.git"
+  touch "$T/.git"
+  run check_docs
+  assert_success
+  git -C "$T" add -A && git -C "$T" -c user.name=t -c user.email=t@t commit -qm base
+  touch "$T/.git"
+  run check_docs
+  assert_success
+}
+
+@test "in a git repository, a committed file changed since the last commit requires a progress update" {
+  commit_docs_repo
+  echo "More." >> "$T/docs/architecture.md"
+  run check_docs
+  assert_failure
+  assert_output --partial "docs/progress.md is older than: docs/architecture.md"
+  sleep 1 && touch "$T/docs/progress.md"
+  run check_docs
+  assert_success
+}
+
+@test "in a git repository, a new untracked file requires a progress update, but a git-ignored file doesn't" {
+  printf 'node_modules/\n' > "$T/.gitignore"
+  commit_docs_repo
+  mkdir -p "$T/node_modules/bats" && echo "x" > "$T/node_modules/bats/package.json"
+  echo "# new" > "$T/scripts/new-tool.sh"
+  run check_docs
+  assert_failure
+  assert_output --partial "scripts/new-tool.sh"
+  refute_output --partial "node_modules"
 }
 
 @test "editing an existing decision record fails once the repository has commits" {

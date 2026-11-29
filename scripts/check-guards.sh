@@ -2,7 +2,8 @@
 # Verifies that the enforcement is still switched on (decision 0023):
 #   - .claude/settings.json is valid JSON and configures every required hook;
 #   - tests/artifact-paths.txt still lists every required artifact pattern;
-#   - the enforcement scripts and the vendored bats exist.
+#   - the enforcement scripts and the test dependency files (package.json,
+#     pnpm-lock.yaml: decision 0030) exist.
 #
 # Usage:
 #   scripts/check-guards.sh                 report; exit 0 (OK) or 1 (problems)
@@ -37,7 +38,7 @@ REQUIRED_ARTIFACT_PATTERNS=(Dockerfile compose.yaml 'proxy/*' 'sandbox/*' 'bin/*
 REQUIRED_FILES=(
   scripts/check-docs.sh scripts/check-tests.sh scripts/check-guards.sh scripts/check-red.sh
   .claude/hooks/docs-hook.sh .claude/hooks/tests-hook.sh .claude/hooks/failure-hook.sh
-  .claude/hooks/context-hook.sh vendor/bats/bats-core/bin/bats tests/run-all.sh tests/helpers/common.bash
+  .claude/hooks/context-hook.sh package.json pnpm-lock.yaml tests/run-all.sh tests/helpers/common.bash
 )
 
 problems=()

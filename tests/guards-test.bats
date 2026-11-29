@@ -10,7 +10,7 @@
 REQUIRED_FILES=(
   scripts/check-docs.sh scripts/check-tests.sh scripts/check-guards.sh scripts/check-red.sh
   .claude/hooks/docs-hook.sh .claude/hooks/tests-hook.sh .claude/hooks/failure-hook.sh
-  .claude/hooks/context-hook.sh vendor/bats/bats-core/bin/bats tests/run-all.sh tests/helpers/common.bash
+  .claude/hooks/context-hook.sh package.json pnpm-lock.yaml tests/run-all.sh tests/helpers/common.bash
 )
 
 setup() {

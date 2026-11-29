@@ -58,11 +58,25 @@ fi
 
 check shellcheck shellcheck --version
 
-bats="$ROOT/vendor/bats/bats-core/bin/bats"
-if [[ -x "$bats" || -f "$bats" ]]; then
-  add ok bats "$(first_line bash "$bats" --version) (vendored in vendor/bats/)"
+# Node.js and pnpm install the test dependencies (decision 0030). pnpm is
+# installed by the developer; package.json's packageManager names the version.
+check node node --version
+if command -v pnpm >/dev/null 2>&1; then
+  have="$(cd / && first_line pnpm --version)"
+  add ok pnpm "$have"
+  want="$(grep -oE '"packageManager"[[:space:]]*:[[:space:]]*"pnpm@[^"]+"' "$ROOT/package.json" 2>/dev/null | sed 's/.*pnpm@\([^"]*\)"$/\1/')"
+  if [[ -n "$want" && "$have" != "$want" ]]; then
+    add note pnpm-version "installed $have, but package.json's packageManager wants $want"
+  fi
 else
-  add missing bats "vendor/bats/ is missing"
+  add missing pnpm "not on PATH; install pnpm, then run pnpm install --frozen-lockfile"
+fi
+
+bats="$ROOT/node_modules/.bin/bats"
+if [[ -e "$bats" ]]; then
+  add ok bats "$(first_line "$bats" --version) (node_modules, installed with pnpm)"
+else
+  add missing bats "not in node_modules; run pnpm install --frozen-lockfile"
 fi
 
 if command -v cygpath >/dev/null 2>&1; then

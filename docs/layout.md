@@ -11,6 +11,7 @@ The repository started empty. Build toward this structure, and keep this file up
 ├── CLAUDE.md                 # Imports AGENTS.md and docs/progress.md for Claude Code
 ├── README.md                 # User-facing quick start
 ├── .gitattributes            # LF line endings
+├── .vscode/settings.json     # Editor settings: Markdown opens in preview; *.bats highlighted as shell
 ├── .claude/
 │   ├── settings.json         # Hook configuration: runs the scripts in .claude/hooks/
 │   ├── hooks/                # Hook scripts (0027): docs-hook.sh, tests-hook.sh, failure-hook.sh, context-hook.sh
@@ -52,8 +53,8 @@ The repository started empty. Build toward this structure, and keep this file up
 │   ├── hello.sh
 │   ├── steps.yml
 │   └── pipelines/            # Real fully built pipelines (secrets removed); acceptance tests
-├── package.json              # pnpm devDependencies: bats, bats-support, bats-assert, bats-file
-├── pnpm-lock.yaml            # Pins the exact bats versions (node_modules/ is git-ignored)
+├── package.json              # pnpm devDependencies from GitHub tags: bats, bats-support, bats-assert, bats-file
+├── pnpm-lock.yaml            # Pins each to a commit (node_modules/ is git-ignored)
 └── tests/                    # bats-core tests, written BEFORE their artifacts (Test first)
     ├── run-all.sh            # Runs every *-test.bats (--fast skips docker-tagged tests)
     ├── helpers/              # common.bash (libraries, require_docker, make_repo), docs.bash

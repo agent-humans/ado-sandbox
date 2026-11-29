@@ -75,7 +75,7 @@ These are non-negotiable. Do not weaken them to make something easier.
 
 - **Shell scripts:** `#!/usr/bin/env bash` with `set -euo pipefail`. Must pass `shellcheck`.
 - **Python:** standard library plus `pyyaml` only. Python 3.12+ type hints.
-- **Tests:** bats-core only, installed with pnpm ([0019](docs/decisions/0019-bats-core-for-tests.md), [0025](docs/decisions/0025-install-bats-with-pnpm.md)). No Python test frameworks.
+- **Tests:** bats-core only, installed with pnpm from GitHub tags ([0019](docs/decisions/0019-bats-core-for-tests.md), [0030](docs/decisions/0030-bats-from-github-tags-standalone-pnpm.md)). No Python test frameworks.
 - **Host wrappers** must work from Git Bash, WSL, Linux and macOS (`run-sandbox`), and from PowerShell 5.1+ (`run-sandbox.ps1`). The primary developer machine is Windows. Watch for CRLF line endings: add a `.gitattributes` that forces `eol=lf` for `*.sh`, `*.py`, `*.conf`, `*.txt`, `Dockerfile` and `sandbox/*`.
 - **Naming:** images are `ci-sandbox` and `ci-sandbox-proxy`. The Compose project name is `ci-sandbox`.
 - **Mounting:** the host workspace mounts at `/__w/1/s` (the ADO `Build.SourcesDirectory` layout), read-write. Artifacts go under `/__w/1/a`.

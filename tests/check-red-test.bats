@@ -7,7 +7,8 @@
 
 setup() {
   load helpers/common
-  T="$(make_repo scripts/check-red.sh vendor/bats)"
+  T="$(make_repo scripts/check-red.sh)"
+  ln -s "$REPO_ROOT/node_modules" "$T/node_modules"
   mkdir -p "$T/sandbox" "$T/tests"
   printf '#!/usr/bin/env bash\necho tool\n' > "$T/sandbox/tool.sh"
   cat > "$T/tests/good-test.bats" <<'EOF'
@@ -71,6 +72,16 @@ red() { bash "$T/scripts/check-red.sh" "$@"; }
   assert_file_exists "$T/sandbox/tool.sh"
   run cat "$T/sandbox/tool.sh"
   assert_output --partial "echo tool"
+}
+
+# Decision 0030: a bats that can't start makes every test "fail", which would
+# look like a red proof.
+@test "refuses to run when bats can't start, instead of counting it as red" {
+  rm "$T/node_modules"
+  run red tests/good-test.bats
+  assert_failure
+  assert_output --partial "pnpm install"
+  refute_output --partial "red OK"
 }
 
 @test "a file that isn't a bats test is refused" {

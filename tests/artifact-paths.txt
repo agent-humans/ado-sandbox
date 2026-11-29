@@ -15,8 +15,11 @@ bin/*
 scripts/*
 .claude/settings.json
 .claude/hooks/*
+package.json
+pnpm-lock.yaml
 
 # Not artifacts:
 # - network/allowlist.txt is data owned by the repository owner; the code that
 #   reads it (proxy/*) is covered.
-# - examples/, tests/ and vendor/ are inputs, tests and vendored code.
+# - examples/ and tests/ are inputs and tests; node_modules/ is installed by
+#   pnpm (decision 0030).

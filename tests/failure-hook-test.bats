@@ -42,7 +42,7 @@ artifact_newer_than_test() {
 }
 
 @test "a red run where the artifact doesn't exist yet is not recorded" {
-  run bash_failed "vendor/bats/bats-core/bin/bats tests/entry-test.bats" "not ok 1 entrypoint runs scripts"
+  run bash_failed "node_modules/.bin/bats tests/entry-test.bats" "not ok 1 entrypoint runs scripts"
   assert_success
   assert_file_not_exists "$LOG"
 }
@@ -50,7 +50,7 @@ artifact_newer_than_test() {
 @test "a red run where the test is newer than its artifacts is not recorded" {
   touch -d '2020-01-01 00:00' "$T/sandbox/entrypoint.sh"
   touch -d '2021-01-01 00:00' "$T/tests/entry-test.bats"
-  run bash_failed "vendor/bats/bats-core/bin/bats tests/entry-test.bats" "not ok 1 entrypoint runs scripts"
+  run bash_failed "node_modules/.bin/bats tests/entry-test.bats" "not ok 1 entrypoint runs scripts"
   assert_file_not_exists "$LOG"
 }
 
@@ -72,7 +72,7 @@ artifact_newer_than_test() {
 
 @test "a failed green attempt is recorded with test, artifact and first failing line" {
   artifact_newer_than_test
-  run bash_failed "vendor/bats/bats-core/bin/bats tests/entry-test.bats" "1..3\nok 1 first thing\nnot ok 2 entrypoint runs scripts\nok 3 other"
+  run bash_failed "node_modules/.bin/bats tests/entry-test.bats" "1..3\nok 1 first thing\nnot ok 2 entrypoint runs scripts\nok 3 other"
   assert_success
   assert_file_exists "$LOG"
   assert_equal "$(entries)" 1
@@ -82,7 +82,7 @@ artifact_newer_than_test() {
 
 @test "the new log's header says it is for failed implementation attempts" {
   artifact_newer_than_test
-  bash_failed "vendor/bats/bats-core/bin/bats tests/entry-test.bats" "not ok 1 x"
+  bash_failed "node_modules/.bin/bats tests/entry-test.bats" "not ok 1 x"
   run grep -c '^# Failures' "$LOG"
   assert_output 1
   run grep -qi 'failed implementation attempts' "$LOG"
@@ -91,7 +91,7 @@ artifact_newer_than_test() {
 
 @test "the new log's header gives the hook's path in .claude/hooks/ (decision 0027)" {
   artifact_newer_than_test
-  bash_failed "vendor/bats/bats-core/bin/bats tests/entry-test.bats" "not ok 1 x"
+  bash_failed "node_modules/.bin/bats tests/entry-test.bats" "not ok 1 x"
   run grep -F 'bash .claude/hooks/failure-hook.sh note' "$LOG"
   assert_success
   run grep -F 'scripts/hooks' "$LOG"
@@ -100,14 +100,14 @@ artifact_newer_than_test() {
 
 @test "passing lines are left out of the entry" {
   artifact_newer_than_test
-  bash_failed "vendor/bats/bats-core/bin/bats tests/entry-test.bats" "ok 1 first thing\nnot ok 2 broken"
+  bash_failed "node_modules/.bin/bats tests/entry-test.bats" "ok 1 first thing\nnot ok 2 broken"
   run grep -F 'ok 1 first thing' "$LOG"
   assert_failure
 }
 
 @test "entries are appended, not overwritten" {
   artifact_newer_than_test
-  bash_failed "vendor/bats/bats-core/bin/bats tests/entry-test.bats" "not ok 1 first"
+  bash_failed "node_modules/.bin/bats tests/entry-test.bats" "not ok 1 first"
   bash_failed "tests/run-all.sh tests/entry-test.bats" "not ok 1 second"
   assert_equal "$(entries)" 2
 }
@@ -115,7 +115,7 @@ artifact_newer_than_test() {
 @test "a Windows path to the test is understood" {
   require_windows
   artifact_newer_than_test
-  bash_failed "vendor/bats/bats-core/bin/bats $(win_path "$T/tests/entry-test.bats")" "not ok 1 again"
+  bash_failed "node_modules/.bin/bats $(win_path "$T/tests/entry-test.bats")" "not ok 1 again"
   assert_equal "$(entries)" 1
 }
 
@@ -123,7 +123,7 @@ artifact_newer_than_test() {
   artifact_newer_than_test
   local long
   long="$(printf 'x%.0s' $(seq 1 2000))"
-  bash_failed "vendor/bats/bats-core/bin/bats tests/entry-test.bats" "not ok 1 $long"
+  bash_failed "node_modules/.bin/bats tests/entry-test.bats" "not ok 1 $long"
   run bash -c "tail -n 1 '$LOG' | wc -c"
   [ "$output" -lt 600 ]
 }

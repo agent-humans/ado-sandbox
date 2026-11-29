@@ -41,3 +41,6 @@ multi-stage or multi-job orchestration
 scripts/hooks/
 # AGENTS.md is capped at 100 lines now (decision 0028)
 500 lines
+# bats comes from pnpm (node_modules/), and pnpm is installed by itself (decision 0030)
+vendor/bats
+corepack

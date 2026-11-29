@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs every tests/**/*-test.bats with the vendored bats-core (decision 0019).
+# Runs every tests/**/*-test.bats with bats-core from node_modules, installed
+# by pnpm install (decisions 0019 and 0030).
 #   tests/run-all.sh            all tests
 #   tests/run-all.sh --fast     skips tests tagged docker
 #   tests/run-all.sh [--fast] [bats options...]
@@ -22,4 +23,10 @@ if (( ${#files[@]} == 0 )); then
   exit 1
 fi
 
-exec "$ROOT/vendor/bats/bats-core/bin/bats" "${args[@]}" "$@" "${files[@]}"
+BATS="$ROOT/node_modules/.bin/bats"
+if [[ ! -e "$BATS" ]]; then
+  echo "run-all: bats isn't installed. Run: pnpm install --frozen-lockfile" >&2
+  exit 1
+fi
+
+exec "$BATS" "${args[@]}" "$@" "${files[@]}"
