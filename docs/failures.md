@@ -13,3 +13,5 @@ Format: `- <UTC time> · implementation · <test> → <changed artifacts> · <fi
 - 2026-11-29 02:51Z · implementation · tests/check-docs-test.bats → scripts/check-docs.sh, scripts/docs-stale-terms.txt · env: /Users/akash/orca/workspaces/ado-sandbox/whelk/vendor/bats/bats-core/libexec/bats-core/bats: Permission denied
 - 2026-11-29 02:51Z · implementation · tests/check-docs-test.bats → scripts/check-docs.sh, scripts/docs-stale-terms.txt · not ok 1 a minimal valid repository passes
   - Lesson: both entries are false: baseline runs in a fresh macOS worktree, before any artifact had changed. The failure rule (0021) uses timestamps, so fresh checkout times look like edits; the real causes were the vendored bats lacking the executable bit and BSD `touch`. See progress.md known issues 3 and 9.
+- 2026-11-29 03:07Z · implementation · tests/deps-test.bats → package.json, pnpm-lock.yaml · not ok 4 node_modules is git-ignored
+  - Lesson: a fault in the test, not the artifact. pnpm makes `node_modules/<package>` a symlink, and `git check-ignore` refuses paths inside a symlink ("beyond a symbolic link"). Check `node_modules` itself.

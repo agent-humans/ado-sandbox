@@ -134,8 +134,8 @@ setup() {
   assert_success
 }
 
-@test "vendored files don't require a progress update" {
-  mkdir -p "$T/vendor/bats" && sleep 1 && echo "x" > "$T/vendor/bats/VERSIONS"
+@test "installed packages in node_modules don't require a progress update (decision 0030)" {
+  mkdir -p "$T/node_modules/bats" && sleep 1 && echo "x" > "$T/node_modules/bats/package.json"
   run check_docs
   assert_success
 }

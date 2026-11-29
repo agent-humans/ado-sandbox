@@ -82,8 +82,9 @@ Each record has one area, so related decisions can be found together.
 | [0022](0022-report-context-window-at-stop.md) | Show the context window used and left when each turn ends | dev-experience | Accepted |
 | [0023](0023-guard-enforcement-and-prove-red.md) | Guard the enforcement, prove tests can fail, and track every change | testing | Accepted |
 | [0024](0024-session-handoff-structure.md) | Keep the session handoff short, explicit and current | docs | Accepted |
-| [0025](0025-install-bats-with-pnpm.md) | Install bats-core and its libraries with pnpm | testing | Accepted |
+| [0025](0025-install-bats-with-pnpm.md) | Install bats-core and its libraries with pnpm | testing | Superseded by 0030 |
 | [0026](0026-proposed-drafts-accepted-append-only.md) | Proposed records are drafts; decided records are append-only | docs | Accepted |
 | [0027](0027-hooks-in-claude-hooks.md) | Keep the Claude Code hook scripts in `.claude/hooks/` | dev-experience | Accepted |
 | [0028](0028-agents-md-index-under-100-lines.md) | AGENTS.md is a short index under 100 lines; detail lives in linked docs and skills | docs | Accepted |
 | [0029](0029-git-decides-what-changed.md) | Git decides which files changed since the last progress update | docs | Accepted |
+| [0030](0030-bats-from-github-tags-standalone-pnpm.md) | Install bats with pnpm from GitHub tags, with pnpm installed by itself | testing | Accepted |

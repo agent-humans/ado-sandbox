@@ -167,8 +167,8 @@ fi
 
 # 7. docs/progress.md is updated after ANY change in the repository (docs,
 #    code, tests, settings), so the next session never inherits a stale state.
-#    Exempt: git internals, vendored code, local files, and the append-only
-#    history files.
+#    Exempt: git internals, node_modules/ (installed by pnpm: decision 0030),
+#    local files, and the append-only history files.
 #    In a git repository with commits, "changed" means changed according to
 #    git: different from HEAD, or untracked and not ignored (decision 0029).
 #    Timestamps alone mislead: a fresh clone, checkout or worktree writes
@@ -178,7 +178,7 @@ changed_candidates() {
   if git rev-parse --verify HEAD >/dev/null 2>&1 && [[ -z "$(git rev-parse --show-prefix 2>/dev/null)" ]]; then
     { git diff HEAD --name-only -z; git ls-files --others --exclude-standard -z; } | tr '\0' '\n' | sort -u
   else
-    find . -type f -not -path './.git' -not -path './.git/*' -not -path './vendor/*' | sort
+    find . -type f -not -path './.git' -not -path './.git/*' -not -path './node_modules/*' | sort
   fi
 }
 if (( check_progress == 1 )) && [[ -f docs/progress.md ]]; then
@@ -186,7 +186,7 @@ if (( check_progress == 1 )) && [[ -f docs/progress.md ]]; then
   while IFS= read -r f; do
     f="${f#./}"
     case "$f" in
-      ''|docs/progress.md|*.local.*|vendor/*) continue ;;
+      ''|docs/progress.md|*.local.*|node_modules/*) continue ;;
     esac
     for h in "${HISTORY_DOCS[@]}"; do [[ "$f" == "$h" ]] && continue 2; done
     [[ "$f" -nt docs/progress.md ]] && newer+=("$f")

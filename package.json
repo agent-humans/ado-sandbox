@@ -1,0 +1,12 @@
+{
+  "name": "ci-sandbox",
+  "private": true,
+  "description": "Test dependencies for ci-sandbox: bats-core and its libraries (decision 0030)",
+  "packageManager": "pnpm@12.23.0",
+  "devDependencies": {
+    "bats": "github:bats-core/bats-core#v1.14.0",
+    "bats-assert": "github:bats-core/bats-assert#v2.2.4",
+    "bats-file": "github:bats-core/bats-file#v0.4.0",
+    "bats-support": "github:bats-core/bats-support#v0.3.0"
+  }
+}

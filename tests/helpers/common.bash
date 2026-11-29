@@ -3,11 +3,16 @@
 
 # The repository root: the nearest folder above the test that holds AGENTS.md.
 REPO_ROOT="$(cd "$BATS_TEST_DIRNAME" && while [[ ! -f AGENTS.md && "$PWD" != "/" ]]; do cd ..; done && pwd)"
-BATS_VENDOR="$REPO_ROOT/vendor/bats"
+# The bats libraries, installed by pnpm install (decision 0030).
+BATS_LIBS="$REPO_ROOT/node_modules"
+if [[ ! -f "$BATS_LIBS/bats-support/load.bash" ]]; then
+  echo "The bats libraries aren't installed in $BATS_LIBS. Run: pnpm install --frozen-lockfile" >&2
+  return 1
+fi
 
-load "$BATS_VENDOR/bats-support/load"
-load "$BATS_VENDOR/bats-assert/load"
-load "$BATS_VENDOR/bats-file/load"
+load "$BATS_LIBS/bats-support/load"
+load "$BATS_LIBS/bats-assert/load"
+load "$BATS_LIBS/bats-file/load"
 
 # Skips the test when Docker isn't usable. A skipped test is UNVERIFIED.
 require_docker() {

@@ -13,7 +13,8 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
-BATS="vendor/bats/bats-core/bin/bats"
+# bats from node_modules, installed by pnpm install (decision 0030).
+BATS="node_modules/.bin/bats"
 
 covered_artifacts() {
   local test="$1" line pats=() more f p
@@ -30,7 +31,7 @@ covered_artifacts() {
       # shellcheck disable=SC2053  # glob match on purpose
       if [[ "$f" == $p ]]; then printf '%s\n' "$f"; break; fi
     done
-  done < <(find . -type f -not -path './.git/*' -not -path './tests/*' -not -path './vendor/*' | sort)
+  done < <(find . -type f -not -path './.git/*' -not -path './tests/*' -not -path './node_modules/*' | sort)
 }
 
 check_one() {
@@ -45,7 +46,8 @@ check_one() {
     return 0
   fi
   copy="$(mktemp -d)"
-  tar -c --exclude=./.git -f - . | tar -x -f - -C "$copy"
+  tar -c --exclude=./.git --exclude=./node_modules -f - . | tar -x -f - -C "$copy"
+  ln -s "$ROOT/node_modules" "$copy/node_modules"
   for a in "${arts[@]}"; do rm -f "$copy/$a"; done
   if (cd "$copy" && "$BATS" "$test" >/dev/null 2>&1); then
     echo "FAIL: $test still passes without its artifacts (${arts[*]}): it can't fail, so it proves nothing" >&2
@@ -63,6 +65,13 @@ else
   tests=("$@")
 fi
 (( ${#tests[@]} )) || { echo "usage: check-red.sh tests/<name>-test.bats... | --all" >&2; exit 1; }
+
+# A bats that can't start makes every test fail, which would look like a red
+# proof. Refuse instead.
+if ! "$BATS" --version >/dev/null 2>&1; then
+  echo "FAIL: bats can't start ($BATS). Run: pnpm install --frozen-lockfile" >&2
+  exit 1
+fi
 
 status=0
 for t in "${tests[@]}"; do
