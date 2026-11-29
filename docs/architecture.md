@@ -407,6 +407,7 @@ Each decision has a full record (context, alternatives, consequences) in [decisi
 | Decision records | Explicitly Proposed (draft) or decided (append-only) | [0026](decisions/0026-proposed-drafts-accepted-append-only.md) |
 | Hook scripts | In `.claude/hooks/`; checkers stay in `scripts/` | [0027](decisions/0027-hooks-in-claude-hooks.md) |
 | AGENTS.md size | Under 100 lines; detail in linked, binding docs and skills | [0028](decisions/0028-agents-md-index-under-100-lines.md) |
+| Progress freshness | In a git repository, git decides which files changed; `docs/progress.md` must be newer than each | [0029](decisions/0029-git-decides-what-changed.md) |
 
 When an open question below is answered, write a decision record for it, then remove the question from this document.
 

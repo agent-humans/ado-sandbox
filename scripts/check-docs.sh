@@ -169,16 +169,28 @@ fi
 #    code, tests, settings), so the next session never inherits a stale state.
 #    Exempt: git internals, vendored code, local files, and the append-only
 #    history files.
+#    In a git repository with commits, "changed" means changed according to
+#    git: different from HEAD, or untracked and not ignored (decision 0029).
+#    Timestamps alone mislead: a fresh clone, checkout or worktree writes
+#    files in path order, so many look newer than progress.md. Without git
+#    or commits, every file is a candidate.
+changed_candidates() {
+  if git rev-parse --verify HEAD >/dev/null 2>&1 && [[ -z "$(git rev-parse --show-prefix 2>/dev/null)" ]]; then
+    { git diff HEAD --name-only -z; git ls-files --others --exclude-standard -z; } | tr '\0' '\n' | sort -u
+  else
+    find . -type f -not -path './.git' -not -path './.git/*' -not -path './vendor/*' | sort
+  fi
+}
 if (( check_progress == 1 )) && [[ -f docs/progress.md ]]; then
   newer=()
   while IFS= read -r f; do
     f="${f#./}"
     case "$f" in
-      docs/progress.md|*.local.*) continue ;;
+      ''|docs/progress.md|*.local.*|vendor/*) continue ;;
     esac
     for h in "${HISTORY_DOCS[@]}"; do [[ "$f" == "$h" ]] && continue 2; done
     [[ "$f" -nt docs/progress.md ]] && newer+=("$f")
-  done < <(find . -type f -not -path './.git/*' -not -path './vendor/*' | sort)
+  done < <(changed_candidates)
   if (( ${#newer[@]} > 0 )); then
     shown="${newer[*]:0:10}"
     (( ${#newer[@]} > 10 )) && shown="$shown (and $(( ${#newer[@]} - 10 )) more)"
