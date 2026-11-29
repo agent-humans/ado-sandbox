@@ -6,12 +6,12 @@ The handoff between sessions. It describes **only the present**, and is rewritte
 
 ## Current state
 
-**Phase:** Planning is done and the tooling is in place. **No sandbox code exists yet**: no Dockerfile, proxy, Compose file, `sandbox/`, `bin/` or examples.
+**Phase:** Planning is done and the tooling is in place. **No sandbox code exists yet**: no Dockerfile, proxy, Compose file, `sandbox/`, `bin/` or examples. `README.md` is still the GitHub placeholder, not the quick start that `docs/layout.md` describes.
 
 | Area | State |
 | --- | --- |
 | Docs | `AGENTS.md` (source of truth and index, 95 of 100 lines: 0028), `docs/architecture.md` (draft design; runner rules in §4.3), `docs/network.md`, `docs/layout.md`, decision records 0001–0028 (each explicitly Proposed, a draft, or decided and append-only: 0026), the append-only `docs/session-log.md` and `docs/failures.md` (empty: no failed attempts yet) |
-| Git | Under git since 2026-11-27. Commit at the end of each change, once all checks pass |
+| Git | Branch `main`, pushed to `origin` (https://github.com/agent-humans/ado-sandbox), merged with that repository's initial commit (MIT `LICENSE`, a two-line `README.md`). Commit at the end of each change, once all checks pass; push only when asked |
 | Tests | bats-core 1.14.0, still vendored in `vendor/bats/`. Decision 0025 moves it to pnpm, which isn't built yet. 8 test files, 110 tests, all passing. `scripts/check-red.sh --all` proves every test fails without its artifacts |
 | Enforcement (Claude Code hooks) | Before an Edit or Write: an artifact needs a covering test. After a `.md` edit: docs check. At Stop: docs check (progress.md newer than every changed file), test coverage, guards, context window report. At SessionStart: recent failures, guard warnings. After a failed Bash command: failed green attempts are recorded |
 | Skills | `update-docs`, `test-first`, `customize-toolchain`, `verify-change`. All binding and linked from `AGENTS.md`; `check-docs.sh` fails if a skill isn't linked |
