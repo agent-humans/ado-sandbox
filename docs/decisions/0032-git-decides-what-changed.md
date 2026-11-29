@@ -1,4 +1,4 @@
-# 0029. Git decides which files changed for the progress check
+# 0032. Git decides which files changed for the progress check
 
 - **Date:** 2026-11-28
 - **Area:** dev-experience

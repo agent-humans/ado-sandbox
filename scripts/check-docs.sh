@@ -169,7 +169,7 @@ fi
 #    code, tests, settings), so the next session never inherits a stale state.
 #    Exempt: git internals, vendored code, local files, and the append-only
 #    history files. In a git repository, git decides what changed (decision
-#    0029): uncommitted and untracked files, and files committed since
+#    0032): uncommitted and untracked files, and files committed since
 #    progress.md was last committed. Elsewhere, modification times decide.
 exempt_from_progress() {
   local h

@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Requirement: AGENTS.md "Documentation" (enforcement); decisions 0013, 0015,
-# 0021, 0023, 0026 and 0029. scripts/check-docs.sh enforces the docs rules, including:
+# 0021, 0023, 0026 and 0032. scripts/check-docs.sh enforces the docs rules, including:
 # progress.md is updated after ANY change in the repository, and the
 # append-only history files (session log, failures log, decision records)
 # don't count as current docs.
@@ -140,7 +140,7 @@ setup() {
   assert_success
 }
 
-# Decision 0029: in a git repository, git decides which files changed;
+# Decision 0032: in a git repository, git decides which files changed;
 # modification times only order uncommitted changes against progress.md.
 
 @test "a fresh checkout whose files are newer than progress.md but unchanged passes" {
