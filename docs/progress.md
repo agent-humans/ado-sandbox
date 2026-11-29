@@ -35,6 +35,22 @@ From `bash scripts/doctor.sh --markdown`, on the owner's Windows machine (Git Ba
 | pnpm | **missing** | not on PATH; decision 0025 enables it with `corepack enable` |
 | windows | note | Git Bash with cygpath; watch for path conversion and CRLF (git `core.autocrlf=true`; `.gitattributes` forces LF) |
 
+On a macOS machine (Darwin 27.2, arm64), 2026-11-28, in an Orca git worktree (branch `telescopefish`). node and pnpm aren't reported by `doctor.sh` and were checked by hand:
+
+| Tool | Status | Details |
+| --- | --- | --- |
+| bash | ok | GNU bash 3.2.57, the macOS system bash. The scripts haven't been run under 3.2 yet |
+| git | ok | 2.50.1 (Apple Git-155) |
+| docker | **missing** | not on PATH; no Docker Desktop, OrbStack or Colima installed |
+| docker compose | **missing** | needs docker |
+| python3 | ok | Python 3.14.6 |
+| pyyaml | **missing** | not importable by python3 |
+| shellcheck | **missing** | not on PATH |
+| bats | ok | vendored in `vendor/bats/` (doctor shows no version here) |
+| node | ok | v26.13.1 |
+| pnpm | ok | 12.23.0, already on PATH (corepack isn't) |
+| brew | ok | Homebrew 7.0.17 |
+
 ## Awaiting the repository owner
 
 Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
@@ -45,6 +61,7 @@ Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 4. **Installing shellcheck**, which `AGENTS.md` requires, and **starting Docker**, which is needed for every sandbox test.
 5. **Approving the pnpm downloads** for decision 0025: `corepack enable` (fetches pnpm) and `pnpm install` (fetches bats and its libraries from the npm registry).
 6. **Real fully built pipelines** for `examples/pipelines/`, with secrets removed (`docs/architecture.md` §11 step 1).
+7. **The macOS machine's toolchain.** Docker (and which runtime: Docker Desktop, OrbStack or Colima), shellcheck and pyyaml are missing there. Installing them means downloads, which need your approval. Also: should macOS be a supported dev host, given that bash there is 3.2? Today `AGENTS.md` names Git Bash, WSL, Linux and macOS for the `run-sandbox` wrapper only.
 
 ## Known issues
 
@@ -56,6 +73,7 @@ Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 6. **The scripts haven't been linted,** because shellcheck isn't installed.
 7. **Rules now live in several binding files** (0028): AGENTS.md, `docs/network.md`, `docs/layout.md`, architecture §4.3 and four skills. Keeping them consistent depends on the update-docs flow; `check-docs.sh` only checks links, registration and stale terms.
 8. **The docs and the code disagree on how bats is installed** until decision 0025 is built. The docs state the pnpm target and mark `vendor/bats/` as the transition.
+9. **`check-docs.sh` false positive in git worktrees.** Its progress-freshness check (rule 7) skips `./.git/*` but not a `.git` *file*, which is what a worktree has. Then the Stop hook reports "progress.md is older than: .git" whenever the worktree's `.git` pointer is newer. Fix it test-first (exempt a `.git` file as a git internal); not done yet.
 
 ## Next steps
 
@@ -69,4 +87,5 @@ In order, each test-first. Items that need the owner are above.
    - delete `vendor/bats/`, remove the transition notes, and add `vendor/bats` to `scripts/docs-stale-terms.txt`.
 2. `docs/architecture.md` §11 step 3: the sandbox image. Write `tests/sudo-test.bats` (Docker-tagged), then the `Dockerfile` and `sandbox/entrypoint.sh`. This needs Docker running.
 3. §11 step 4: the network boundary. Write `tests/network-test.bats`, then the proxy image, `compose.yaml` and allowlist handling.
-4. Optionally, a git pre-commit hook that runs the checks, written test-first, so other agents are covered too.
+4. Fix known issue 9 (`.git` file in worktrees), test first in `check-docs-test.bats`. Also run the test suite under macOS bash 3.2 and teach `doctor.sh` to report node, pnpm and the OS.
+5. Optionally, a git pre-commit hook that runs the checks, written test-first, so other agents are covered too.

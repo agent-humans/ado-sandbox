@@ -137,3 +137,10 @@ The append-only history of agent sessions on ci-sandbox (decision 0024). Add one
 - Test-first: `check-docs-test.bats` got the limit test changed to 100, a 100-line boundary test, and "a skill not linked from AGENTS.md fails". Red 2/24, then green 24/24 after `LIMIT=100` and the skill-link check. `500 lines` added to the stale terms, which then caught progress.md.
 - **Pushed to GitHub** at the owner's request: https://github.com/agent-humans/ado-sandbox. That repository already had an unrelated "Initial commit" (MIT `LICENSE`, placeholder `README.md`). I merged it with `--allow-unrelated-histories` rather than force-pushing over it, and renamed the local branch `master` to `main` to match. `gh` isn't installed, so the push used plain git.
 - Synced with GitHub (nothing new upstream). Replaced the placeholder `README.md` with a user-facing overview: a planning status banner, why, what it does, planned `run-sandbox` usage, the build-arg table (the customize-toolchain skill requires it in the README), requirements, contributing and the license.
+
+### 2026-11-28: Session 4 (doctor on macOS)
+
+- The owner asked to run `scripts/doctor.sh` on a macOS machine, in an Orca git worktree (branch `telescopefish`). Found: bash 3.2.57 (system), git 2.50.1, python3 3.14.6 and the vendored bats are present. Missing: docker, docker compose, pyyaml, shellcheck. Checked by hand: node v26.13.1, pnpm 12.23.0 (corepack isn't present), Homebrew 7.0.17. Recorded in progress.md's Environment, with a new awaiting-owner item for the macOS toolchain.
+- Nothing installed and no artifacts changed.
+- Learned: in a git worktree `.git` is a file, and `check-docs.sh` rule 7 only skips `./.git/*`. So the Stop hook flagged "progress.md is older than: .git" with no real changes made. Recorded as known issue 9 and a next step; the checker wasn't changed (that needs a test first and wasn't asked for).
+- No shell writes.
