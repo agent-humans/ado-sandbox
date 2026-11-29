@@ -108,4 +108,6 @@ Each record has one area, so related decisions can be found together.
 | [0048](0048-document-full-yaml-download.md) | Document how to get the full YAML; no fetch helper | dev-experience | Accepted |
 | [0049](0049-reject-container-jobs-and-services.md) | Reject `container:` jobs and `services:` for now | pipeline | Accepted |
 | [0050](0050-tests-run-on-host.md) | Run the test suite on the host | testing | Accepted |
-| [0051](0051-numbered-run-folders-in-checkout.md) | Keep each run's results in a numbered folder in the ci-sandbox checkout | dev-experience | Accepted |
+| [0051](0051-numbered-run-folders-in-checkout.md) | Keep each run's results in a numbered folder in the ci-sandbox checkout | dev-experience | Superseded by 0053 |
+| [0052](0052-own-compose-project-per-concurrent-run.md) | Give each concurrent run its own numbered Compose project | platform | Accepted |
+| [0053](0053-run-folders-grouped-by-repository.md) | Group run folders by the pipeline's repository | dev-experience | Accepted |

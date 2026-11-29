@@ -35,3 +35,4 @@ Each job's `/__w/1/a` comes back to the host, in a per-run results folder ([0040
 <!-- Append only. Add a new line for each status change; never edit lines above. -->
 
 - 2026-11-28: Accepted
+- 2026-11-28: Superseded by [0053](0053-run-folders-grouped-by-repository.md) (run folders grouped by the pipeline's repository)

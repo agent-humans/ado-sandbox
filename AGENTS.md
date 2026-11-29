@@ -81,7 +81,7 @@ These are non-negotiable. Do not weaken them to make something easier.
 - **Tests:** bats-core only, installed with pnpm from its GitHub tags ([0019](docs/decisions/0019-bats-core-for-tests.md), [0034](docs/decisions/0034-install-bats-from-github-tags.md)). No Python test frameworks.
 - **Lint and format:** Biome checks every file type it supports except Markdown (`biome.json`), run with `pnpm lint` (`scripts/check-lint.sh`) ([0030](docs/decisions/0030-lint-and-format-with-biome.md)).
 - **Host wrappers** must work from Git Bash, WSL, Linux and macOS (`run-sandbox`), and from PowerShell 5.1+ (`run-sandbox.ps1`). The primary developer machine is Windows. Watch for CRLF line endings: add a `.gitattributes` that forces `eol=lf` for `*.sh`, `*.py`, `*.conf`, `*.txt`, `Dockerfile` and `sandbox/*`.
-- **Naming:** images are `ci-sandbox` and `ci-sandbox-proxy`. The Compose project name is `ci-sandbox`.
+- **Naming:** images are `ci-sandbox` and `ci-sandbox-proxy`. Each run's Compose project is the first free name of `ci-sandbox`, `ci-sandbox-2`, ... ([0052](docs/decisions/0052-own-compose-project-per-concurrent-run.md)).
 - **Jobs and mounting:** each job runs in a fresh container ([0038](docs/decisions/0038-fresh-container-per-job.md)), started by `bin/run-pipeline.py` on the host ([0039](docs/decisions/0039-host-side-orchestrator.md)). The host workspace is mounted read-only and copied to `/__w/1/s` (the ADO `Build.SourcesDirectory` layout); a run never changes it. Only each job's `/__w/1/a` comes back to the host ([0040](docs/decisions/0040-fresh-workspace-copy-per-job.md)).
 - **No secrets** in the images, the allowlist, examples or tests.
 

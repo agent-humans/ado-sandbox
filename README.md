@@ -18,7 +18,7 @@ ci-sandbox runs your pipeline in a container that looks like a hosted ADO Linux 
 - Runs a **fully built ADO pipeline** (templates already expanded by ADO) end to end: stages, jobs, `dependsOn`, conditions, variables, output variables and matrix jobs.
 - Also runs a bare list of steps, or a single bash script.
 - Runs **bash steps only** (`bash:`, `script:`, `checkout: self`). Every `task:` step is rejected before anything runs.
-- Runs steps as a non-root user with **passwordless `sudo`**, as hosted agents do. Each job runs in a **fresh container** with its own copy of your workspace, limited to 2 CPUs and 7 GB by default. Your checkout is never changed; each job's `$(Build.ArtifactStagingDirectory)` is kept in a numbered run folder, `runs/<n>/`, in this repository until you delete it.
+- Runs steps as a non-root user with **passwordless `sudo`**, as hosted agents do. Each job runs in a **fresh container** with its own copy of your workspace, limited to 2 CPUs and 7 GB by default. Your checkout is never changed; each job's `$(Build.ArtifactStagingDirectory)` is kept in this repository, in `runs/<repo>/<n>/` (named after your repository, or `--repo <name>`, and numbered per run), until you delete it. Runs started at the same time don't interfere.
 - Allows **outbound traffic only to the hosts** in [`network/allowlist.txt`](network/allowlist.txt). The network enforces this, not proxy settings: the sandbox has no route out, except through an allowlisting proxy.
 - Propagates exit codes. A failing step fails the run.
 

@@ -6,9 +6,9 @@ The handoff between sessions. It describes **only the present**, and is rewritte
 
 ## Current state
 
-**Phase:** Planning is done and the tooling is in place. The twelve original open questions and Proposed decision 0014 were settled on 2026-11-28 (decisions 0037–0051; 0014 Rejected). **No sandbox code exists yet**: no Dockerfile, proxy, Compose file, `sandbox/`, `bin/` or examples. `.vscode/settings.json` highlights `*.bats` as shell. `README.md` is the user-facing overview: it is marked as planning, shows the planned usage, and documents the build args.
+**Phase:** Planning is done and the tooling is in place. The twelve original open questions and Proposed decision 0014 were settled on 2026-11-28 (decisions 0037–0053; 0014 Rejected, 0051 superseded). **No sandbox code exists yet**: no Dockerfile, proxy, Compose file, `sandbox/`, `bin/` or examples. `.vscode/settings.json` highlights `*.bats` as shell. `README.md` is the user-facing overview: it is marked as planning, shows the planned usage, and documents the build args.
 
-**Design in short:** each job runs in a fresh sandbox container (0038), started by `bin/run-pipeline.py` on the host; `sandbox/run-job.py` runs the steps inside (0039). The workspace is mounted read-only and copied per job; only each job's `/__w/1/a` comes back (0040), into `runs/<n>/<stage.job>/` in the ci-sandbox checkout, numbered per run and kept until deleted (0051). One proxy per run (0037), with an SNI check and no decryption (0041). 2 CPUs and 7 GB per job by default (0044). Native amd64 and arm64 builds (0046).
+**Design in short:** each job runs in a fresh sandbox container (0038), started by `bin/run-pipeline.py` on the host; `sandbox/run-job.py` runs the steps inside (0039). The workspace is mounted read-only and copied per job; only each job's `/__w/1/a` comes back (0040), into `runs/<repo>/<n>/<stage.job>/` in the ci-sandbox checkout, named after the pipeline's repository (or `--repo`), numbered per repository and kept until deleted (0053, superseding 0051). Each run gets its own Compose project, `ci-sandbox`, `ci-sandbox-2`, ... (0052). One proxy per run (0037), with an SNI check and no decryption (0041). 2 CPUs and 7 GB per job by default (0044). Native amd64 and arm64 builds (0046).
 
 | Area | State |
 | --- | --- |
@@ -60,7 +60,7 @@ On the macOS machine (Darwin 27.2, arm64), 2026-11-28, in the main checkout. Nod
 
 Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 
-1. **Concurrent runs** (`docs/architecture.md` §10, question 1): should a second run started while one is going be refused, or get its own Compose project name? Run folders are already separate (0051). It doesn't block the sandbox image or network steps.
+1. **Which host folder is the workspace** (`docs/architecture.md` §10, question 1): the git repository of the current directory, of the pipeline file, the current directory, or a `--workspace` option? The default `<repo>` name for run folders depends on it (0053). It blocks the wrappers, not the sandbox image or network steps.
 2. **The Windows path spike** (decision 0047), on the Windows machine with Docker running, before the wrappers are built.
 3. **Renaming the folder** from `ado-sandbox` to `ci-sandbox`. Claude Code keys transcripts and memory by folder path, so renaming starts fresh from Claude Code's point of view.
 4. **Installing ShellCheck 0.10+ on the Windows machine** (decision 0035; done on the Mac), and **starting Docker**, which is needed for every sandbox test.
