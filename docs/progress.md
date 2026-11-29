@@ -6,7 +6,7 @@ The handoff between sessions. It describes **only the present**, and is rewritte
 
 ## Current state
 
-**Phase:** Planning is done and the tooling is in place. **No sandbox code exists yet**: no Dockerfile, proxy, Compose file, `sandbox/`, `bin/` or examples. `README.md` is still the GitHub placeholder, not the quick start that `docs/layout.md` describes.
+**Phase:** Planning is done and the tooling is in place. **No sandbox code exists yet**: no Dockerfile, proxy, Compose file, `sandbox/`, `bin/` or examples. `README.md` is the user-facing overview: it is marked as planning, shows the planned usage, and documents the build args.
 
 | Area | State |
 | --- | --- |
