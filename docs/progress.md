@@ -6,7 +6,7 @@ The handoff between sessions. It describes **only the present**, and is rewritte
 
 ## Current state
 
-**Phase:** Planning is done and the tooling is in place. **No sandbox code exists yet**: no Dockerfile, proxy, Compose file, `sandbox/`, `bin/` or examples. `README.md` is the user-facing overview: it is marked as planning, shows the planned usage, and documents the build args.
+**Phase:** Planning is done and the tooling is in place. **No sandbox code exists yet**: no Dockerfile, proxy, Compose file, `sandbox/`, `bin/` or examples. `.vscode/settings.json` highlights `*.bats` as shell. `README.md` is the user-facing overview: it is marked as planning, shows the planned usage, and documents the build args.
 
 | Area | State |
 | --- | --- |

@@ -11,6 +11,7 @@ The repository started empty. Build toward this structure, and keep this file up
 ├── CLAUDE.md                 # Imports AGENTS.md and docs/progress.md for Claude Code
 ├── README.md                 # User-facing quick start
 ├── .gitattributes            # LF line endings
+├── .vscode/settings.json     # Editor settings: Markdown opens in preview; *.bats highlighted as shell
 ├── .claude/
 │   ├── settings.json         # Hook configuration: runs the scripts in .claude/hooks/
 │   ├── hooks/                # Hook scripts (0027): docs-hook.sh, tests-hook.sh, failure-hook.sh, context-hook.sh
