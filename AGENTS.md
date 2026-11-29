@@ -35,6 +35,8 @@ It does **not** connect to Azure DevOps or register an agent. It is a local harn
 
 ## Every session
 
+**Transition:** these steps move to one file per session in `agent-sessions/`, with no file every session edits ([0033](docs/decisions/0033-one-file-per-session-no-shared-files.md)). Until that's built, test first, follow them as written.
+
 1. **Start:** read [docs/progress.md](docs/progress.md) after this file, especially "Awaiting the repository owner", and the recent entries in [docs/failures.md](docs/failures.md).
 2. **Finish:** rewrite progress.md so it's true again, and append an entry to [docs/session-log.md](docs/session-log.md). The Stop hook blocks until progress.md is updated after every file you changed, committed or not ([0024](docs/decisions/0024-session-handoff-structure.md), [0032](docs/decisions/0032-git-decides-what-changed.md)).
 

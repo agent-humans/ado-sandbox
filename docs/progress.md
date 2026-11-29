@@ -1,6 +1,6 @@
 # Progress
 
-**Last updated:** 2026-11-28 (session 6, progress check uses git)
+**Last updated:** 2026-11-28 (session 5, decision 0033)
 
 The handoff between sessions. It describes **only the present**, and is rewritten at the end of every session so it stays true (decision 0024). History goes in [session-log.md](session-log.md); failed implementation attempts go in [failures.md](failures.md).
 
@@ -10,7 +10,7 @@ The handoff between sessions. It describes **only the present**, and is rewritte
 
 | Area | State |
 | --- | --- |
-| Docs | `AGENTS.md` (source of truth and index, 97 of 100 lines: 0028), `docs/architecture.md` (draft design; runner rules in §4.3), `docs/network.md`, `docs/layout.md`, decision records 0001–0032 (each explicitly Proposed, a draft, or decided and append-only: 0026), the append-only `docs/session-log.md` and `docs/failures.md` (no failed attempts yet) |
+| Docs | `AGENTS.md` (source of truth and index, 99 of 100 lines: 0028), `docs/architecture.md` (draft design; runner rules in §4.3), `docs/network.md`, `docs/layout.md`, decision records 0001–0033 (0033 replaces this file, the session log and the failures log with per-session files; not built yet) (each explicitly Proposed, a draft, or decided and append-only: 0026), the append-only `docs/session-log.md` and `docs/failures.md` (no failed attempts yet) |
 | Git | Local `main` is ahead of `origin` (https://github.com/agent-humans/ado-sandbox) and not pushed: this Mac has no GitHub sign-in. It holds `biome-lint` (0029, 0030), `worktree-workflow` (0031) and `list-vendor-folder-contents` (0032), all merged locally. Every change is made in its own worktree and branch, committed when the checks pass, and merged into local `main` when they pass (decision 0031); push only when asked |
 | Package manager | pnpm at the root (decision 0029): `package.json` pins `pnpm@12.23.0` with `packageManager`, `pnpm-lock.yaml` is committed, `node_modules/` is git-ignored. No corepack. The only dependency so far is Biome |
 | Lint | Biome 2.6.9 (decision 0030), configured by `biome.json`: every type it supports (JSON, YAML, JS/TS, CSS, GraphQL, HTML) except Markdown, `vendor/` excluded. `scripts/check-lint.sh` (`pnpm lint`) runs it, as does a Stop hook. Today it checks 4 JSON files |
@@ -67,7 +67,7 @@ Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 7. **The macOS machine's toolchain.** Docker (and which runtime: Docker Desktop, OrbStack or Colima), shellcheck and pyyaml are still missing. Should macOS be a supported dev host? If so, bash 5 from Homebrew is a requirement there.
 8. **Markdown and Biome** (decision 0030). Biome 2.6 can format Markdown, but it pads table separators (`| ---------- |`) against the update-docs `| --- |` rule, and it would rewrite append-only decision records. Markdown is excluded for now. Keep it excluded, or change the table rule and exclude only `docs/decisions/`?
 9. **YAML fixtures and Biome.** Biome formats YAML, so real ADO-generated pipelines in `examples/pipelines/` and `tests/fixtures/` would have to match Biome's formatting. Should those folders be excluded, so the fixtures stay exactly as ADO produced them?
-10. **`biome-lint` and `worktree-workflow` are now in local `main`** (they were waiting for your OK under 0031; whoever merged them didn't update this list). Only a known gap remains: with the committed bats, `tests/run-all.sh` and `check-red.sh --all` can't run on macOS (known issue 9). Confirm the merge stands, then drop this item.
+10. **The other shared registries** (decision 0033, consequences). The decision index (`docs/decisions/README.md`), the architecture §9 summary table and sequential decision numbers are edited by every branch that adds a decision; 0032 had to be renumbered from 0029, and 0033 was picked after a collision. Options: generate the index and table from the records, and name new records by date and slug instead of a number, or assign the number when merging.
 
 ## Known issues
 
@@ -91,6 +91,11 @@ In order, each test-first. Items that need the owner are above.
    - `run-all.sh` and `common.bash` load them from `node_modules`, and fail with a "run pnpm install" message when it's missing;
    - update `check-red.sh`, `check-guards.sh` (its required `vendor/bats` file) and doctor's bats line, and check that the shims work in Git Bash;
    - delete `vendor/bats/`, remove the transition notes, and add `vendor/bats` to `scripts/docs-stale-terms.txt`.
-2. `docs/architecture.md` §11 step 3: the sandbox image. Write `tests/sudo-test.bats` (Docker-tagged), then the `Dockerfile` and `sandbox/entrypoint.sh`. This needs Docker running.
-3. §11 step 4: the network boundary. Write `tests/network-test.bats`, then the proxy image, `compose.yaml` and allowlist handling.
-4. Optionally, a git pre-commit hook that runs the checks, written test-first, so other agents are covered too.
+2. **Build decision 0033: one file per session, no shared handoff files.** In one worktree, test first:
+   - `agent-sessions/README.md` (format spec), and one file per entry in `docs/session-log.md`;
+   - `scripts/session.sh` (`new`, `recent` across all local branches, `check` against `main`) with bats tests; SessionStart and Stop hooks; `check-guards.sh` entries; the failure hook writes to the session file;
+   - split this file into `docs/issues/<slug>.md` and `docs/awaiting/<slug>.md`; drop the progress check from `check-docs.sh`; `CLAUDE.md` stops importing progress.md;
+   - delete progress.md, session-log.md and failures.md, remove the AGENTS.md transition note, and add the old names to `scripts/docs-stale-terms.txt`.
+3. `docs/architecture.md` §11 step 3: the sandbox image. Write `tests/sudo-test.bats` (Docker-tagged), then the `Dockerfile` and `sandbox/entrypoint.sh`. This needs Docker running.
+4. §11 step 4: the network boundary. Write `tests/network-test.bats`, then the proxy image, `compose.yaml` and allowlist handling.
+5. Optionally, a git pre-commit hook that runs the checks, written test-first, so other agents are covered too.

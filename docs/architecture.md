@@ -411,6 +411,7 @@ Each decision has a full record (context, alternatives, consequences) in [decisi
 | Hook scripts | In `.claude/hooks/`; checkers stay in `scripts/` | [0027](decisions/0027-hooks-in-claude-hooks.md) |
 | AGENTS.md size | Under 100 lines; detail in linked, binding docs and skills | [0028](decisions/0028-agents-md-index-under-100-lines.md) |
 | Progress check | Git decides which files changed, including commits since progress.md's last commit | [0032](decisions/0032-git-decides-what-changed.md) |
+| Session handoff | One file per session in `agent-sessions/`, one per issue and owner question; no file every session edits *(to be built; progress.md until then)* | [0033](decisions/0033-one-file-per-session-no-shared-files.md) |
 
 When an open question below is answered, write a decision record for it, then remove the question from this document.
 

@@ -78,10 +78,10 @@ Each record has one area, so related decisions can be found together.
 | [0018](0018-test-files-end-in-test.md) | Test files are named `<name>-test.sh` or `<name>-test.py` | testing | Superseded by 0019 |
 | [0019](0019-bats-core-for-tests.md) | Write all tests in bats-core, as `<name>-test.bats` | testing | Superseded by 0025 |
 | [0020](0020-record-every-failure.md) | Record every failure in an append-only `docs/failures.md` | dev-experience | Superseded by 0021 |
-| [0021](0021-failures-are-implementation-failures.md) | `docs/failures.md` records failed implementation attempts only | dev-experience | Accepted |
+| [0021](0021-failures-are-implementation-failures.md) | `docs/failures.md` records failed implementation attempts only | dev-experience | Superseded by 0033 |
 | [0022](0022-report-context-window-at-stop.md) | Show the context window used and left when each turn ends | dev-experience | Accepted |
 | [0023](0023-guard-enforcement-and-prove-red.md) | Guard the enforcement, prove tests can fail, and track every change | testing | Accepted |
-| [0024](0024-session-handoff-structure.md) | Keep the session handoff short, explicit and current | docs | Accepted |
+| [0024](0024-session-handoff-structure.md) | Keep the session handoff short, explicit and current | docs | Superseded by 0033 |
 | [0025](0025-install-bats-with-pnpm.md) | Install bats-core and its libraries with pnpm | testing | Superseded by 0029 |
 | [0026](0026-proposed-drafts-accepted-append-only.md) | Proposed records are drafts; decided records are append-only | docs | Accepted |
 | [0027](0027-hooks-in-claude-hooks.md) | Keep the Claude Code hook scripts in `.claude/hooks/` | dev-experience | Accepted |
@@ -89,4 +89,5 @@ Each record has one area, so related decisions can be found together.
 | [0029](0029-pin-pnpm-without-corepack.md) | Pin pnpm with `packageManager`, without corepack | testing | Accepted |
 | [0030](0030-lint-and-format-with-biome.md) | Lint and format with Biome | dev-experience | Accepted |
 | [0031](0031-work-in-worktrees-merge-locally.md) | Work in worktrees; merge locally when the checks pass | dev-experience | Accepted |
-| [0032](0032-git-decides-what-changed.md) | Git decides which files changed for the progress check | dev-experience | Accepted |
+| [0032](0032-git-decides-what-changed.md) | Git decides which files changed for the progress check | dev-experience | Superseded by 0033 |
+| [0033](0033-one-file-per-session-no-shared-files.md) | One file per session; no file that every session edits | docs | Accepted |

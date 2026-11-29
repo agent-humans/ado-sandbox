@@ -42,3 +42,4 @@ Outside a git repository, the check keeps comparing modification times, and also
 <!-- Append only. Add a new line for each status change; never edit lines above. -->
 
 - 2026-11-28: Accepted
+- 2026-11-28: Superseded by [0033](0033-one-file-per-session-no-shared-files.md)
