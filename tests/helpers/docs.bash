@@ -37,3 +37,18 @@ EOF
 }
 
 check_docs() { bash "$T/scripts/check-docs.sh" "$@"; }
+
+# update_progress: updates docs/progress.md as a session's handoff would: new
+# text, and a modification time later than anything already written.
+update_progress() {
+  sleep 1
+  echo "Updated." >> "$T/docs/progress.md"
+}
+
+# commit_all [message]: commits everything in $T, making it a git repository
+# first if needed.
+commit_all() {
+  [[ -d "$T/.git" ]] || git -C "$T" init -q
+  git -C "$T" add -A
+  git -C "$T" -c user.name=t -c user.email=t@t commit -qm "${1:-base}"
+}

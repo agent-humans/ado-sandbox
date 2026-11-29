@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Requirement: AGENTS.md "Documentation" (enforcement); decisions 0013, 0015,
-# 0021, 0023 and 0026. scripts/check-docs.sh enforces the docs rules, including:
+# 0021, 0023, 0026 and 0029. scripts/check-docs.sh enforces the docs rules, including:
 # progress.md is updated after ANY change in the repository, and the
 # append-only history files (session log, failures log, decision records)
 # don't count as current docs.
@@ -20,7 +20,7 @@ setup() {
 
 @test "AGENTS.md over 100 lines fails (decision 0028)" {
   for i in $(seq 100); do echo "x" >> "$T/AGENTS.md"; done
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_failure
   assert_output --partial "hard limit is 100"
@@ -30,7 +30,7 @@ setup() {
   local have
   have=$(wc -l < "$T/AGENTS.md" | tr -d ' ')
   for i in $(seq $((100 - have))); do echo "x" >> "$T/AGENTS.md"; done
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_success
 }
@@ -38,7 +38,7 @@ setup() {
 @test "a skill not linked from AGENTS.md fails (decision 0028)" {
   mkdir -p "$T/.claude/skills/hidden"
   printf -- '---\nname: hidden\ndescription: hidden\n---\n\n# Hidden\n' > "$T/.claude/skills/hidden/SKILL.md"
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_failure
   assert_output --partial ".claude/skills/hidden/SKILL.md is not linked from AGENTS.md"
@@ -46,7 +46,7 @@ setup() {
 
 @test "a stale term from the repository's list fails in a current doc" {
   echo "Use run-steps.py here." >> "$T/docs/architecture.md"
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_failure
   assert_output --partial "run-steps.py"
@@ -56,14 +56,14 @@ setup() {
   echo "We dropped run-steps.py." >> "$T/docs/decisions/0001-first.md"
   echo "- Removed run-steps.py." >> "$T/docs/session-log.md"
   echo "- run-steps.py failed." >> "$T/docs/failures.md"
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_success
 }
 
 @test "a doc missing from the AGENTS.md table fails" {
   echo "# Extra" > "$T/docs/extra.md"
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_failure
   assert_output --partial "docs/extra.md is not listed"
@@ -71,14 +71,14 @@ setup() {
 
 @test "a broken relative link fails, but links in code are ignored" {
   printf 'See [x](nope.md).\n' >> "$T/docs/architecture.md"
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_failure
   assert_output --partial "nope.md"
 
   make_docs_repo
   printf '```text\n[x](nope.md)\n```\n\nAnd `[y](gone.md)`.\n' >> "$T/docs/architecture.md"
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_success
 }
@@ -86,7 +86,7 @@ setup() {
 @test "a gap in decision numbering fails" {
   cp "$T/docs/decisions/0001-first.md" "$T/docs/decisions/0003-third.md"
   printf '| [0003](0003-third.md) | Third |\n' >> "$T/docs/decisions/README.md"
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_failure
   assert_output --partial "expected record number 0002"
@@ -94,7 +94,7 @@ setup() {
 
 @test "a decision record missing from the index fails" {
   cp "$T/docs/decisions/0001-first.md" "$T/docs/decisions/0002-second.md"
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_failure
   assert_output --partial "0002-second.md is not in the index"
@@ -140,10 +140,97 @@ setup() {
   assert_success
 }
 
+# Decision 0029: in a git repository, git decides which files changed;
+# modification times only order uncommitted changes against progress.md.
+
+@test "a fresh checkout whose files are newer than progress.md but unchanged passes" {
+  commit_all
+  find "$T" -type f -not -path "$T/.git/*" -not -path "$T/docs/progress.md" -exec touch -d '2020-01-03 00:00' {} +
+  run check_docs
+  assert_success
+}
+
+@test "the .git file of a git worktree doesn't require a progress update" {
+  commit_all
+  git -C "$T" worktree add -q "$BATS_TEST_TMPDIR/wt" 2>/dev/null
+  touch -d '2020-01-01 00:00' "$BATS_TEST_TMPDIR/wt/docs/progress.md"
+  run bash "$BATS_TEST_TMPDIR/wt/scripts/check-docs.sh"
+  assert_success
+}
+
+@test "an uncommitted change newer than progress.md fails in a git repository" {
+  commit_all
+  sleep 1; echo "More." >> "$T/docs/architecture.md"
+  run check_docs
+  assert_failure
+  assert_output --partial "docs/progress.md is older than: docs/architecture.md"
+}
+
+@test "an uncommitted change fails while progress.md is unchanged, whatever the times" {
+  commit_all
+  echo "More." >> "$T/docs/architecture.md"
+  touch -d '2020-01-01 00:00' "$T/docs/architecture.md"
+  run check_docs
+  assert_failure
+  assert_output --partial "docs/architecture.md"
+}
+
+@test "an untracked file fails in a git repository" {
+  commit_all
+  mkdir -p "$T/scripts" && sleep 1 && echo "# new" > "$T/scripts/new-tool.sh"
+  run check_docs
+  assert_failure
+  assert_output --partial "scripts/new-tool.sh"
+}
+
+@test "an uncommitted change followed by a progress update passes" {
+  commit_all
+  echo "More." >> "$T/docs/architecture.md"
+  sleep 1; echo "Updated." >> "$T/docs/progress.md"
+  run check_docs
+  assert_success
+}
+
+@test "a file git ignores doesn't require a progress update" {
+  echo "scratch/" > "$T/.gitignore"
+  touch -d '2020-01-01 00:00' "$T/.gitignore"
+  commit_all
+  mkdir -p "$T/scratch" && sleep 1 && echo "x" > "$T/scratch/notes.txt"
+  run check_docs
+  assert_success
+}
+
+@test "a change committed without updating progress.md fails" {
+  commit_all
+  echo "More." >> "$T/docs/architecture.md"
+  commit_all "change without handoff"
+  run check_docs
+  assert_failure
+  assert_output --partial "docs/architecture.md"
+}
+
+@test "a change committed together with a progress update passes" {
+  commit_all
+  echo "More." >> "$T/docs/architecture.md"
+  sleep 1; echo "Updated." >> "$T/docs/progress.md"
+  commit_all "change with handoff"
+  run check_docs
+  assert_success
+}
+
+@test "a committed change followed by an uncommitted progress update passes" {
+  commit_all
+  echo "More." >> "$T/docs/architecture.md"
+  commit_all "change"
+  sleep 1; echo "Updated." >> "$T/docs/progress.md"
+  run check_docs
+  assert_success
+}
+
 @test "editing an existing decision record fails once the repository has commits" {
   git -C "$T" init -q && git -C "$T" add -A && git -C "$T" -c user.name=t -c user.email=t@t commit -qm base
   sed -i 's/# 0001. First/# 0001. Changed/' "$T/docs/decisions/0001-first.md"
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_failure
   assert_output --partial "append-only"
@@ -152,7 +239,7 @@ setup() {
 @test "appending to an existing decision record passes" {
   git -C "$T" init -q && git -C "$T" add -A && git -C "$T" -c user.name=t -c user.email=t@t commit -qm base
   echo "- 2026-02-01: Deprecated" >> "$T/docs/decisions/0001-first.md"
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_success
 }
@@ -170,7 +257,7 @@ make_proposed_record() {
 @test "editing a committed Proposed decision record passes" {
   make_proposed_record
   sed -i 's/First wording./Second wording./' "$T/docs/decisions/0002-draft.md"
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_success
 }
@@ -179,7 +266,7 @@ make_proposed_record() {
   make_proposed_record
   sed -i 's/First wording./Final wording./' "$T/docs/decisions/0002-draft.md"
   echo "- 2026-01-03: Accepted" >> "$T/docs/decisions/0002-draft.md"
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_success
 }
@@ -189,7 +276,7 @@ make_proposed_record() {
   echo "- 2026-01-03: Accepted" >> "$T/docs/decisions/0002-draft.md"
   git -C "$T" -c user.name=t -c user.email=t@t commit -qam accept
   sed -i 's/First wording./Changed wording./' "$T/docs/decisions/0002-draft.md"
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_failure
   assert_output --partial "append-only"
@@ -198,7 +285,7 @@ make_proposed_record() {
 @test "deleting a Proposed decision record fails" {
   make_proposed_record
   rm "$T/docs/decisions/0002-draft.md"
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_failure
   assert_output --partial "0002-draft.md was deleted"
@@ -207,7 +294,7 @@ make_proposed_record() {
 @test "a decision record without an explicit status fails" {
   printf '# 0002. Vague\n\nNo status here.\n' > "$T/docs/decisions/0002-vague.md"
   echo "| [0002](0002-vague.md) | Vague |" >> "$T/docs/decisions/README.md"
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_failure
   assert_output --partial "0002-vague.md has no explicit status"
@@ -216,7 +303,7 @@ make_proposed_record() {
 @test "a decision record whose last status is unknown fails" {
   printf '# 0002. Odd\n\n## Status history\n\n- 2026-01-02: Proposed\n- 2026-01-03: Maybe\n' > "$T/docs/decisions/0002-odd.md"
   echo "| [0002](0002-odd.md) | Odd |" >> "$T/docs/decisions/README.md"
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_failure
   assert_output --partial "0002-odd.md has no explicit status"
@@ -229,7 +316,7 @@ make_proposed_record() {
     echo "| [$(printf '%04d' "$n")]($(printf '%04d' "$n")-s.md) | S |" >> "$T/docs/decisions/README.md"
     n=$((n + 1))
   done
-  touch "$T/docs/progress.md"
+  update_progress
   run check_docs
   assert_success
 }

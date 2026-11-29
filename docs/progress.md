@@ -10,10 +10,10 @@ The handoff between sessions. It describes **only the present**, and is rewritte
 
 | Area | State |
 | --- | --- |
-| Docs | `AGENTS.md` (source of truth and index, 95 of 100 lines: 0028), `docs/architecture.md` (draft design; runner rules in §4.3), `docs/network.md`, `docs/layout.md`, decision records 0001–0028 (each explicitly Proposed, a draft, or decided and append-only: 0026), the append-only `docs/session-log.md` and `docs/failures.md` (empty: no failed attempts yet) |
-| Git | Branch `main`, pushed to `origin` (https://github.com/agent-humans/ado-sandbox), merged with that repository's initial commit (MIT `LICENSE`, a two-line `README.md`). Commit at the end of each change, once all checks pass; push only when asked |
-| Tests | bats-core 1.14.0, still vendored in `vendor/bats/`. Decision 0025 moves it to pnpm, which isn't built yet. 8 test files, 110 tests, all passing. `scripts/check-red.sh --all` proves every test fails without its artifacts |
-| Enforcement (Claude Code hooks) | Before an Edit or Write: an artifact needs a covering test. After a `.md` edit: docs check. At Stop: docs check (progress.md newer than every changed file), test coverage, guards, context window report. At SessionStart: recent failures, guard warnings. After a failed Bash command: failed green attempts are recorded |
+| Docs | `AGENTS.md` (source of truth and index, 95 of 100 lines: 0028), `docs/architecture.md` (draft design; runner rules in §4.3), `docs/network.md`, `docs/layout.md`, decision records 0001–0029 (each explicitly Proposed, a draft, or decided and append-only: 0026), the append-only `docs/session-log.md` and `docs/failures.md` (empty: no failed attempts yet) |
+| Git | Branch `main` (this session's work is on branch `pilotfish`, a git worktree, not yet merged), pushed to `origin` (https://github.com/agent-humans/ado-sandbox), merged with that repository's initial commit (MIT `LICENSE`, a two-line `README.md`). Commit at the end of each change, once all checks pass; push only when asked |
+| Tests | bats-core 1.14.0, still vendored in `vendor/bats/`. Decision 0025 moves it to pnpm, which isn't built yet. 8 test files, 120 tests, all passing (on macOS only in a scratch copy with shims: see known issue 9). `scripts/check-red.sh --all` proves every test fails without its artifacts |
+| Enforcement (Claude Code hooks) | Before an Edit or Write: an artifact needs a covering test. After a `.md` edit: docs check. At Stop: docs check (progress.md updated after every changed file; in git, git decides what changed, commits included: 0029), test coverage, guards, context window report. At SessionStart: recent failures, guard warnings. After a failed Bash command: failed green attempts are recorded |
 | Skills | `update-docs`, `test-first`, `customize-toolchain`, `verify-change`. All binding and linked from `AGENTS.md`; `check-docs.sh` fails if a skill isn't linked |
 | Scripts | Checkers in `scripts/`: `check-docs.sh`, `check-tests.sh`, `check-guards.sh`, `check-red.sh`, `doctor.sh`. Hook scripts in `.claude/hooks/` (decision 0027): docs, tests, failure, context. All are artifacts, covered by tests |
 
@@ -56,6 +56,7 @@ Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 6. **The scripts haven't been linted,** because shellcheck isn't installed.
 7. **Rules now live in several binding files** (0028): AGENTS.md, `docs/network.md`, `docs/layout.md`, architecture §4.3 and four skills. Keeping them consistent depends on the update-docs flow; `check-docs.sh` only checks links, registration and stale terms.
 8. **The docs and the code disagree on how bats is installed** until decision 0025 is built. The docs state the pnpm target and mark `vendor/bats/` as the transition.
+9. **The test suite doesn't run on macOS as committed.** The vendored bats files were committed from Windows without the executable bit (mode 100644), so `tests/run-all.sh` fails with "Permission denied". The tests also use GNU-only `touch -d` and `sed -i`. The move to pnpm (next step 1) fixes the first problem; the second needs portable test code.
 
 ## Next steps
 
@@ -69,4 +70,5 @@ In order, each test-first. Items that need the owner are above.
    - delete `vendor/bats/`, remove the transition notes, and add `vendor/bats` to `scripts/docs-stale-terms.txt`.
 2. `docs/architecture.md` §11 step 3: the sandbox image. Write `tests/sudo-test.bats` (Docker-tagged), then the `Dockerfile` and `sandbox/entrypoint.sh`. This needs Docker running.
 3. §11 step 4: the network boundary. Write `tests/network-test.bats`, then the proxy image, `compose.yaml` and allowlist handling.
-4. Optionally, a git pre-commit hook that runs the checks, written test-first, so other agents are covered too.
+4. Make the tests portable to macOS (known issue 9): no `touch -d` or `sed -i`, test first.
+5. Optionally, a git pre-commit hook that runs the checks, written test-first, so other agents are covered too.

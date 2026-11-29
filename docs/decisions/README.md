@@ -86,3 +86,4 @@ Each record has one area, so related decisions can be found together.
 | [0026](0026-proposed-drafts-accepted-append-only.md) | Proposed records are drafts; decided records are append-only | docs | Accepted |
 | [0027](0027-hooks-in-claude-hooks.md) | Keep the Claude Code hook scripts in `.claude/hooks/` | dev-experience | Accepted |
 | [0028](0028-agents-md-index-under-100-lines.md) | AGENTS.md is a short index under 100 lines; detail lives in linked docs and skills | docs | Accepted |
+| [0029](0029-git-decides-what-changed.md) | Git decides which files changed for the progress check | dev-experience | Accepted |

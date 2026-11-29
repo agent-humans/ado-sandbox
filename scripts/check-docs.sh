@@ -168,21 +168,64 @@ fi
 # 7. docs/progress.md is updated after ANY change in the repository (docs,
 #    code, tests, settings), so the next session never inherits a stale state.
 #    Exempt: git internals, vendored code, local files, and the append-only
-#    history files.
+#    history files. In a git repository, git decides what changed (decision
+#    0029): uncommitted and untracked files, and files committed since
+#    progress.md was last committed. Elsewhere, modification times decide.
+exempt_from_progress() {
+  local h
+  case "$1" in
+    docs/progress.md|*.local.*|.git|.git/*|vendor/*) return 0 ;;
+  esac
+  for h in "${HISTORY_DOCS[@]}"; do [[ "$1" == "$h" ]] && return 0; done
+  return 1
+}
+show_list() {
+  local -a items=("$@")
+  local shown="${items[*]:0:10}"
+  (( ${#items[@]} > 10 )) && shown="$shown (and $(( ${#items[@]} - 10 )) more)"
+  printf '%s' "$shown"
+}
+PROGRESS_HINT="Update its current state, known issues, next steps and awaiting-owner list, and append an entry to docs/session-log.md."
 if (( check_progress == 1 )) && [[ -f docs/progress.md ]]; then
   newer=()
-  while IFS= read -r f; do
-    f="${f#./}"
-    case "$f" in
-      docs/progress.md|*.local.*) continue ;;
-    esac
-    for h in "${HISTORY_DOCS[@]}"; do [[ "$f" == "$h" ]] && continue 2; done
-    [[ "$f" -nt docs/progress.md ]] && newer+=("$f")
-  done < <(find . -type f -not -path './.git/*' -not -path './vendor/*' | sort)
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    # Uncommitted changes (staged, unstaged, deleted) and untracked files that
+    # git doesn't ignore.
+    dirty=()
+    while IFS= read -r f; do dirty+=("$f"); done < <(
+      { git diff HEAD --name-only 2>/dev/null || true
+        git ls-files --others --exclude-standard; } | sort -u)
+    progress_dirty=0
+    for f in "${dirty[@]}"; do [[ "$f" == docs/progress.md ]] && progress_dirty=1; done
+    # A change in the working tree needs progress.md changed too, and no older.
+    for f in "${dirty[@]}"; do
+      exempt_from_progress "$f" && continue
+      if (( progress_dirty == 0 )) || [[ "$f" -nt docs/progress.md ]]; then
+        newer+=("$f")
+      fi
+    done
+    # Files committed since progress.md was last committed, unless progress.md
+    # is being updated now.
+    if (( progress_dirty == 0 )) && git rev-parse --verify HEAD >/dev/null 2>&1; then
+      since="$(git log -1 --format=%H -- docs/progress.md)"
+      [[ -z "$since" ]] && since="$(git hash-object -t tree /dev/null)"
+      committed=()
+      while IFS= read -r f; do
+        exempt_from_progress "$f" || committed+=("$f")
+      done < <(git diff --name-only "$since" HEAD)
+      if (( ${#committed[@]} > 0 )); then
+        fail "docs/progress.md was not updated after commits that changed: $(show_list "${committed[@]}"). $PROGRESS_HINT"
+      fi
+    fi
+  else
+    while IFS= read -r f; do
+      f="${f#./}"
+      exempt_from_progress "$f" && continue
+      [[ "$f" -nt docs/progress.md ]] && newer+=("$f")
+    done < <(find . -type f -not -path './.git/*' -not -path './vendor/*' | sort)
+  fi
   if (( ${#newer[@]} > 0 )); then
-    shown="${newer[*]:0:10}"
-    (( ${#newer[@]} > 10 )) && shown="$shown (and $(( ${#newer[@]} - 10 )) more)"
-    fail "docs/progress.md is older than: $shown. Update its current state, known issues, next steps and awaiting-owner list, and append an entry to docs/session-log.md."
+    fail "docs/progress.md is older than: $(show_list "${newer[@]}"). $PROGRESS_HINT"
   fi
 fi
 
