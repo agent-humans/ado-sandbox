@@ -108,3 +108,4 @@ Each record has one area, so related decisions can be found together.
 | [0048](0048-document-full-yaml-download.md) | Document how to get the full YAML; no fetch helper | dev-experience | Accepted |
 | [0049](0049-reject-container-jobs-and-services.md) | Reject `container:` jobs and `services:` for now | pipeline | Accepted |
 | [0050](0050-tests-run-on-host.md) | Run the test suite on the host | testing | Accepted |
+| [0051](0051-numbered-run-folders-in-checkout.md) | Keep each run's results in a numbered folder in the ci-sandbox checkout | dev-experience | Accepted |

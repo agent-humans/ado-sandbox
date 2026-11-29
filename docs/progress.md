@@ -6,9 +6,9 @@ The handoff between sessions. It describes **only the present**, and is rewritte
 
 ## Current state
 
-**Phase:** Planning is done and the tooling is in place. The twelve original open questions and Proposed decision 0014 were settled on 2026-11-28 (decisions 0037–0050; 0014 Rejected). **No sandbox code exists yet**: no Dockerfile, proxy, Compose file, `sandbox/`, `bin/` or examples. `.vscode/settings.json` highlights `*.bats` as shell. `README.md` is the user-facing overview: it is marked as planning, shows the planned usage, and documents the build args.
+**Phase:** Planning is done and the tooling is in place. The twelve original open questions and Proposed decision 0014 were settled on 2026-11-28 (decisions 0037–0051; 0014 Rejected). **No sandbox code exists yet**: no Dockerfile, proxy, Compose file, `sandbox/`, `bin/` or examples. `.vscode/settings.json` highlights `*.bats` as shell. `README.md` is the user-facing overview: it is marked as planning, shows the planned usage, and documents the build args.
 
-**Design in short:** each job runs in a fresh sandbox container (0038), started by `bin/run-pipeline.py` on the host; `sandbox/run-job.py` runs the steps inside (0039). The workspace is mounted read-only and copied per job; only each job's `/__w/1/a` comes back (0040). One proxy per run (0037), with an SNI check and no decryption (0041). 2 CPUs and 7 GB per job by default (0044). Native amd64 and arm64 builds (0046).
+**Design in short:** each job runs in a fresh sandbox container (0038), started by `bin/run-pipeline.py` on the host; `sandbox/run-job.py` runs the steps inside (0039). The workspace is mounted read-only and copied per job; only each job's `/__w/1/a` comes back (0040), into `runs/<n>/<stage.job>/` in the ci-sandbox checkout, numbered per run and kept until deleted (0051). One proxy per run (0037), with an SNI check and no decryption (0041). 2 CPUs and 7 GB per job by default (0044). Native amd64 and arm64 builds (0046).
 
 | Area | State |
 | --- | --- |
@@ -60,7 +60,7 @@ On the macOS machine (Darwin 27.2, arm64), 2026-11-28, in the main checkout. Nod
 
 Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 
-1. **Two new open questions in `docs/architecture.md` §10,** raised while settling the old ones: (1) where the per-run results folder lives by default, and how long old runs are kept; (2) whether a second concurrent run is refused or gets its own Compose project name. (1) blocks the wrappers (§11 step 5); neither blocks the sandbox image or network steps.
+1. **Concurrent runs** (`docs/architecture.md` §10, question 1): should a second run started while one is going be refused, or get its own Compose project name? Run folders are already separate (0051). It doesn't block the sandbox image or network steps.
 2. **The Windows path spike** (decision 0047), on the Windows machine with Docker running, before the wrappers are built.
 3. **Renaming the folder** from `ado-sandbox` to `ci-sandbox`. Claude Code keys transcripts and memory by folder path, so renaming starts fresh from Claude Code's point of view.
 4. **Installing ShellCheck 0.10+ on the Windows machine** (decision 0035; done on the Mac), and **starting Docker**, which is needed for every sandbox test.

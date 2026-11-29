@@ -344,7 +344,9 @@ Paths follow a hosted ADO agent's `_work` layout, so scripts that use ADO variab
 | `/__w/_ci/job` | — | Bind mount of the per-job folder: the job description in, the result and output variables out |
 | `/packages` | — | `--packages <dir>`, read-only, optional |
 
-Every job starts from a clean container, removed afterwards with `--rm` ([decision 0038](decisions/0038-fresh-container-per-job.md)). Software installed with `sudo` and every change to `/__w/1/s` are lost when the job ends, as on a hosted agent. The host workspace is never changed. Only `/__w/1/a` comes back to the host ([decision 0040](decisions/0040-fresh-workspace-copy-per-job.md)). Where the results folder lives by default is an open question (§10).
+Every job starts from a clean container, removed afterwards with `--rm` ([decision 0038](decisions/0038-fresh-container-per-job.md)). Software installed with `sudo` and every change to `/__w/1/s` are lost when the job ends, as on a hosted agent. The host workspace is never changed. Only `/__w/1/a` comes back to the host ([decision 0040](decisions/0040-fresh-workspace-copy-per-job.md)).
+
+**Results folder** ([decision 0051](decisions/0051-numbered-run-folders-in-checkout.md)). Each run gets a numbered folder in the ci-sandbox checkout, `runs/<n>/` (git-ignored), with one subfolder per job, named after its stage and job, mounted at that job's `/__w/1/a`. A new run takes the highest number plus one. The runner prints the folder at the start and in the summary. Nothing is deleted automatically.
 
 ## 7. Security model
 
@@ -384,6 +386,7 @@ These must stay true. Each one has a test in `tests/network-test.bats`.
 | Proxy policy | `proxy/squid.conf` | Maintainers only. Changes must update this document |
 | Image to run | `run-sandbox --image <name>` | Users, per run |
 | Offline packages | `run-sandbox --packages <dir>` | Users, per run |
+| Run results | `runs/<n>/` in the ci-sandbox checkout, one subfolder per job | Written by the runner; users delete old runs ([0051](decisions/0051-numbered-run-folders-in-checkout.md)) |
 | CPU and memory per job | `run-sandbox --cpus <n> --memory <size>`; default 2 CPUs and 7 GB | Users, per run ([0044](decisions/0044-hosted-agent-resource-limits.md)) |
 | Context window shown at the end of each turn | `CI_SANDBOX_CONTEXT_WINDOW` (tokens) overrides the assumed window | Users, per environment ([0022](decisions/0022-report-context-window-at-stop.md)) |
 | Failure log | `docs/failures.md`: failed implementation attempts, recorded by `.claude/hooks/failure-hook.sh` (failed green test runs) or by agents (`note`) | Hooks and agents append; agents add `Lesson:` lines; nobody edits ([0021](decisions/0021-failures-are-implementation-failures.md)) |
@@ -415,6 +418,7 @@ Each decision has a full record (context, alternatives, consequences) in [decisi
 | `container:` jobs, `services:` | Rejected for now | [0049](decisions/0049-reject-container-jobs-and-services.md) |
 | Other CI formats | ADO only, until a second format is needed | [0045](decisions/0045-ado-only-until-second-format.md) |
 | Full YAML | Downloaded by the user; no fetch helper | [0048](decisions/0048-document-full-yaml-download.md) |
+| Results folder | `runs/<n>/` in the ci-sandbox checkout, numbered per run, kept until deleted | [0051](decisions/0051-numbered-run-folders-in-checkout.md) |
 | Resource limits | 2 CPUs and 7 GB per job by default | [0044](decisions/0044-hosted-agent-resource-limits.md) |
 | Architectures | Native builds on amd64 and arm64 | [0046](decisions/0046-native-builds-amd64-arm64.md) |
 | Proxy-unaware tools | Documented; preconfigured only when a real pipeline needs it | [0042](decisions/0042-proxy-unaware-tools-documented.md) |
@@ -436,10 +440,9 @@ When an open question below is answered, write a decision record for it, then re
 
 ## 10. Open questions
 
-The twelve questions open before 2026-11-28 are answered by decisions 0037 to 0050. These came up while answering them:
+The twelve questions open before 2026-11-28 are answered by decisions 0037 to 0050, and the results-folder question that followed by 0051. Still open:
 
-1. **Where the results folder lives.** Each job's `/__w/1/a` is kept in a per-run results folder on the host ([decision 0040](decisions/0040-fresh-workspace-copy-per-job.md)). Where should it be by default: inside the workspace (git-ignored, but then the run writes into the checkout), next to the ci-sandbox checkout, or only where `--output <dir>` says? How long are old runs kept?
-2. **Concurrent runs.** The Compose project name is fixed (`ci-sandbox`), and each run starts and stops its own proxy ([decision 0037](decisions/0037-proxy-per-run.md)). Should a second run at the same time be refused with a clear message, or get its own project name (for example `ci-sandbox-<run id>`)?
+1. **Concurrent runs.** The Compose project name is fixed (`ci-sandbox`), and each run starts and stops its own proxy ([decision 0037](decisions/0037-proxy-per-run.md)). Should a second run at the same time be refused with a clear message, or get its own project name (for example `ci-sandbox-<run id>`)?
 
 ## 11. Suggested build order
 

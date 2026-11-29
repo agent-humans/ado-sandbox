@@ -49,6 +49,7 @@ The repository started empty. Build toward this structure, and keep this file up
 │   ├── run-sandbox           # Host wrapper (bash): builds, starts and stops the proxy, calls run-pipeline.py
 │   ├── run-sandbox.ps1       # Host wrapper for Windows/PowerShell
 │   └── run-pipeline.py       # Validates and plans; runs each job in a fresh container; reports
+├── runs/                     # Git-ignored run results: runs/<n>/<stage.job>/ is each job's /__w/1/a (0051)
 ├── examples/
 │   ├── hello.sh
 │   ├── steps.yml
