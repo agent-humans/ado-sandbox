@@ -76,7 +76,7 @@ These are non-negotiable. Do not weaken them to make something easier.
 
 ## Conventions
 
-- **Shell scripts:** `#!/usr/bin/env bash` with `set -euo pipefail`. Must pass `shellcheck`.
+- **Shell scripts:** `#!/usr/bin/env bash` with `set -euo pipefail`. Must pass `scripts/check-shell.sh` (ShellCheck 0.10+, installed on the host: [0035](docs/decisions/0035-shellcheck-on-the-host.md)).
 - **Python:** standard library plus `pyyaml` only. Python 3.12+ type hints.
 - **Tests:** bats-core only, installed with pnpm from its GitHub tags ([0019](docs/decisions/0019-bats-core-for-tests.md), [0034](docs/decisions/0034-install-bats-from-github-tags.md)). No Python test frameworks.
 - **Lint and format:** Biome checks every file type it supports except Markdown (`biome.json`), run with `pnpm lint` (`scripts/check-lint.sh`) ([0030](docs/decisions/0030-lint-and-format-with-biome.md)).

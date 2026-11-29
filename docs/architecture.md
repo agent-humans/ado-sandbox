@@ -406,6 +406,7 @@ Each decision has a full record (context, alternatives, consequences) in [decisi
 | Test language | bats-core, `<name>-test.bats` | [0019](decisions/0019-bats-core-for-tests.md) |
 | Test dependencies | bats and its libraries installed with pnpm from their GitHub tags, pinned by the lockfile; pnpm pinned by `packageManager`, no corepack | [0034](decisions/0034-install-bats-from-github-tags.md) |
 | Lint and format | Biome, for every file type it supports; Stop hook | [0030](decisions/0030-lint-and-format-with-biome.md) |
+| Shell lint | ShellCheck 0.10+ installed on the host (no npm package), run by `scripts/check-shell.sh` | [0035](decisions/0035-shellcheck-on-the-host.md) |
 | Branching | Every change in its own worktree and branch; merged into local `main` when the checks pass | [0031](decisions/0031-work-in-worktrees-merge-locally.md) |
 | Decision records | Explicitly Proposed (draft) or decided (append-only) | [0026](decisions/0026-proposed-drafts-accepted-append-only.md) |
 | Hook scripts | In `.claude/hooks/`; checkers stay in `scripts/` | [0027](decisions/0027-hooks-in-claude-hooks.md) |

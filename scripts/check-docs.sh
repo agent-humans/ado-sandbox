@@ -85,6 +85,7 @@ done < <(find .claude/skills -name 'SKILL.md' 2>/dev/null | sort)
 check_links() {
   local file="$1" dir target path
   dir="$(dirname "$file")"
+  # shellcheck disable=SC2016  # the backticks in the awk and sed below are Markdown code spans, not shell
   while IFS= read -r target; do
     target="${target#](}"
     case "$target" in
@@ -149,7 +150,7 @@ fi
 #    one commit). A record whose committed status is Proposed is a draft and
 #    may be edited. No record may be deleted.
 if git rev-parse --verify HEAD >/dev/null 2>&1; then
-  while IFS=$'\t' read -r added deleted path; do
+  while IFS=$'\t' read -r _ deleted path; do
     [[ -z "${path:-}" ]] && continue
     if [[ "$deleted" != "0" ]]; then
       if [[ "$(git show "HEAD:$path" 2>/dev/null | last_status)" =~ ^Proposed([^A-Za-z].*)?$ ]]; then

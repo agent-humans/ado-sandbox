@@ -92,3 +92,4 @@ Each record has one area, so related decisions can be found together.
 | [0032](0032-git-decides-what-changed.md) | Git decides which files changed for the progress check | dev-experience | Superseded by 0033 |
 | [0033](0033-one-file-per-session-no-shared-files.md) | One file per session; no file that every session edits | docs | Accepted |
 | [0034](0034-install-bats-from-github-tags.md) | Install bats from its GitHub tags through pnpm | testing | Accepted |
+| [0035](0035-shellcheck-on-the-host.md) | Install ShellCheck on the host, at least version 0.10 | dev-experience | Accepted |

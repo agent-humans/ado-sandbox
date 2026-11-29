@@ -122,6 +122,7 @@ case "$mode" in
   record)
     input="$(cat)"
     [[ "$(json_value tool_name)" == "Bash" ]] || exit 0
+    # shellcheck disable=SC1003  # '\\' is a literal backslash for tr, not an escaped quote
     cmd="$(json_value command | tr '\\' '/')"
     test_path="$(printf '%s' "$cmd" | grep -oE "[^ \"']*tests/[^ \"']*-test\.bats" | head -n 1)"
     [[ -z "$test_path" ]] && exit 0

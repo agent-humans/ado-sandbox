@@ -1,6 +1,6 @@
 # Progress
 
-**Last updated:** 2026-11-28 (session 5, bats from pnpm: decision 0034)
+**Last updated:** 2026-11-28 (session 5, bats from pnpm and ShellCheck: decisions 0034, 0035)
 
 The handoff between sessions. It describes **only the present**, and is rewritten at the end of every session so it stays true (decision 0024). History goes in [session-log.md](session-log.md); failed implementation attempts go in [failures.md](failures.md).
 
@@ -10,14 +10,14 @@ The handoff between sessions. It describes **only the present**, and is rewritte
 
 | Area | State |
 | --- | --- |
-| Docs | `AGENTS.md` (source of truth and index, 99 of 100 lines: 0028), `docs/architecture.md` (draft design; runner rules in §4.3), `docs/network.md`, `docs/layout.md`, decision records 0001–0034 (0033 replaces this file, the session log and the failures log with per-session files; not built yet) (each explicitly Proposed, a draft, or decided and append-only: 0026), the append-only `docs/session-log.md` and `docs/failures.md` (no failed attempts yet) |
-| Git | Local `main` is ahead of `origin` (https://github.com/agent-humans/ado-sandbox) and not pushed: this Mac has no GitHub sign-in. It holds `biome-lint` (0029, 0030), `worktree-workflow` (0031), `list-vendor-folder-contents` (0032), `session-files` (0033) and `bats-pnpm` (0034), all merged locally. Every change is made in its own worktree and branch, committed when the checks pass, and merged into local `main` when they pass (decision 0031); push only when asked |
+| Docs | `AGENTS.md` (source of truth and index, 99 of 100 lines: 0028), `docs/architecture.md` (draft design; runner rules in §4.3), `docs/network.md`, `docs/layout.md`, decision records 0001–0035 (0033 replaces this file, the session log and the failures log with per-session files; not built yet) (each explicitly Proposed, a draft, or decided and append-only: 0026), the append-only `docs/session-log.md` and `docs/failures.md` (no failed attempts yet) |
+| Git | Local `main` is ahead of `origin` (https://github.com/agent-humans/ado-sandbox) and not pushed: this Mac has no GitHub sign-in. It holds `biome-lint` (0029, 0030), `worktree-workflow` (0031), `list-vendor-folder-contents` (0032), `session-files` (0033) and `bats-pnpm` (0034, 0035), all merged locally. Every change is made in its own worktree and branch, committed when the checks pass, and merged into local `main` when they pass (decision 0031); push only when asked |
 | Package manager | pnpm at the root (decision 0034): `package.json` pins `pnpm@12.23.0` with `packageManager`, `pnpm-lock.yaml` is committed, `node_modules/` is git-ignored. No corepack. Dependencies: Biome (npm), and bats-core 1.14.0, bats-support 0.3.0, bats-assert 2.2.4 and bats-file 0.4.0 from their GitHub tags, pinned to commits (npm's `bats-file` is a security placeholder). Each clone or worktree needs `pnpm install --frozen-lockfile` |
 | Lint | Biome 2.6.9 (decision 0030), configured by `biome.json`: every type it supports (JSON, YAML, JS/TS, CSS, GraphQL, HTML) except Markdown, `vendor/` excluded. `scripts/check-lint.sh` (`pnpm lint`) runs it, as does a Stop hook. Today it checks 4 JSON files |
-| Tests | bats-core 1.14.0 from `node_modules/` (decision 0034); the vendored copy is deleted. 10 test files, 152 tests. On macOS: `tests/run-all.sh` 152 of 152 pass, and `scripts/check-red.sh --all` proves all 10 files red. Not yet run on Windows since 0029, including whether pnpm's bats shim works in Git Bash |
+| Tests | bats-core 1.14.0 from `node_modules/` (decision 0034); the vendored copy is deleted. 11 test files, 160 tests. On macOS: `tests/run-all.sh` 160 of 160 pass, `scripts/check-red.sh --all` proves all 11 files red, and `scripts/check-shell.sh` (ShellCheck 0.11.0, decision 0035) passes on all 25 shell files. Not yet run on Windows since 0029, including whether pnpm's bats shim works in Git Bash |
 | Enforcement (Claude Code hooks) | Before an Edit or Write: an artifact needs a covering test. After a `.md` edit: docs check. At Stop: docs check (progress.md updated after every changed file; in git, git decides what changed, commits included: 0032), test coverage, guards, Biome lint, context window report. At SessionStart: recent failures, guard warnings. After a failed Bash command: failed green attempts are recorded |
 | Skills | `update-docs`, `test-first`, `customize-toolchain`, `verify-change`. All binding and linked from `AGENTS.md`; `check-docs.sh` fails if a skill isn't linked |
-| Scripts | Checkers in `scripts/`: `check-docs.sh`, `check-tests.sh`, `check-guards.sh`, `check-red.sh`, `check-lint.sh`, `doctor.sh` (now also reports node, pnpm and biome). Hook scripts in `.claude/hooks/` (decision 0027). All are artifacts, covered by tests |
+| Scripts | Checkers in `scripts/`: `check-docs.sh`, `check-tests.sh`, `check-guards.sh`, `check-red.sh`, `check-lint.sh`, `check-shell.sh` (run by hand and by verify-change; no hook), `doctor.sh` (now also reports node, pnpm and biome). Hook scripts in `.claude/hooks/` (decision 0027). All are artifacts, covered by tests |
 
 ## Environment
 
@@ -31,7 +31,7 @@ From `bash scripts/doctor.sh --markdown`, on the owner's Windows machine (Git Ba
 | docker compose | ok | v2.23.3-desktop.2 |
 | python3 | ok | Python 3.12.4 |
 | pyyaml | ok | 6.0.3 |
-| shellcheck | **missing** | not on PATH; `AGENTS.md` requires it for shell scripts |
+| shellcheck | **missing** | not on PATH; install 0.10+ with `winget install koalaman.shellcheck` or `scoop install shellcheck` (decision 0035) |
 | bats | **missing** | now comes with `pnpm install` (decision 0034); the vendored copy this machine used is deleted |
 | node | ok | v25.2.1 (nvm4w). Node 25+ has no corepack, hence decision 0029 |
 | pnpm | **missing** | install pnpm 10+ (for example `npm install -g pnpm`), then `pnpm install --frozen-lockfile` |
@@ -48,7 +48,7 @@ On the macOS machine (Darwin 27.2, arm64), 2026-11-28, in the main checkout. Nod
 | docker compose | **missing** | needs docker |
 | python3 | ok | Python 3.14.6 |
 | pyyaml | **missing** | not importable by python3 |
-| shellcheck | **missing** | not on PATH |
+| shellcheck | ok | 0.11.0 (Homebrew, installed this session with the owner's approval) |
 | bats | ok | Bats 1.14.0 (`node_modules`) |
 | node | ok | v26.13.1 (Homebrew) |
 | pnpm | ok | 12.23.0 (Homebrew) |
@@ -61,22 +61,22 @@ Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 1. **Open questions in `docs/architecture.md` §10.** The ones that block building: proxy lifetime (1), a fresh container per job (10), Windows path handling (8), and where the test runner runs (12).
 2. **Decision 0014 (all jobs in one container) is Proposed.** It depends on open question 10. Under 0026 it's a draft, so it can be revised before you decide.
 3. **Renaming the folder** from `ado-sandbox` to `ci-sandbox`. Claude Code keys transcripts and memory by folder path, so renaming starts fresh from Claude Code's point of view.
-4. **Installing shellcheck**, which `AGENTS.md` requires, and **starting Docker**, which is needed for every sandbox test.
+4. **Installing ShellCheck 0.10+ on the Windows machine** (decision 0035; done on the Mac), and **starting Docker**, which is needed for every sandbox test.
 5. **Installing pnpm on the Windows machine** (decision 0034), then `pnpm install --frozen-lockfile`, which downloads from the npm registry and GitHub. Until then, no tests can run there, and the Biome Stop hook blocks once per turn.
 6. **Real fully built pipelines** for `examples/pipelines/`, with secrets removed (`docs/architecture.md` §11 step 1).
-7. **The macOS machine's toolchain.** Docker (and which runtime: Docker Desktop, OrbStack or Colima), shellcheck and pyyaml are still missing. Should macOS be a supported dev host? If so, bash 5 from Homebrew is a requirement there.
+7. **The macOS machine's toolchain.** Docker (and which runtime: Docker Desktop, OrbStack or Colima) and pyyaml are still missing. Should macOS be a supported dev host? If so, bash 5 from Homebrew is a requirement there.
 8. **Markdown and Biome** (decision 0030). Biome 2.6 can format Markdown, but it pads table separators (`| ---------- |`) against the update-docs `| --- |` rule, and it would rewrite append-only decision records. Markdown is excluded for now. Keep it excluded, or change the table rule and exclude only `docs/decisions/`?
 9. **YAML fixtures and Biome.** Biome formats YAML, so real ADO-generated pipelines in `examples/pipelines/` and `tests/fixtures/` would have to match Biome's formatting. Should those folders be excluded, so the fixtures stay exactly as ADO produced them?
 10. **The other shared registries** (decision 0033, consequences). The decision index (`docs/decisions/README.md`), the architecture §9 summary table and sequential decision numbers are edited by every branch that adds a decision; 0032 had to be renumbered from 0029, and 0033 was picked after a collision. Options: generate the index and table from the records, and name new records by date and slug instead of a number, or assign the number when merging.
 
 ## Known issues
 
-1. **Only Claude Code runs the checks automatically.** Other agents and humans must run `scripts/check-docs.sh`, `scripts/check-tests.sh --all`, `scripts/check-guards.sh`, `scripts/check-lint.sh` and `tests/run-all.sh` themselves. A pre-commit hook would close this.
+1. **Only Claude Code runs the checks automatically, and not all of them.** Other agents and humans must run `scripts/check-docs.sh`, `scripts/check-tests.sh --all`, `scripts/check-guards.sh`, `scripts/check-lint.sh`, `scripts/check-shell.sh` and `tests/run-all.sh` themselves. `check-shell.sh` has no hook, even in Claude Code. A pre-commit hook would close this.
 2. **Shell writes skip the per-edit hooks.** `AGENTS.md` asks for Edit and Write; the Stop hooks still catch coverage, docs and guard problems.
 3. **The failure rule depends on modification times** (0021). A test edited after a failed attempt hides the next failure, and piped test runs hide their exit code.
 4. **The context window size is an assumption** (0022): 1M for Claude 5 and `[1m]` models, 200k otherwise. Override it with `CI_SANDBOX_CONTEXT_WINDOW`.
 5. **`check-red.sh` proves a test can fail, not that it tests the right thing.** Still read the tests.
-6. **The scripts haven't been linted,** because shellcheck isn't installed on either machine.
+6. **ShellCheck versions can differ between machines** (decision 0035): anything 0.10 or later passes, so a newer version may find something an older one didn't.
 7. **Rules now live in several binding files** (0028): AGENTS.md, `docs/network.md`, `docs/layout.md`, architecture §4.3 and four skills. Keeping them consistent depends on the update-docs flow; `check-docs.sh` only checks links, registration and stale terms.
 8. **Hooks check only the folder where the Claude Code session started** (`$CLAUDE_PROJECT_DIR`). A session started in the main checkout that edits a worktree gets no per-edit or Stop checks for the worktree, so run the checks there by hand (decision 0031), or start the session in the worktree.
 

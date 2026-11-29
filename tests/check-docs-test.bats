@@ -19,7 +19,7 @@ setup() {
 }
 
 @test "AGENTS.md over 100 lines fails (decision 0028)" {
-  for i in $(seq 100); do echo "x" >> "$T/AGENTS.md"; done
+  for _ in $(seq 100); do echo "x" >> "$T/AGENTS.md"; done
   update_progress
   run check_docs
   assert_failure
@@ -29,7 +29,7 @@ setup() {
 @test "AGENTS.md at exactly 100 lines passes" {
   local have
   have=$(wc -l < "$T/AGENTS.md" | tr -d ' ')
-  for i in $(seq $((100 - have))); do echo "x" >> "$T/AGENTS.md"; done
+  for _ in $(seq $((100 - have))); do echo "x" >> "$T/AGENTS.md"; done
   update_progress
   run check_docs
   assert_success
@@ -77,6 +77,7 @@ setup() {
   assert_output --partial "nope.md"
 
   make_docs_repo
+  # shellcheck disable=SC2016  # the backticks are Markdown code spans, not shell
   printf '```text\n[x](nope.md)\n```\n\nAnd `[y](gone.md)`.\n' >> "$T/docs/architecture.md"
   update_progress
   run check_docs
