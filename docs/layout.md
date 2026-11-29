@@ -35,19 +35,20 @@ The repository started empty. Build toward this structure, and keep this file up
 │   ├── layout.md             # This file
 │   └── decisions/            # Decision records (NNNN-slug.md): Proposed drafts, append-only once decided
 ├── Dockerfile                # Sandbox image; toolchain is customized here
-├── compose.yaml              # sandbox + proxy services, internal + egress networks
+├── compose.yaml              # sandbox (one container per job) + proxy services, internal + egress networks
 ├── network/
 │   └── allowlist.txt         # Outbound allowlist (source of truth)
 ├── proxy/
-│   ├── Dockerfile            # Ubuntu LTS + Squid
-│   └── squid.conf            # Reads allowlist.txt; denies everything else
-├── sandbox/
-│   ├── entrypoint.sh         # Dispatches to pipeline, steps or script mode
-│   ├── run-pipeline.py       # Validates, plans and runs stages, jobs and steps
+│   ├── Dockerfile            # Ubuntu LTS + Squid with TLS support (squid-openssl)
+│   └── squid.conf            # Reads allowlist.txt; checks CONNECT host and SNI; denies everything else
+├── sandbox/                  # Runs inside each job's container
+│   ├── entrypoint.sh         # Copies the read-only workspace to /__w/1/s, switches to vsts, starts run-job.py
+│   ├── run-job.py            # Runs one job's steps; writes its result and output variables
 │   └── ado-env.sh            # Sets ADO predefined variables
-├── bin/
-│   ├── run-sandbox           # Host wrapper (bash): builds, starts the proxy, runs the sandbox
-│   └── run-sandbox.ps1       # Host wrapper for Windows/PowerShell
+├── bin/                      # Runs on the host
+│   ├── run-sandbox           # Host wrapper (bash): builds, starts and stops the proxy, calls run-pipeline.py
+│   ├── run-sandbox.ps1       # Host wrapper for Windows/PowerShell
+│   └── run-pipeline.py       # Validates and plans; runs each job in a fresh container; reports
 ├── examples/
 │   ├── hello.sh
 │   ├── steps.yml
@@ -63,7 +64,7 @@ The repository started empty. Build toward this structure, and keep this file up
     │                         #   context-hook, guards, check-red, doctor
     ├── network-test.bats     # Allowlisted host reachable; everything else blocked
     ├── sudo-test.bats        # Non-root user with working passwordless sudo
-    ├── runner-test.bats      # run-pipeline.py through its CLI, including --plan
+    ├── runner-test.bats      # bin/run-pipeline.py through its CLI, including --plan
     ├── pipeline-test.bats    # Examples and pipelines end to end; exit codes and output
     └── fixtures/             # Test inputs: offline .deb, pipelines with expected results
 ```

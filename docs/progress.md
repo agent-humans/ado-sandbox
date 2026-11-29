@@ -6,7 +6,9 @@ The handoff between sessions. It describes **only the present**, and is rewritte
 
 ## Current state
 
-**Phase:** Planning is done and the tooling is in place. **No sandbox code exists yet**: no Dockerfile, proxy, Compose file, `sandbox/`, `bin/` or examples. `README.md` is the user-facing overview: it is marked as planning, shows the planned usage, and documents the build args.
+**Phase:** Planning is done and the tooling is in place. The twelve original open questions and Proposed decision 0014 were settled on 2026-11-28 (decisions 0037–0050; 0014 Rejected). **No sandbox code exists yet**: no Dockerfile, proxy, Compose file, `sandbox/`, `bin/` or examples. `.vscode/settings.json` highlights `*.bats` as shell. `README.md` is the user-facing overview: it is marked as planning, shows the planned usage, and documents the build args.
+
+**Design in short:** each job runs in a fresh sandbox container (0038), started by `bin/run-pipeline.py` on the host; `sandbox/run-job.py` runs the steps inside (0039). The workspace is mounted read-only and copied per job; only each job's `/__w/1/a` comes back (0040). One proxy per run (0037), with an SNI check and no decryption (0041). 2 CPUs and 7 GB per job by default (0044). Native amd64 and arm64 builds (0046).
 
 | Area | State |
 | --- | --- |
@@ -58,8 +60,8 @@ On the macOS machine (Darwin 27.2, arm64), 2026-11-28, in the main checkout. Nod
 
 Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 
-1. **Open questions in `docs/architecture.md` §10.** The ones that block building: proxy lifetime (1), a fresh container per job (10), Windows path handling (8), and where the test runner runs (12).
-2. **Decision 0014 (all jobs in one container) is Proposed.** It depends on open question 10. Under 0026 it's a draft, so it can be revised before you decide.
+1. **Two new open questions in `docs/architecture.md` §10,** raised while settling the old ones: (1) where the per-run results folder lives by default, and how long old runs are kept; (2) whether a second concurrent run is refused or gets its own Compose project name. (1) blocks the wrappers (§11 step 5); neither blocks the sandbox image or network steps.
+2. **The Windows path spike** (decision 0047), on the Windows machine with Docker running, before the wrappers are built.
 3. **Renaming the folder** from `ado-sandbox` to `ci-sandbox`. Claude Code keys transcripts and memory by folder path, so renaming starts fresh from Claude Code's point of view.
 4. **Installing ShellCheck 0.10+ on the Windows machine** (decision 0035; done on the Mac), and **starting Docker**, which is needed for every sandbox test.
 5. **Installing pnpm on the Windows machine** (decision 0034), then `pnpm install --frozen-lockfile`, which downloads from the npm registry and GitHub. Until then, no tests can run there, and the Biome Stop hook blocks once per turn.
@@ -89,7 +91,7 @@ In order, each test-first. Items that need the owner are above.
    - `scripts/session.sh` (`new`, `recent` across all local branches, `check` against `main`) with bats tests; SessionStart and Stop hooks; `check-guards.sh` entries; the failure hook writes to the session file;
    - split this file into `docs/issues/<slug>.md` and `docs/awaiting/<slug>.md`; drop the progress check from `check-docs.sh`; `CLAUDE.md` stops importing progress.md;
    - delete progress.md, session-log.md and failures.md, remove the AGENTS.md transition note, and add the old names to `scripts/docs-stale-terms.txt`.
-2. `docs/architecture.md` §11 step 3: the sandbox image. Write `tests/sudo-test.bats` (Docker-tagged), then the `Dockerfile` and `sandbox/entrypoint.sh`. This needs Docker running.
-3. §11 step 4: the network boundary. Write `tests/network-test.bats`, then the proxy image, `compose.yaml` and allowlist handling.
+2. `docs/architecture.md` §11 step 3: the sandbox image. Write `tests/sudo-test.bats` (Docker-tagged; includes the read-only workspace copy and the default limits), then the `Dockerfile` (amd64 and arm64) and `sandbox/entrypoint.sh`. This needs Docker, which isn't installed on the macOS machine.
+3. §11 step 4: the network boundary. Write `tests/network-test.bats`, including the SNI cases, then the proxy image (`squid-openssl`), `compose.yaml` and allowlist handling.
 4. Optionally, a git pre-commit hook that runs the checks, written test-first, so other agents are covered too.
 5. **After build wave 2:** rerun the agent-text eval (decision 0036) with real build tasks, amending the pre-registration for the new base and tasks first (`eval/agent-text/README.md`).

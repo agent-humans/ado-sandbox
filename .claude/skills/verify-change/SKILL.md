@@ -16,11 +16,12 @@ Before you call a change done (every test here was written before its artifact; 
    - `curl --noproxy '*' https://<allowlisted host>` fails, because there is no direct route.
    - `curl https://<IP address>` fails, even when that address belongs to an allowlisted host.
    - `curl` to an allowlisted host on a port other than 80 or 443 fails.
+   - A TLS connection through a `CONNECT` to an allowlisted host, with an SNI that isn't on the allowlist (for example `curl --connect-to`), is terminated. One with no SNI is terminated too.
    - As root, through `sudo`, unsetting the proxy variables still gets no direct access.
    - With an empty allowlist, every outbound request fails.
 3. `tests/sudo-test.bats` passes. The step user isn't root (`id -u` is not 0), `sudo -n true` succeeds, and `sudo dpkg -i` can install a small local `.deb` test fixture.
-4. Building with each optional build arg set to `true` still succeeds. For a quick check, at least build with all of them enabled at once.
-5. `tests/pipeline-test.bats` and `tests/runner-test.bats` pass. Every example and every pipeline in `examples/pipelines/` produces the expected exit code and output. The tests include a deliberately failing step, and a pipeline with a `task:` step that must be rejected before anything runs.
+4. Building with each optional build arg set to `true` still succeeds. For a quick check, at least build with all of them enabled at once. A change to either Dockerfile must build on both `linux/amd64` and `linux/arm64` (natively, or the other one with `docker buildx build --platform`). If you could build only one, say which.
+5. `tests/pipeline-test.bats` and `tests/runner-test.bats` pass. Every example and every pipeline in `examples/pipelines/` produces the expected exit code and output. The tests include a deliberately failing step, a pipeline with a `task:` step that must be rejected before anything runs, and a two-job pipeline showing that the second job doesn't see the first job's installs or workspace changes, and that the host workspace is unchanged after the run.
 6. `scripts/check-shell.sh` (ShellCheck 0.10+ on the host, [0035](../../../docs/decisions/0035-shellcheck-on-the-host.md)) passes on all shell scripts, and `scripts/check-lint.sh` (Biome, [0030](../../../docs/decisions/0030-lint-and-format-with-biome.md)) passes on every file type Biome supports.
 7. `scripts/check-docs.sh` passes.
 8. `scripts/check-tests.sh --all` and `scripts/check-guards.sh` pass, and `tests/run-all.sh` passes with no `docker` tests skipped.

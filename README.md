@@ -18,13 +18,15 @@ ci-sandbox runs your pipeline in a container that looks like a hosted ADO Linux 
 - Runs a **fully built ADO pipeline** (templates already expanded by ADO) end to end: stages, jobs, `dependsOn`, conditions, variables, output variables and matrix jobs.
 - Also runs a bare list of steps, or a single bash script.
 - Runs **bash steps only** (`bash:`, `script:`, `checkout: self`). Every `task:` step is rejected before anything runs.
-- Runs steps as a non-root user with **passwordless `sudo`**, as hosted agents do.
+- Runs steps as a non-root user with **passwordless `sudo`**, as hosted agents do. Each job runs in a **fresh container** with its own copy of your workspace, limited to 2 CPUs and 7 GB by default. Your checkout is never changed; each job's `$(Build.ArtifactStagingDirectory)` is kept on the host.
 - Allows **outbound traffic only to the hosts** in [`network/allowlist.txt`](network/allowlist.txt). The network enforces this, not proxy settings: the sandbox has no route out, except through an allowlisting proxy.
 - Propagates exit codes. A failing step fails the run.
 
 It does not connect to Azure DevOps or register an agent.
 
 ## Planned usage
+
+Get the fully built YAML from ADO yourself: use "Download full YAML" in the pipeline editor, or a preview run through the REST API, which returns `finalYaml`. ci-sandbox never contacts Azure DevOps.
 
 ```bash
 # A fully built pipeline (download it from ADO with templates expanded)
@@ -57,9 +59,10 @@ Add your own tools in the marked section at the end of the `Dockerfile`, or buil
 
 ## Requirements
 
-- Docker with Docker Compose
+- Docker with Docker Compose, on an amd64 or arm64 host
 - Bash: Git Bash, WSL, Linux or macOS. Or PowerShell 5.1+ on Windows.
-- For the test suite and linting: Bash 4+, Python 3, and Node.js with pnpm 10+ (then run `pnpm install --frozen-lockfile`). Check your machine with `bash scripts/doctor.sh`.
+- Python 3.12+ with pyyaml: the runner runs on the host.
+- For the test suite and linting: Bash 4+, and Node.js with pnpm 10+ (then run `pnpm install --frozen-lockfile`). Check your machine with `bash scripts/doctor.sh`.
 
 ## Contributing
 

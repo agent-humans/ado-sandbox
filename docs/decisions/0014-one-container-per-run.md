@@ -27,3 +27,4 @@ Run all jobs of a pipeline in one sandbox container, one after another. Reset th
 <!-- Append only. Add a new line for each status change; never edit lines above. -->
 
 - 2026-11-27: Proposed
+- 2026-11-28: Rejected (each job gets a fresh container instead: [0038](0038-fresh-container-per-job.md))

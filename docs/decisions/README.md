@@ -71,7 +71,7 @@ Each record has one area, so related decisions can be found together.
 | [0011](0011-fully-built-yaml-primary-input.md) | Run fully built ADO YAML as the primary input | pipeline | Accepted |
 | [0012](0012-bash-only-steps.md) | Support bash steps only; never support ADO tasks | pipeline | Accepted |
 | [0013](0013-agents-md-source-of-truth.md) | AGENTS.md is the source of truth, capped at 500 lines | docs | Superseded by 0028 |
-| [0014](0014-one-container-per-run.md) | Run all jobs of a pipeline in one container | pipeline | Proposed |
+| [0014](0014-one-container-per-run.md) | Run all jobs of a pipeline in one container | pipeline | Rejected (see 0038) |
 | [0015](0015-enforce-docs-rules-with-checks.md) | Enforce the docs rules with a check script and Claude Code hooks | docs | Accepted |
 | [0016](0016-test-first.md) | Write the test first, then the artifact that passes it | testing | Accepted |
 | [0017](0017-enforce-test-presence-with-hooks.md) | Enforce test presence with a check script and Claude Code hooks | testing | Superseded by 0018 |
@@ -94,3 +94,17 @@ Each record has one area, so related decisions can be found together.
 | [0034](0034-install-bats-from-github-tags.md) | Install bats from its GitHub tags through pnpm | testing | Accepted |
 | [0035](0035-shellcheck-on-the-host.md) | Install ShellCheck on the host, at least version 0.10 | dev-experience | Accepted |
 | [0036](0036-enforce-rules-as-code-prune-text-by-eval.md) | Enforce rules as code, and keep agent-facing text only when an eval shows it helps | docs | Accepted |
+| [0037](0037-proxy-per-run.md) | Start and stop the egress proxy with each run | network | Accepted |
+| [0038](0038-fresh-container-per-job.md) | Run each job in a fresh container | pipeline | Accepted |
+| [0039](0039-host-side-orchestrator.md) | Orchestrate jobs from the host in Python | pipeline | Accepted |
+| [0040](0040-fresh-workspace-copy-per-job.md) | Give each job a fresh copy of the workspace; only artifacts come back | sandbox | Accepted |
+| [0041](0041-check-tls-sni.md) | Check the TLS SNI against the allowlist, without decrypting | network | Accepted |
+| [0042](0042-proxy-unaware-tools-documented.md) | Document proxy settings for proxy-unaware tools; preconfigure only on demand | toolchain | Accepted |
+| [0043](0043-single-allowlist-file.md) | Keep one allowlist file; no profiles | network | Accepted |
+| [0044](0044-hosted-agent-resource-limits.md) | Limit each job's container to a hosted agent's size by default | sandbox | Accepted |
+| [0045](0045-ado-only-until-second-format.md) | Build for ADO only; no pluggable parser until a second format is needed | scope | Accepted |
+| [0046](0046-native-builds-amd64-arm64.md) | Build images natively on amd64 and arm64 hosts | platform | Accepted |
+| [0047](0047-windows-path-spike.md) | Spike Windows path handling before building the wrappers | dev-experience | Accepted |
+| [0048](0048-document-full-yaml-download.md) | Document how to get the full YAML; no fetch helper | dev-experience | Accepted |
+| [0049](0049-reject-container-jobs-and-services.md) | Reject `container:` jobs and `services:` for now | pipeline | Accepted |
+| [0050](0050-tests-run-on-host.md) | Run the test suite on the host | testing | Accepted |

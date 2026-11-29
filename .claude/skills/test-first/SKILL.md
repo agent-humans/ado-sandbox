@@ -17,8 +17,8 @@ This is decision [0016](../../../docs/decisions/0016-test-first.md). An artifact
 
 - `Dockerfile`, `proxy/Dockerfile`, `compose.yaml`
 - `proxy/squid.conf` and allowlist handling
-- `sandbox/` scripts and `run-pipeline.py`
-- `bin/run-sandbox` and `bin/run-sandbox.ps1`
+- `sandbox/` scripts, including `run-job.py`
+- `bin/run-sandbox`, `bin/run-sandbox.ps1` and `bin/run-pipeline.py`
 - `package.json`, `pnpm-lock.yaml` and `biome.json`
 
 Docs-only changes need no new test; `scripts/check-docs.sh` covers them.
@@ -83,12 +83,12 @@ Put it where the requirement belongs:
 | Network boundary, proxy, allowlist | `tests/network-test.bats` |
 | User, sudo, capabilities | `tests/sudo-test.bats` |
 | Pipeline behavior, end to end | `tests/pipeline-test.bats`, with inputs and expected results in `tests/fixtures/pipelines/` |
-| Runner internals (validation, planning, conditions, variables) | `tests/runner-test.bats`, calling `run-pipeline.py --plan` on fixtures |
+| Runner internals (validation, planning, conditions, variables) | `tests/runner-test.bats`, calling `bin/run-pipeline.py --plan` on fixtures (on the host, no Docker) |
 | Image contents, build args | A shell test that builds or inspects the image |
 
 Rules for the test:
 
-- **Declare coverage** with a `# Covers: <glob> [<glob>...]` line in the test file, for example `# Covers: sandbox/run-pipeline.py`. The test file must be named `<name>-test.bats`, under `tests/` and outside `tests/fixtures/`. **This is enforced:** the PreToolUse hook blocks any Edit or Write to a path in `tests/artifact-paths.txt` until a test covers it, and the Stop hook scans the whole repo. Check it yourself with `bash scripts/check-tests.sh <path>`.
+- **Declare coverage** with a `# Covers: <glob> [<glob>...]` line in the test file, for example `# Covers: bin/run-pipeline.py`. The test file must be named `<name>-test.bats`, under `tests/` and outside `tests/fixtures/`. **This is enforced:** the PreToolUse hook blocks any Edit or Write to a path in `tests/artifact-paths.txt` until a test covers it, and the Stop hook scans the whole repo. Check it yourself with `bash scripts/check-tests.sh <path>`.
 - **Cite the source** in a comment next to the test, for example `# Requirement: AGENTS.md hard requirement 6 (bash steps only); decision 0012`.
 - **Test the outcome, not the implementation.** Check exit codes, output, files and network results, the way a user or pipeline would see them.
 - **One requirement per test case,** with a name that says what must be true: `test_task_step_rejected_before_run`.
