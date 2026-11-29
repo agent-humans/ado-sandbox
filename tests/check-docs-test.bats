@@ -145,7 +145,7 @@ setup() {
 
 @test "a fresh checkout whose files are newer than progress.md but unchanged passes" {
   commit_all
-  find "$T" -type f -not -path "$T/.git/*" -not -path "$T/docs/progress.md" -exec touch -d '2020-01-03 00:00' {} +
+  find "$T" -type f -not -path "$T/.git/*" -not -path "$T/docs/progress.md" -exec touch -t 202001030000 {} +
   run check_docs
   assert_success
 }
@@ -153,7 +153,7 @@ setup() {
 @test "the .git file of a git worktree doesn't require a progress update" {
   commit_all
   git -C "$T" worktree add -q "$BATS_TEST_TMPDIR/wt" 2>/dev/null
-  touch -d '2020-01-01 00:00' "$BATS_TEST_TMPDIR/wt/docs/progress.md"
+  touch -t 202001010000 "$BATS_TEST_TMPDIR/wt/docs/progress.md"
   run bash "$BATS_TEST_TMPDIR/wt/scripts/check-docs.sh"
   assert_success
 }
@@ -169,7 +169,7 @@ setup() {
 @test "an uncommitted change fails while progress.md is unchanged, whatever the times" {
   commit_all
   echo "More." >> "$T/docs/architecture.md"
-  touch -d '2020-01-01 00:00' "$T/docs/architecture.md"
+  touch -t 202001010000 "$T/docs/architecture.md"
   run check_docs
   assert_failure
   assert_output --partial "docs/architecture.md"
@@ -193,7 +193,7 @@ setup() {
 
 @test "a file git ignores doesn't require a progress update" {
   echo "scratch/" > "$T/.gitignore"
-  touch -d '2020-01-01 00:00' "$T/.gitignore"
+  touch -t 202001010000 "$T/.gitignore"
   commit_all
   mkdir -p "$T/scratch" && sleep 1 && echo "x" > "$T/scratch/notes.txt"
   run check_docs
@@ -227,9 +227,17 @@ setup() {
   assert_success
 }
 
+# Requirement: decision 0029 (0025 consequences). Files pnpm installs in
+# node_modules/ are not repository changes.
+@test "installed node_modules files don't require a progress update" {
+  mkdir -p "$T/node_modules/.bin" && sleep 1 && echo "x" > "$T/node_modules/.bin/biome"
+  run check_docs
+  assert_success
+}
+
 @test "editing an existing decision record fails once the repository has commits" {
   git -C "$T" init -q && git -C "$T" add -A && git -C "$T" -c user.name=t -c user.email=t@t commit -qm base
-  sed -i 's/# 0001. First/# 0001. Changed/' "$T/docs/decisions/0001-first.md"
+  sed_inplace 's/# 0001. First/# 0001. Changed/' "$T/docs/decisions/0001-first.md"
   update_progress
   run check_docs
   assert_failure
@@ -256,7 +264,7 @@ make_proposed_record() {
 
 @test "editing a committed Proposed decision record passes" {
   make_proposed_record
-  sed -i 's/First wording./Second wording./' "$T/docs/decisions/0002-draft.md"
+  sed_inplace 's/First wording./Second wording./' "$T/docs/decisions/0002-draft.md"
   update_progress
   run check_docs
   assert_success
@@ -264,7 +272,7 @@ make_proposed_record() {
 
 @test "accepting a Proposed record while revising its text passes" {
   make_proposed_record
-  sed -i 's/First wording./Final wording./' "$T/docs/decisions/0002-draft.md"
+  sed_inplace 's/First wording./Final wording./' "$T/docs/decisions/0002-draft.md"
   echo "- 2026-01-03: Accepted" >> "$T/docs/decisions/0002-draft.md"
   update_progress
   run check_docs
@@ -275,7 +283,7 @@ make_proposed_record() {
   make_proposed_record
   echo "- 2026-01-03: Accepted" >> "$T/docs/decisions/0002-draft.md"
   git -C "$T" -c user.name=t -c user.email=t@t commit -qam accept
-  sed -i 's/First wording./Changed wording./' "$T/docs/decisions/0002-draft.md"
+  sed_inplace 's/First wording./Changed wording./' "$T/docs/decisions/0002-draft.md"
   update_progress
   run check_docs
   assert_failure

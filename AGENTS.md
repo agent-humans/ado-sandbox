@@ -43,7 +43,7 @@ It does **not** connect to Azure DevOps or register an agent. It is a local harn
 - **Test first:** every requirement gets a failing test before the artifact that meets it ([0016](docs/decisions/0016-test-first.md)). Never weaken, skip or delete a test to make an artifact pass. If a test can't run (for example, there's no Docker), say the change is not verified.
 - **Docs:** every docs update starts here and flows down through `docs/` and the skills. Any change to scope, requirements or design that settles a question needs a decision record.
 - **Failures:** record failed implementation attempts in `docs/failures.md` ([0021](docs/decisions/0021-failures-are-implementation-failures.md)). Run tests directly, not piped, so their exit code reaches the hook.
-- **Enforcement:** `scripts/check-docs.sh`, `scripts/check-tests.sh --all` and `scripts/check-guards.sh` run through Claude Code hooks ([0023](docs/decisions/0023-guard-enforcement-and-prove-red.md), [0027](docs/decisions/0027-hooks-in-claude-hooks.md)). Other agents run them, and `tests/run-all.sh`, themselves. **Never remove or weaken a guard, hook or check to get past it.**
+- **Enforcement:** `scripts/check-docs.sh`, `scripts/check-tests.sh --all`, `scripts/check-guards.sh` and `scripts/check-lint.sh` run through Claude Code hooks ([0023](docs/decisions/0023-guard-enforcement-and-prove-red.md), [0027](docs/decisions/0027-hooks-in-claude-hooks.md)). Other agents run them, and `tests/run-all.sh`, themselves. **Never remove or weaken a guard, hook or check to get past it.**
 
 ## Working with the repository owner
 
@@ -53,7 +53,8 @@ It does **not** connect to Azure DevOps or register an agent. It is a local harn
 - **Record decisions.** Any choice the owner makes about scope, design or process becomes a decision record, through the update-docs skill.
 - **Answer questions directly and briefly.** Offer pages or extra work in one line, rather than producing them unasked.
 - **Change repository files with the Edit and Write tools, not shell commands** (`sed -i`, redirects, scripts that write files). Shell writes skip the hooks that check each change. A shell write is allowed only as a repair the hooks can't allow, for example fixing a broken checker. Explain it in the session log.
-- **Commit at the end of a change** once all checks pass, with the attribution trailer. Never push without being asked.
+- **Work in a worktree, never on `main`.** Each change gets its own git worktree and branch (`orca worktree create`, or `git worktree add`), created before the first edit ([0031](docs/decisions/0031-work-in-worktrees-merge-locally.md)).
+- **Commit at the end of a change** once all checks pass, with the attribution trailer. Then merge the branch into local `main` once the verify-change checks pass there. Never push without being asked.
 
 ## Hard requirements
 
@@ -75,7 +76,8 @@ These are non-negotiable. Do not weaken them to make something easier.
 
 - **Shell scripts:** `#!/usr/bin/env bash` with `set -euo pipefail`. Must pass `shellcheck`.
 - **Python:** standard library plus `pyyaml` only. Python 3.12+ type hints.
-- **Tests:** bats-core only, installed with pnpm ([0019](docs/decisions/0019-bats-core-for-tests.md), [0025](docs/decisions/0025-install-bats-with-pnpm.md)). No Python test frameworks.
+- **Tests:** bats-core only, installed with pnpm ([0019](docs/decisions/0019-bats-core-for-tests.md), [0029](docs/decisions/0029-pin-pnpm-without-corepack.md)). No Python test frameworks.
+- **Lint and format:** Biome checks every file type it supports except Markdown (`biome.json`), run with `pnpm lint` (`scripts/check-lint.sh`) ([0030](docs/decisions/0030-lint-and-format-with-biome.md)).
 - **Host wrappers** must work from Git Bash, WSL, Linux and macOS (`run-sandbox`), and from PowerShell 5.1+ (`run-sandbox.ps1`). The primary developer machine is Windows. Watch for CRLF line endings: add a `.gitattributes` that forces `eol=lf` for `*.sh`, `*.py`, `*.conf`, `*.txt`, `Dockerfile` and `sandbox/*`.
 - **Naming:** images are `ci-sandbox` and `ci-sandbox-proxy`. The Compose project name is `ci-sandbox`.
 - **Mounting:** the host workspace mounts at `/__w/1/s` (the ADO `Build.SourcesDirectory` layout), read-write. Artifacts go under `/__w/1/a`.

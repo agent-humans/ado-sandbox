@@ -1,3 +1,6 @@
+# pnpm installs (decision 0029)
+node_modules/
+
 # Local, per-user files
 .claude/settings.local.json
 *.local.*

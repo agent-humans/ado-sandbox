@@ -15,7 +15,8 @@ doctor() { bash "$T/scripts/doctor.sh" "$@"; }
   run doctor
   assert_success
   local tool
-  for tool in bash git docker "docker compose" python3 pyyaml shellcheck bats; do
+  # node, pnpm and biome: decisions 0029 and 0030.
+  for tool in bash git docker "docker compose" python3 pyyaml shellcheck bats node pnpm biome; do
     grep -qE "^(ok|missing) +${tool}( |\$)" <<< "$output" || fail "no ok/missing line for: $tool"
   done
 }

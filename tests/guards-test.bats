@@ -11,6 +11,7 @@ REQUIRED_FILES=(
   scripts/check-docs.sh scripts/check-tests.sh scripts/check-guards.sh scripts/check-red.sh
   .claude/hooks/docs-hook.sh .claude/hooks/tests-hook.sh .claude/hooks/failure-hook.sh
   .claude/hooks/context-hook.sh vendor/bats/bats-core/bin/bats tests/run-all.sh tests/helpers/common.bash
+  scripts/check-lint.sh
 )
 
 setup() {
@@ -66,6 +67,33 @@ drop_line() { grep -vF -- "$2" "$T/$1" > "$T/$1.tmp"; mv "$T/$1.tmp" "$T/$1"; }
   assert_output --partial "context-hook.sh"
 }
 
+# Requirement: decision 0030. The Biome check runs as a Stop hook, its
+# configuration files are artifacts, and its script must exist.
+@test "a missing Biome Stop hook fails" {
+  drop_line .claude/settings.json 'check-lint.sh\" --hook stop'
+  run guards
+  assert_failure 1
+  assert_output --partial "check-lint.sh --hook stop"
+}
+
+@test "the Biome configuration's artifact patterns removed from tests/artifact-paths.txt fail" {
+  drop_line tests/artifact-paths.txt 'package.json'
+  drop_line tests/artifact-paths.txt 'pnpm-lock.yaml'
+  drop_line tests/artifact-paths.txt 'biome.json'
+  run guards
+  assert_failure 1
+  assert_output --partial "artifact pattern missing from tests/artifact-paths.txt: package.json"
+  assert_output --partial "artifact pattern missing from tests/artifact-paths.txt: pnpm-lock.yaml"
+  assert_output --partial "artifact pattern missing from tests/artifact-paths.txt: biome.json"
+}
+
+@test "a missing check-lint.sh fails" {
+  rm "$T/scripts/check-lint.sh"
+  run guards
+  assert_failure 1
+  assert_output --partial "scripts/check-lint.sh"
+}
+
 @test "invalid settings JSON fails" {
   command -v python3 >/dev/null 2>&1 || command -v python >/dev/null 2>&1 || skip "needs Python to check JSON"
   printf '{ "hooks": ' > "$T/.claude/settings.json"
@@ -89,7 +117,9 @@ drop_line() { grep -vF -- "$2" "$T/$1" > "$T/$1.tmp"; mv "$T/$1.tmp" "$T/$1"; }
 }
 
 @test "hooks configured from the old scripts/hooks/ folder fail (decision 0027)" {
-  sed -i 's#\.claude/hooks/#scripts/hooks/#g' "$T/.claude/settings.json"
+  # Portable: BSD sed (macOS) has no GNU-style -i.
+  sed 's#\.claude/hooks/#scripts/hooks/#g' "$T/.claude/settings.json" > "$T/settings.tmp"
+  mv "$T/settings.tmp" "$T/.claude/settings.json"
   run guards
   assert_failure 1
   assert_output --partial "tests-hook.sh pre"

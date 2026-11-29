@@ -34,7 +34,7 @@ EOF
   [ "$status" -eq 0 ]
 }
 EOF
-  touch -d '2020-01-01 00:00' "$T/sandbox/tool.sh"
+  touch -t 202001010000 "$T/sandbox/tool.sh"
 }
 
 red() { bash "$T/scripts/check-red.sh" "$@"; }

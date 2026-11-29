@@ -65,6 +65,16 @@ else
   add missing bats "vendor/bats/ is missing"
 fi
 
+# pnpm manages the development tools (decision 0029); Biome lints (0030).
+check node node --version
+check pnpm pnpm --version
+biome="$ROOT/node_modules/.bin/biome"
+if [[ -x "$biome" ]]; then
+  add ok biome "$(first_line "$biome" --version) (node_modules)"
+else
+  add missing biome "not installed; run pnpm install --frozen-lockfile"
+fi
+
 if command -v cygpath >/dev/null 2>&1; then
   add note windows "Git Bash on Windows (cygpath found); watch for path conversion"
 fi

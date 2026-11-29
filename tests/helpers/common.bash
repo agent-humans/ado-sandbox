@@ -35,6 +35,13 @@ make_repo() {
   printf '%s' "$dest"
 }
 
+# sed_inplace <sed script> <file>: edits a file in place. Portable across GNU
+# sed (Linux, Git Bash) and BSD sed (macOS), which spell -i differently.
+sed_inplace() { sed "$1" "$2" > "$2.sed-tmp" && mv "$2.sed-tmp" "$2"; }
+
+# Set file times with touch -t CCYYMMDDhhmm, which GNU and BSD touch both
+# accept; touch -d is GNU only.
+
 # win_path <path>: the Windows spelling of a path (needs require_windows).
 win_path() { cygpath -w "$1"; }
 

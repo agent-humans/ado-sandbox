@@ -1,0 +1,13 @@
+{
+  "name": "ci-sandbox",
+  "private": true,
+  "description": "Development tools for ci-sandbox (decisions 0029, 0030)",
+  "license": "MIT",
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "lint": "bash scripts/check-lint.sh"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9"
+  }
+}

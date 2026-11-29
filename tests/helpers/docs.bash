@@ -32,8 +32,8 @@ EOF
   printf '# Decisions\n\n| # | Decision |\n| --- | --- |\n| [0001](0001-first.md) | First |\n' > "$T/docs/decisions/README.md"
   printf '# Progress\n\n## Current state\n\nPlanning.\n' > "$T/docs/progress.md"
   # Everything else is older than progress.md, as after a finished session.
-  find "$T" -type f -not -path "$T/docs/progress.md" -exec touch -d '2020-01-01 00:00' {} +
-  touch -d '2020-01-02 00:00' "$T/docs/progress.md"
+  find "$T" -type f -not -path "$T/docs/progress.md" -exec touch -t 202001010000 {} +
+  touch -t 202001020000 "$T/docs/progress.md"
 }
 
 check_docs() { bash "$T/scripts/check-docs.sh" "$@"; }

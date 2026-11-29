@@ -167,14 +167,15 @@ fi
 
 # 7. docs/progress.md is updated after ANY change in the repository (docs,
 #    code, tests, settings), so the next session never inherits a stale state.
-#    Exempt: git internals, vendored code, local files, and the append-only
-#    history files. In a git repository, git decides what changed (decision
+#    Exempt: git internals, vendored code, installed packages (node_modules,
+#    decision 0029), local files, and the append-only history files. In a git
+#    repository, git decides what changed (decision
 #    0032): uncommitted and untracked files, and files committed since
 #    progress.md was last committed. Elsewhere, modification times decide.
 exempt_from_progress() {
   local h
   case "$1" in
-    docs/progress.md|*.local.*|.git|.git/*|vendor/*) return 0 ;;
+    docs/progress.md|*.local.*|.git|.git/*|vendor/*|node_modules/*) return 0 ;;
   esac
   for h in "${HISTORY_DOCS[@]}"; do [[ "$1" == "$h" ]] && return 0; done
   return 1
@@ -222,7 +223,7 @@ if (( check_progress == 1 )) && [[ -f docs/progress.md ]]; then
       f="${f#./}"
       exempt_from_progress "$f" && continue
       [[ "$f" -nt docs/progress.md ]] && newer+=("$f")
-    done < <(find . -type f -not -path './.git/*' -not -path './vendor/*' | sort)
+    done < <(find . -type f -not -path './.git/*' -not -path './vendor/*' -not -path './node_modules/*' | sort)
   fi
   if (( ${#newer[@]} > 0 )); then
     fail "docs/progress.md is older than: $(show_list "${newer[@]}"). $PROGRESS_HINT"

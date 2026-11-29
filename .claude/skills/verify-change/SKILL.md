@@ -21,11 +21,17 @@ Before you call a change done (every test here was written before its artifact; 
 3. `tests/sudo-test.bats` passes. The step user isn't root (`id -u` is not 0), `sudo -n true` succeeds, and `sudo dpkg -i` can install a small local `.deb` test fixture.
 4. Building with each optional build arg set to `true` still succeeds. For a quick check, at least build with all of them enabled at once.
 5. `tests/pipeline-test.bats` and `tests/runner-test.bats` pass. Every example and every pipeline in `examples/pipelines/` produces the expected exit code and output. The tests include a deliberately failing step, and a pipeline with a `task:` step that must be rejected before anything runs.
-6. `shellcheck` passes on all shell scripts.
+6. `shellcheck` passes on all shell scripts, and `scripts/check-lint.sh` (Biome, [0030](../../../docs/decisions/0030-lint-and-format-with-biome.md)) passes on every file type Biome supports.
 7. `scripts/check-docs.sh` passes.
 8. `scripts/check-tests.sh --all` and `scripts/check-guards.sh` pass, and `tests/run-all.sh` passes with no `docker` tests skipped.
 9. `scripts/check-red.sh --all` passes: every test fails without its artifacts.
 
 If you cannot run Docker in your environment, say so explicitly. Do not claim the change is verified.
 
-Then commit at the end of the change, once all checks pass, with the attribution trailer. Never push without being asked.
+Then commit at the end of the change, once all checks pass, with the attribution trailer. Work happens in a worktree on its own branch, never on `main` ([0031](../../../docs/decisions/0031-work-in-worktrees-merge-locally.md)):
+
+1. Run every check above in the worktree, and commit there.
+2. Merge the branch into local `main` (`git merge` from the main checkout) only when the checks pass. If a check can't run (for example, there's no Docker), say so, and don't merge without the owner's OK.
+3. Run the checks again on `main` after the merge. If they fail, fix the problem in a worktree; don't commit on `main`.
+
+Never push without being asked.
