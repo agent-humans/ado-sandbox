@@ -138,11 +138,20 @@ The append-only history of agent sessions on ci-sandbox (decision 0024). Add one
 - **Pushed to GitHub** at the owner's request: https://github.com/agent-humans/ado-sandbox. That repository already had an unrelated "Initial commit" (MIT `LICENSE`, placeholder `README.md`). I merged it with `--allow-unrelated-histories` rather than force-pushing over it, and renamed the local branch `master` to `main` to match. `gh` isn't installed, so the push used plain git.
 - Synced with GitHub (nothing new upstream). Replaced the placeholder `README.md` with a user-facing overview: a planning status banner, why, what it does, planned `run-sandbox` usage, the build-arg table (the customize-toolchain skill requires it in the README), requirements, contributing and the license.
 
-### 2026-11-28: Session 4 (progress check uses git; first run on macOS)
+### 2026-11-28: Session 4 (doctor on macOS)
 
-- First session on macOS, in a git worktree (branch `pilotfish`). A read-only question ("what is in vendor/?") was blocked by the Stop hook: check-docs said progress.md was older than `.git` and every script, though nothing had changed. Two causes: checkout writes `docs/` before `scripts/`, and APFS keeps sub-second times; and a worktree's `.git` is a pointer file that `-not -path './.git/*'` didn't skip.
+- The owner asked to run `scripts/doctor.sh` on a macOS machine, in an Orca git worktree (branch `telescopefish`). Found: bash 3.2.57 (system), git 2.50.1, python3 3.14.6 and the vendored bats are present. Missing: docker, docker compose, pyyaml, shellcheck. Checked by hand: node v26.13.1, pnpm 12.23.0 (corepack isn't present), Homebrew 7.0.17. Recorded in progress.md's Environment, with a new awaiting-owner item for the macOS toolchain.
+- Nothing installed and no artifacts changed.
+- Learned: in a git worktree `.git` is a file, and `check-docs.sh` rule 7 only skips `./.git/*`. So the Stop hook flagged "progress.md is older than: .git" with no real changes made. Recorded as known issue 9 and a next step; the checker wasn't changed (that needs a test first and wasn't asked for).
+- No shell writes.
+
+### 2026-11-28: Session 5 (progress check uses git)
+
+- Ran in parallel with session 4, on the same macOS machine, in another git worktree (branch `pilotfish`, later renamed `list-vendor-folder-contents`). Merged into `main` after session 4's commit; the merge kept both handoffs, and this session fixed session 4's known issue 9.
+- A read-only question ("what is in vendor/?") was blocked by the Stop hook. A read-only question ("what is in vendor/?") was blocked by the Stop hook: check-docs said progress.md was older than `.git` and every script, though nothing had changed. Two causes: checkout writes `docs/` before `scripts/`, and APFS keeps sub-second times; and a worktree's `.git` is a pointer file that `-not -path './.git/*'` didn't skip.
 - The owner asked for the fix. Decision 0029 (Accepted) refines 0023: in a git repository, git decides what changed. That means uncommitted and untracked files that git doesn't ignore, and files committed since progress.md's last commit. The commit part is my addition, so that committing doesn't get past the check, which would be weaker than 0023. Outside git, modification times still decide, and `.git` is skipped.
 - Test-first: 10 new cases in `check-docs-test.bats` (fresh checkout, worktree `.git`, uncommitted, untracked, ignored, committed with and without progress). Red: 4 of 34, for the expected reasons. Green after the `check-docs.sh` change, except 3 older decision-record tests that stood in for a handoff with `touch progress.md`. Under 0029, touching without changing doesn't count. Their assertions are unchanged; their setup now calls a new `update_progress` helper in `tests/helpers/docs.bash`. Suite 120/120. `check-red.sh tests/check-docs-test.bats`: red OK.
 - **The suite doesn't run on macOS as committed:** vendored bats has no executable bit (committed from Windows), and the tests use GNU `touch -d` and `sed -i`. I ran the tests in a scratch copy with exec bits restored and two test-only shims on PATH. Nothing in the repository changed for this. Recorded as known issue 9. shellcheck isn't installed here either, so the scripts are still unlinted.
 - Docs: `AGENTS.md` (session finish line, still 95 lines), the update-docs skill, the decisions index, the architecture decision table, progress.md.
+- The owner asked to push, but this machine has no GitHub sign-in, so the owner chose to merge into `main` locally instead.
 - No shell writes.
