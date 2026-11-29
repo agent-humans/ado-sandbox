@@ -88,3 +88,4 @@ Each record has one area, so related decisions can be found together.
 | [0028](0028-agents-md-index-under-100-lines.md) | AGENTS.md is a short index under 100 lines; detail lives in linked docs and skills | docs | Accepted |
 | [0029](0029-pin-pnpm-without-corepack.md) | Pin pnpm with `packageManager`, without corepack | testing | Accepted |
 | [0030](0030-lint-and-format-with-biome.md) | Lint and format with Biome | dev-experience | Accepted |
+| [0031](0031-work-in-worktrees-merge-locally.md) | Work in worktrees; merge locally when the checks pass | dev-experience | Accepted |

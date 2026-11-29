@@ -28,4 +28,10 @@ Before you call a change done (every test here was written before its artifact; 
 
 If you cannot run Docker in your environment, say so explicitly. Do not claim the change is verified.
 
-Then commit at the end of the change, once all checks pass, with the attribution trailer. Never push without being asked.
+Then commit at the end of the change, once all checks pass, with the attribution trailer. Work happens in a worktree on its own branch, never on `main` ([0031](../../../docs/decisions/0031-work-in-worktrees-merge-locally.md)):
+
+1. Run every check above in the worktree, and commit there.
+2. Merge the branch into local `main` (`git merge` from the main checkout) only when the checks pass. If a check can't run (for example, there's no Docker), say so, and don't merge without the owner's OK.
+3. Run the checks again on `main` after the merge. If they fail, fix the problem in a worktree; don't commit on `main`.
+
+Never push without being asked.

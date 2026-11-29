@@ -406,6 +406,7 @@ Each decision has a full record (context, alternatives, consequences) in [decisi
 | Test language | bats-core, `<name>-test.bats` | [0019](decisions/0019-bats-core-for-tests.md) |
 | Test dependencies | bats and its libraries installed with pnpm, pinned by the lockfile; pnpm pinned by `packageManager`, no corepack | [0029](decisions/0029-pin-pnpm-without-corepack.md) |
 | Lint and format | Biome, for every file type it supports; Stop hook | [0030](decisions/0030-lint-and-format-with-biome.md) |
+| Branching | Every change in its own worktree and branch; merged into local `main` when the checks pass | [0031](decisions/0031-work-in-worktrees-merge-locally.md) |
 | Decision records | Explicitly Proposed (draft) or decided (append-only) | [0026](decisions/0026-proposed-drafts-accepted-append-only.md) |
 | Hook scripts | In `.claude/hooks/`; checkers stay in `scripts/` | [0027](decisions/0027-hooks-in-claude-hooks.md) |
 | AGENTS.md size | Under 100 lines; detail in linked, binding docs and skills | [0028](decisions/0028-agents-md-index-under-100-lines.md) |

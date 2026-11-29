@@ -53,7 +53,8 @@ It does **not** connect to Azure DevOps or register an agent. It is a local harn
 - **Record decisions.** Any choice the owner makes about scope, design or process becomes a decision record, through the update-docs skill.
 - **Answer questions directly and briefly.** Offer pages or extra work in one line, rather than producing them unasked.
 - **Change repository files with the Edit and Write tools, not shell commands** (`sed -i`, redirects, scripts that write files). Shell writes skip the hooks that check each change. A shell write is allowed only as a repair the hooks can't allow, for example fixing a broken checker. Explain it in the session log.
-- **Commit at the end of a change** once all checks pass, with the attribution trailer. Never push without being asked.
+- **Work in a worktree, never on `main`.** Each change gets its own git worktree and branch (`orca worktree create`, or `git worktree add`), created before the first edit ([0031](docs/decisions/0031-work-in-worktrees-merge-locally.md)).
+- **Commit at the end of a change** once all checks pass, with the attribution trailer. Then merge the branch into local `main` once the verify-change checks pass there. Never push without being asked.
 
 ## Hard requirements
 

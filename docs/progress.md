@@ -1,6 +1,6 @@
 # Progress
 
-**Last updated:** 2026-11-28 (session 5)
+**Last updated:** 2026-11-28 (session 5, worktree workflow)
 
 The handoff between sessions. It describes **only the present**, and is rewritten at the end of every session so it stays true (decision 0024). History goes in [session-log.md](session-log.md); failed implementation attempts go in [failures.md](failures.md).
 
@@ -11,7 +11,7 @@ The handoff between sessions. It describes **only the present**, and is rewritte
 | Area | State |
 | --- | --- |
 | Docs | `AGENTS.md` (source of truth and index, 96 of 100 lines: 0028), `docs/architecture.md` (draft design; runner rules in §4.3), `docs/network.md`, `docs/layout.md`, decision records 0001–0030 (each explicitly Proposed, a draft, or decided and append-only: 0026), the append-only `docs/session-log.md` and `docs/failures.md` (no failed attempts yet) |
-| Git | Branch `main`, pushed to `origin` (https://github.com/agent-humans/ado-sandbox). Commit at the end of each change, once all checks pass; push only when asked |
+| Git | `main` pushed to `origin` (https://github.com/agent-humans/ado-sandbox); local `main` is one commit ahead (`c42dc3d`). Every change is made in its own worktree and branch, committed when the checks pass, and merged into local `main` when they pass (decision 0031); push only when asked. Unmerged branches, stacked: `biome-lint` (decisions 0029, 0030) → `worktree-workflow` (0031), both Orca worktrees under `~/orca/workspaces/ado-sandbox/` |
 | Package manager | pnpm at the root (decision 0029): `package.json` pins `pnpm@12.23.0` with `packageManager`, `pnpm-lock.yaml` is committed, `node_modules/` is git-ignored. No corepack. The only dependency so far is Biome |
 | Lint | Biome 2.6.9 (decision 0030), configured by `biome.json`: every type it supports (JSON, YAML, JS/TS, CSS, GraphQL, HTML) except Markdown, `vendor/` excluded. `scripts/check-lint.sh` (`pnpm lint`) runs it, as does a Stop hook. Today it checks 4 JSON files |
 | Tests | bats-core 1.14.0, still vendored in `vendor/bats/`; moving it to pnpm (decision 0029) isn't built yet. 9 test files, 131 tests. On Windows (last full run before this session): all passing. On macOS: 128 pass; the 3 that fail need the vendored bats to be executable (next step 1) |
@@ -67,6 +67,7 @@ Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 7. **The macOS machine's toolchain.** Docker (and which runtime: Docker Desktop, OrbStack or Colima), shellcheck and pyyaml are still missing. Should macOS be a supported dev host? If so, bash 5 from Homebrew is a requirement there.
 8. **Markdown and Biome** (decision 0030). Biome 2.6 can format Markdown, but it pads table separators (`| ---------- |`) against the update-docs `| --- |` rule, and it would rewrite append-only decision records. Markdown is excluded for now. Keep it excluded, or change the table rule and exclude only `docs/decisions/`?
 9. **YAML fixtures and Biome.** Biome formats YAML, so real ADO-generated pipelines in `examples/pipelines/` and `tests/fixtures/` would have to match Biome's formatting. Should those folders be excluded, so the fixtures stay exactly as ADO produced them?
+10. **Merging `biome-lint` and `worktree-workflow` into `main`** (decision 0031). They aren't fully verified on macOS: 3 of 131 tests fail because the vendored bats isn't executable (known issue 10), and `check-red.sh --all` can't run. Under 0031 that needs your OK to merge. Merge them now (in order), or move bats to pnpm first?
 
 ## Known issues
 
@@ -80,6 +81,7 @@ Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 8. **The docs and the code disagree on how bats is installed** until the pnpm move is built. The docs state the pnpm target and mark `vendor/bats/` as the transition.
 9. **`check-docs.sh` false positive in git worktrees.** Its progress-freshness check (rule 7) skips `./.git/*` but not a `.git` *file*, which is what a worktree has. Then the Stop hook reports "progress.md is older than: .git" whenever the worktree's `.git` pointer is newer. Fix it test-first (exempt a `.git` file as a git internal); not done yet.
 10. **The vendored bats isn't executable on macOS or Linux.** Its files are committed as mode 644. On macOS, `tests/run-all.sh` fails with "Permission denied", `check-red.sh` reports every test as red, and one doctor test fails. The pnpm move fixes it.
+11. **Hooks check only the folder where the Claude Code session started** (`$CLAUDE_PROJECT_DIR`). A session started in the main checkout that edits a worktree gets no per-edit or Stop checks for the worktree, so run the checks there by hand (decision 0031), or start the session in the worktree.
 
 ## Next steps
 
