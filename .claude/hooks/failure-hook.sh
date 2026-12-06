@@ -9,6 +9,7 @@
 #                            records an attempt by hand
 #   failure-hook.sh recent   prints the latest entries (SessionStart)
 # Never fails: a broken recorder must not get in the way of the work.
+# conventions: no-errexit (a broken recorder must not get in the way)
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -122,6 +123,7 @@ case "$mode" in
   record)
     input="$(cat)"
     [[ "$(json_value tool_name)" == "Bash" ]] || exit 0
+    # shellcheck disable=SC1003 # '\\' is one backslash for tr, not a quote escape
     cmd="$(json_value command | tr '\\' '/')"
     test_path="$(printf '%s' "$cmd" | grep -oE "[^ \"']*tests/[^ \"']*-test\.bats" | head -n 1)"
     [[ -z "$test_path" ]] && exit 0

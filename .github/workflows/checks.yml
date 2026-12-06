@@ -1,0 +1,35 @@
+# Runs the same checks as the Claude Code hooks, for every agent and human
+# (decision 0031). Covered by tests/ci-test.bats.
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: lts/*
+      - name: Install test dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Tests
+        run: tests/run-all.sh
+      - name: Docs
+        run: bash scripts/check-docs.sh
+      - name: Coverage
+        run: bash scripts/check-tests.sh --all
+      - name: Guards
+        run: bash scripts/check-guards.sh
+      - name: Conventions
+        run: bash scripts/check-conventions.sh
+      - name: Every test fails without its artifacts
+        run: bash scripts/check-red.sh --all

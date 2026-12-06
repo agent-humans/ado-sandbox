@@ -11,6 +11,16 @@
             "statusMessage": "Checking a test covers this file"
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/bash-hook.sh\" pre",
+            "timeout": 15
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -46,6 +56,12 @@
             "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/check-guards.sh\" --hook stop",
             "timeout": 15,
             "statusMessage": "Checking the enforcement is switched on"
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/check-conventions.sh\" --hook stop",
+            "timeout": 60,
+            "statusMessage": "Checking conventions"
           },
           {
             "type": "command",

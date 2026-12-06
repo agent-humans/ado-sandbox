@@ -83,6 +83,20 @@ setup() {
   assert_success
 }
 
+@test "links in decision records are history: a link to a removed doc is allowed there, not in the index (decision 0031)" {
+  printf '\nSee [the old design](../architecture.md).\n' >> "$T/docs/decisions/0001-first.md"
+  rm "$T/docs/architecture.md"
+  grep -v 'architecture.md' "$T/AGENTS.md" > "$T/AGENTS.md.tmp" && mv "$T/AGENTS.md.tmp" "$T/AGENTS.md"
+  touch "$T/docs/progress.md"
+  run check_docs
+  assert_success
+  printf 'See [x](../nope.md).\n' >> "$T/docs/decisions/README.md"
+  touch "$T/docs/progress.md"
+  run check_docs
+  assert_failure
+  assert_output --partial "nope.md"
+}
+
 @test "a gap in decision numbering fails" {
   cp "$T/docs/decisions/0001-first.md" "$T/docs/decisions/0003-third.md"
   printf '| [0003](0003-third.md) | Third |\n' >> "$T/docs/decisions/README.md"
@@ -279,6 +293,32 @@ make_proposed_record() {
     echo "| [$(printf '%04d' "$n")]($(printf '%04d' "$n")-s.md) | S |" >> "$T/docs/decisions/README.md"
     n=$((n + 1))
   done
+  touch "$T/docs/progress.md"
+  run check_docs
+  assert_success
+}
+
+# Decision 0031: the session log and failures log are append-only, enforced
+# instead of stated in prose.
+
+@test "changing or removing a line of the session log or failures log fails" {
+  commit_docs_repo
+  local f
+  for f in docs/session-log.md docs/failures.md; do
+    git -C "$T" checkout -q -- .
+    printf '# Rewritten\n' > "$T/$f"
+    touch "$T/docs/progress.md"
+    run check_docs
+    assert_failure
+    assert_output --partial "$f"
+    assert_output --partial "append-only"
+  done
+}
+
+@test "appending to the session log or failures log passes" {
+  commit_docs_repo
+  echo "- Day 2." >> "$T/docs/session-log.md"
+  echo "- 2026-01-02 · x · y" >> "$T/docs/failures.md"
   touch "$T/docs/progress.md"
   run check_docs
   assert_success
