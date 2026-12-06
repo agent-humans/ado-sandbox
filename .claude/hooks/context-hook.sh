@@ -7,6 +7,7 @@
 # model's window. The window is 1M for models whose ID ends in "[1m]",
 # otherwise 200k. Set CI_SANDBOX_CONTEXT_WINDOW to override it.
 # Never blocks and never fails: prints a systemMessage, or nothing.
+# conventions: no-errexit (a report-only hook must never crash)
 set -u
 
 input="$(cat)"

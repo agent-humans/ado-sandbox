@@ -17,6 +17,7 @@ scripts/*
 .claude/hooks/*
 package.json
 pnpm-lock.yaml
+.github/workflows/*
 
 # Not artifacts:
 # - network/allowlist.txt is data owned by the repository owner; the code that

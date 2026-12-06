@@ -85,6 +85,7 @@ done < <(find .claude/skills -name 'SKILL.md' 2>/dev/null | sort)
 check_links() {
   local file="$1" dir target path
   dir="$(dirname "$file")"
+  # shellcheck disable=SC2016 # the backticks are Markdown, not expansions
   while IFS= read -r target; do
     target="${target#](}"
     case "$target" in
@@ -98,9 +99,10 @@ check_links() {
     [[ -e "$path" ]] || fail "$file links to '$target', which does not exist."
   done < <(awk '/^```/{f=!f; next} !f' "$file" | sed 's/`[^`]*`//g' | grep -oE '\]\([^)#[:space:]]+' || true)
 }
-for f in "${current_docs[@]}" docs/decisions/README.md "${decision_records[@]}"; do
+# Decision records are history, like the session log: they may link to docs
+# that were removed later, and they can't be edited (decision 0031).
+for f in "${current_docs[@]}" docs/decisions/README.md; do
   [[ -f "$f" ]] || continue
-  [[ "$f" == */0000-template.md ]] && continue
   check_links "$f"
 done
 
@@ -149,7 +151,7 @@ fi
 #    one commit). A record whose committed status is Proposed is a draft and
 #    may be edited. No record may be deleted.
 if git rev-parse --verify HEAD >/dev/null 2>&1; then
-  while IFS=$'\t' read -r added deleted path; do
+  while IFS=$'\t' read -r _added deleted path; do
     [[ -z "${path:-}" ]] && continue
     if [[ "$deleted" != "0" ]]; then
       if [[ "$(git show "HEAD:$path" 2>/dev/null | last_status)" =~ ^Proposed([^A-Za-z].*)?$ ]]; then
@@ -161,6 +163,10 @@ if git rev-parse --verify HEAD >/dev/null 2>&1; then
   while IFS= read -r path; do
     [[ -n "$path" ]] && fail "$path was deleted. Decision records are append-only."
   done < <(git diff HEAD --name-only --diff-filter=D -- docs/decisions 2>/dev/null)
+  # The session log and failures log are append-only too (decision 0031).
+  while IFS=$'\t' read -r _added deleted path; do
+    [[ -n "${path:-}" && "$deleted" != "0" ]] && fail "$path: $deleted line(s) removed or changed. It is append-only: add new lines at the end."
+  done < <(git diff HEAD --numstat -- "${HISTORY_DOCS[@]}" 2>/dev/null)
 else
   echo "note: append-only check for decision records skipped (no git repository or no commits yet)."
 fi

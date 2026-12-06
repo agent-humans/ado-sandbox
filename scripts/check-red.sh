@@ -9,6 +9,7 @@
 #   scripts/check-red.sh --all
 # Exit code: 0 when every test checked is red without its artifacts (or has no
 # artifacts yet), 1 otherwise. The repository itself is never modified.
+# conventions: no-errexit (failing test runs are the expected result)
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
