@@ -228,3 +228,9 @@ The append-only history of agent sessions on ci-sandbox (decision 0024). Add one
 - **Came in from PR #1:** the `*.bats` → `shellscript` association in `.vscode/settings.json`, its three `failures.md` entries with their `Lesson:` lines, and its session-log entry (above), with a note that its 0029 and 0030 are `origin/main`'s numbers.
 - **Checks:** `pnpm install --frozen-lockfile` up to date; `tests/run-all.sh` 160/160; `check-red.sh --all` all 11 files red; check-docs, `check-tests.sh --all`, check-guards, check-lint and check-shell (25 files, ShellCheck 0.11.0) pass.
 - **Shell writes:** conflict resolution with `git checkout <commit> -- <paths>` and `git rm`, because the Edit tool can't choose a side of a merge for 22 files. The docs edits used Edit.
+
+### 2026-12-05: Session 6 (rules as code: decision 0036)
+
+- Worktree branch `aka5h2017/audit-agent-text-structure`, rebased by hand onto local `main` (e58af62) at the owner's request; the first version was built on `origin/main`.
+- Test first: `tests/check-conventions-test.bats` (red, then `scripts/check-conventions.sh`), `tests/bash-hook-test.bats` (red, then `.claude/hooks/bash-hook.sh`), `tests/ci-test.bats` (red, then `.github/workflows/checks.yml`), new guards tests, and a check-docs test that decision-record links are history. Suite 189/189 on macOS.
+- **Shell writes:** `cp` to restore my own new files from the first version, a `sed -i` renumbering 0031 to 0036 in them, and `chmod +x` / `git update-index --chmod=+x` for the shell scripts (Edit can't set modes).

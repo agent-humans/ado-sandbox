@@ -6,6 +6,7 @@
 #                        repository is uncovered (catches files written by
 #                        other means, such as shell commands)
 # Exit 2 blocks the action and sends the reason back to the agent.
+# conventions: no-errexit (a crashing checker must warn, not block every write)
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

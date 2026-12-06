@@ -18,6 +18,7 @@ scripts/*
 package.json
 pnpm-lock.yaml
 biome.json
+.github/workflows/*
 
 # Not artifacts:
 # - network/allowlist.txt is data owned by the repository owner; the code that

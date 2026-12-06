@@ -93,3 +93,4 @@ Each record has one area, so related decisions can be found together.
 | [0033](0033-one-file-per-session-no-shared-files.md) | One file per session; no file that every session edits | docs | Accepted |
 | [0034](0034-install-bats-from-github-tags.md) | Install bats from its GitHub tags through pnpm | testing | Accepted |
 | [0035](0035-shellcheck-on-the-host.md) | Install ShellCheck on the host, at least version 0.10 | dev-experience | Accepted |
+| [0036](0036-enforce-rules-as-code-prune-text-by-eval.md) | Enforce rules as code, and keep agent-facing text only when an eval shows it helps | docs | Accepted |
