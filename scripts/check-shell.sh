@@ -7,6 +7,7 @@
 #   scripts/check-shell.sh    exit 0 (OK) or 1 (findings, or ShellCheck
 #                             missing or too old)
 # SHELLCHECK overrides the ShellCheck binary (default: shellcheck on PATH).
+# conventions: no-errexit (it reports ShellCheck's findings instead of stopping)
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

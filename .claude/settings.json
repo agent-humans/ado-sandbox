@@ -11,6 +11,16 @@
             "statusMessage": "Checking a test covers this file"
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/bash-hook.sh\" pre",
+            "timeout": 15
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -52,6 +62,12 @@
             "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/check-lint.sh\" --hook stop",
             "timeout": 60,
             "statusMessage": "Checking lint and formatting with Biome"
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/check-conventions.sh\" --hook stop",
+            "timeout": 60,
+            "statusMessage": "Checking conventions"
           },
           {
             "type": "command",

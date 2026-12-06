@@ -7,6 +7,7 @@
 #   scripts/check-lint.sh              report; exit 0 (OK) or 1 (problems)
 #   scripts/check-lint.sh --hook stop  Stop hook: exit 2 on problems, so the
 #                                      agent fixes them; never twice in a row
+# conventions: no-errexit (it reports Biome's failures instead of stopping)
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

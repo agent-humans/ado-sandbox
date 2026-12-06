@@ -11,6 +11,7 @@
 #                                           the agent fixes them; never twice
 #   scripts/check-guards.sh --hook session  SessionStart hook: print a warning
 #                                           into the new session; never blocks
+# conventions: no-errexit (it collects every problem before reporting)
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -31,10 +32,12 @@ REQUIRED_HOOKS=(
   'PostToolUseFailure|.claude/hooks/failure-hook.sh\" record|failure-hook.sh record (PostToolUseFailure)'
   'SessionStart|.claude/hooks/failure-hook.sh\" recent|failure-hook.sh recent (SessionStart)'
   'SessionStart|scripts/check-guards.sh\" --hook session|check-guards.sh --hook session (SessionStart)'
+  'PreToolUse|.claude/hooks/bash-hook.sh\" pre|bash-hook.sh pre (PreToolUse)'
+  'Stop|scripts/check-conventions.sh\" --hook stop|check-conventions.sh --hook stop (Stop)'
 )
 
 REQUIRED_ARTIFACT_PATTERNS=(Dockerfile compose.yaml 'proxy/*' 'sandbox/*' 'bin/*' 'scripts/*' .claude/settings.json '.claude/hooks/*'
-  package.json pnpm-lock.yaml biome.json)
+  package.json pnpm-lock.yaml biome.json '.github/workflows/*')
 
 # The hook scripts live in .claude/hooks/ (decision 0027).
 REQUIRED_FILES=(
@@ -42,6 +45,7 @@ REQUIRED_FILES=(
   .claude/hooks/docs-hook.sh .claude/hooks/tests-hook.sh .claude/hooks/failure-hook.sh
   .claude/hooks/context-hook.sh package.json pnpm-lock.yaml tests/run-all.sh tests/helpers/common.bash
   scripts/check-lint.sh
+  scripts/check-conventions.sh .claude/hooks/bash-hook.sh .github/workflows/checks.yml
 )
 
 problems=()

@@ -4,6 +4,7 @@
 #   scripts/doctor.sh              one line per tool: ok|missing <tool> <details>
 #   scripts/doctor.sh --markdown   a table for docs/progress.md
 # Only reports: never fails, never installs anything.
+# conventions: no-errexit (missing tools are reported, not fatal)
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

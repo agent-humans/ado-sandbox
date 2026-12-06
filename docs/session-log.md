@@ -198,3 +198,9 @@ The append-only history of agent sessions on ci-sandbox (decision 0024). Add one
   - Test-first: the new `tests/check-shell-test.bats` (8 tests: real repo, clean copy, a finding names file and rule, `.bats` files checked, untracked files skipped, missing ShellCheck says how to install, older than 0.10 fails, 0.10.0 passes): red 8/8, then 7/8 after `scripts/check-shell.sh`, with the real-repository test red on the 5 findings.
   - Fixes: placeholders renamed to `_`; `disable` comments with a reason for the intended patterns. The check then caught my first `disable` comment in an invalid place (in front of `done`, not the `while` loop), and a second unused loop variable the parse error had hidden.
   - Green: `check-shell.sh` OK on 25 files; suite 160/160; `check-red.sh --all` 11/11 red; docs, guards, coverage and lint pass. AGENTS.md (the shell convention, 99 lines), verify-change step 6, the decisions index and architecture §9 updated.
+
+### 2026-12-05: Session 6 (rules as code: decision 0036)
+
+- Worktree branch `aka5h2017/audit-agent-text-structure`, rebased by hand onto local `main` (e58af62) at the owner's request; the first version was built on `origin/main`.
+- Test first: `tests/check-conventions-test.bats` (red, then `scripts/check-conventions.sh`), `tests/bash-hook-test.bats` (red, then `.claude/hooks/bash-hook.sh`), `tests/ci-test.bats` (red, then `.github/workflows/checks.yml`), new guards tests, and a check-docs test that decision-record links are history. Suite 189/189 on macOS.
+- **Shell writes:** `cp` to restore my own new files from the first version, a `sed -i` renumbering 0031 to 0036 in them, and `chmod +x` / `git update-index --chmod=+x` for the shell scripts (Edit can't set modes).

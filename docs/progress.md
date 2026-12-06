@@ -1,6 +1,6 @@
 # Progress
 
-**Last updated:** 2026-11-28 (session 5, bats from pnpm and ShellCheck: decisions 0034, 0035)
+**Last updated:** 2026-12-05 (session 6, rules as code: decision 0036; agent-text eval in progress on branch `aka5h2017/audit-agent-text-structure`)
 
 The handoff between sessions. It describes **only the present**, and is rewritten at the end of every session so it stays true (decision 0024). History goes in [session-log.md](session-log.md); failed implementation attempts go in [failures.md](failures.md).
 
@@ -17,7 +17,7 @@ The handoff between sessions. It describes **only the present**, and is rewritte
 | Tests | bats-core 1.14.0 from `node_modules/` (decision 0034); the vendored copy is deleted. 11 test files, 160 tests. On macOS: `tests/run-all.sh` 160 of 160 pass, `scripts/check-red.sh --all` proves all 11 files red, and `scripts/check-shell.sh` (ShellCheck 0.11.0, decision 0035) passes on all 25 shell files. Not yet run on Windows since 0029, including whether pnpm's bats shim works in Git Bash |
 | Enforcement (Claude Code hooks) | Before an Edit or Write: an artifact needs a covering test. After a `.md` edit: docs check. At Stop: docs check (progress.md updated after every changed file; in git, git decides what changed, commits included: 0032), test coverage, guards, Biome lint, context window report. At SessionStart: recent failures, guard warnings. After a failed Bash command: failed green attempts are recorded |
 | Skills | `update-docs`, `test-first`, `customize-toolchain`, `verify-change`. All binding and linked from `AGENTS.md`; `check-docs.sh` fails if a skill isn't linked |
-| Scripts | Checkers in `scripts/`: `check-docs.sh`, `check-tests.sh`, `check-guards.sh`, `check-red.sh`, `check-lint.sh`, `check-shell.sh` (run by hand and by verify-change; no hook), `doctor.sh` (now also reports node, pnpm and biome). Hook scripts in `.claude/hooks/` (decision 0027). All are artifacts, covered by tests |
+| Scripts | Checkers in `scripts/`: `check-docs.sh`, `check-tests.sh`, `check-guards.sh`, `check-red.sh`, `check-lint.sh`, `check-shell.sh` (run by hand and by verify-change; no hook), `check-conventions.sh` (Stop hook: the mechanical conventions and hard requirements, decision 0036), `doctor.sh` (now also reports node, pnpm and biome). Hook scripts in `.claude/hooks/` (decision 0027), including `bash-hook.sh` (blocks piped test runs and `sed -i`/`perl -i`). CI (`.github/workflows/checks.yml`) runs every checker and the suite on each push and pull request. All are artifacts, covered by tests |
 
 ## Environment
 

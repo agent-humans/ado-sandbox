@@ -99,9 +99,10 @@ check_links() {
     [[ -e "$path" ]] || fail "$file links to '$target', which does not exist."
   done < <(awk '/^```/{f=!f; next} !f' "$file" | sed 's/`[^`]*`//g' | grep -oE '\]\([^)#[:space:]]+' || true)
 }
-for f in "${current_docs[@]}" docs/decisions/README.md "${decision_records[@]}"; do
+# Decision records are history, like the session log: they may link to docs
+# that were removed later, and they can't be edited (decision 0036).
+for f in "${current_docs[@]}" docs/decisions/README.md; do
   [[ -f "$f" ]] || continue
-  [[ "$f" == */0000-template.md ]] && continue
   check_links "$f"
 done
 

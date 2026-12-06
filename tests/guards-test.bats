@@ -12,6 +12,7 @@ REQUIRED_FILES=(
   .claude/hooks/docs-hook.sh .claude/hooks/tests-hook.sh .claude/hooks/failure-hook.sh
   .claude/hooks/context-hook.sh package.json pnpm-lock.yaml tests/run-all.sh tests/helpers/common.bash
   scripts/check-lint.sh
+  scripts/check-conventions.sh .claude/hooks/bash-hook.sh .github/workflows/checks.yml
 )
 
 setup() {
@@ -101,6 +102,24 @@ drop_line() { grep -vF -- "$2" "$T/$1" > "$T/$1.tmp"; mv "$T/$1.tmp" "$T/$1"; }
   run guards
   assert_failure 1
   assert_output --partial "scripts/check-lint.sh"
+}
+
+@test "missing Bash and conventions hooks fail (decision 0036)" {
+  drop_line .claude/settings.json 'bash-hook.sh\" pre'
+  drop_line .claude/settings.json 'check-conventions.sh\" --hook stop'
+  run guards
+  assert_failure 1
+  assert_output --partial "bash-hook.sh pre"
+  assert_output --partial "check-conventions.sh --hook stop"
+}
+
+@test "a missing CI workflow, or its artifact pattern, fails (decision 0036)" {
+  rm "$T/.github/workflows/checks.yml"
+  drop_line tests/artifact-paths.txt '.github/workflows/*'
+  run guards
+  assert_failure 1
+  assert_output --partial ".github/workflows/checks.yml"
+  assert_output --partial "artifact pattern missing from tests/artifact-paths.txt: .github/workflows/*"
 }
 
 @test "invalid settings JSON fails" {

@@ -9,6 +9,7 @@
 #                            records an attempt by hand
 #   failure-hook.sh recent   prints the latest entries (SessionStart)
 # Never fails: a broken recorder must not get in the way of the work.
+# conventions: no-errexit (a broken recorder must not get in the way)
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

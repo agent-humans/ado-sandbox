@@ -84,6 +84,20 @@ setup() {
   assert_success
 }
 
+@test "links in decision records are history: a link to a removed doc is allowed there, not in the index (decision 0036)" {
+  printf '\nSee [the old design](../architecture.md).\n' >> "$T/docs/decisions/0001-first.md"
+  rm "$T/docs/architecture.md"
+  grep -v 'architecture.md' "$T/AGENTS.md" > "$T/AGENTS.md.tmp" && mv "$T/AGENTS.md.tmp" "$T/AGENTS.md"
+  update_progress
+  run check_docs
+  assert_success
+  printf 'See [x](../nope.md).\n' >> "$T/docs/decisions/README.md"
+  update_progress
+  run check_docs
+  assert_failure
+  assert_output --partial "nope.md"
+}
+
 @test "a gap in decision numbering fails" {
   cp "$T/docs/decisions/0001-first.md" "$T/docs/decisions/0003-third.md"
   printf '| [0003](0003-third.md) | Third |\n' >> "$T/docs/decisions/README.md"
