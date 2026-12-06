@@ -58,6 +58,12 @@ for f in "${shell_files[@]}"; do
   else
     grep -qxE 'set -euo pipefail' "$f" || fail "$f: needs set -euo pipefail (or a '# conventions: no-errexit (<reason>)' line and set -u)."
   fi
+  # Executable, in the working tree and in git's index, so the documented
+  # commands run as written (every eval run hit "Permission denied").
+  mode="$(git ls-files -s -- "$f" 2>/dev/null | awk '{print $1}')"
+  if [[ ! -x "$f" || ( -n "$mode" && "$mode" != "100755" ) ]]; then
+    fail "$f must be executable (chmod +x, and git update-index --chmod=+x)."
+  fi
 done
 
 # 2. shellcheck passes on every shell script.

@@ -10,6 +10,7 @@ setup() {
   git -C "$T" init -q
   printf '* text=auto eol=lf\n*.sh text eol=lf\n*.py text eol=lf\n*.conf text eol=lf\n*.txt text eol=lf\nDockerfile text eol=lf\nsandbox/* text eol=lf\n' > "$T/.gitattributes"
   printf '#!/usr/bin/env bash\nset -euo pipefail\necho ok\n' > "$T/scripts/good.sh"
+  chmod +x "$T/scripts/good.sh" "$T/scripts/check-conventions.sh"
   printf '# CLAUDE.md\n\n<!-- Imports only. -->\n\n@AGENTS.md\n' > "$T/CLAUDE.md"
   # A stand-in shellcheck: reports a finding for any file containing BADLINT.
   mkdir -p "$BATS_TEST_TMPDIR/bin"
@@ -44,12 +45,29 @@ check() { run bash "$T/scripts/check-conventions.sh" "$@"; }
 
 @test "a script may drop errexit only with a stated reason, and still needs set -u" {
   printf '#!/usr/bin/env bash\n# conventions: no-errexit (a hook must never crash)\nset -u\n' > "$T/scripts/hook.sh"
+  chmod +x "$T/scripts/hook.sh"
   check
   assert_success
   printf '#!/usr/bin/env bash\n# conventions: no-errexit (a hook must never crash)\necho no set\n' > "$T/scripts/hook.sh"
   check
   assert_failure
   assert_output --partial "scripts/hook.sh"
+}
+
+@test "a shell script that isn't executable fails, in git's index too (seen in eval runs)" {
+  printf '#!/usr/bin/env bash\nset -euo pipefail\n' > "$T/scripts/noexec.sh"
+  check
+  assert_failure
+  assert_output --partial "scripts/noexec.sh"
+  assert_output --partial "executable"
+  chmod +x "$T/scripts/noexec.sh"
+  check
+  assert_success
+  git -C "$T" add scripts/noexec.sh
+  git -C "$T" update-index --chmod=-x scripts/noexec.sh
+  check
+  assert_failure
+  assert_output --partial "scripts/noexec.sh"
 }
 
 @test "a shellcheck finding fails" {
