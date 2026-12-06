@@ -99,7 +99,10 @@ check_links() {
     [[ -e "$path" ]] || fail "$file links to '$target', which does not exist."
   done < <(awk '/^```/{f=!f; next} !f' "$file" | sed 's/`[^`]*`//g' | grep -oE '\]\([^)#[:space:]]+' || true)
 }
-for f in "${current_docs[@]}" docs/decisions/README.md "${decision_records[@]}"; do
+# The build specs (decision 0036) are checked for links too.
+spec_docs=()
+while IFS= read -r f; do spec_docs+=("$f"); done < <(find docs/specs -maxdepth 1 -name '*.md' 2>/dev/null | sort)
+for f in "${current_docs[@]}" docs/decisions/README.md "${decision_records[@]}" "${spec_docs[@]+"${spec_docs[@]}"}"; do
   [[ -f "$f" ]] || continue
   [[ "$f" == */0000-template.md ]] && continue
   check_links "$f"
@@ -228,6 +231,19 @@ if (( check_progress == 1 )) && [[ -f docs/progress.md ]]; then
   fi
   if (( ${#newer[@]} > 0 )); then
     fail "docs/progress.md is older than: $(show_list "${newer[@]}"). $PROGRESS_HINT"
+  fi
+fi
+
+# 8. The build specs in docs/specs/ follow their template, match the README
+#    table, own no file twice and depend on each other without cycles
+#    (scripts/check-specs.sh, decision 0036).
+if [[ -d docs/specs ]]; then
+  if [[ ! -f scripts/check-specs.sh ]]; then
+    fail "docs/specs/ exists, but scripts/check-specs.sh, which checks it, is missing."
+  elif ! specs_out="$(bash scripts/check-specs.sh 2>&1)"; then
+    fail "docs/specs: $specs_out"
+  else
+    echo "$specs_out"
   fi
 fi
 

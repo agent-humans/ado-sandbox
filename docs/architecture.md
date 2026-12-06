@@ -1,7 +1,7 @@
 # ci-sandbox architecture
 
 **Status:** Draft, for planning. Nothing described here is built yet.
-**Last updated:** 2026-11-28
+**Last updated:** 2026-12-05
 
 This document describes how ci-sandbox is designed and why. For the rules that coding agents must follow while building it, see [AGENTS.md](../AGENTS.md). `AGENTS.md` is the source of truth: if the two disagree, `AGENTS.md` wins, and this document is corrected to match. Changes follow the [update-docs skill](../.claude/skills/update-docs/SKILL.md). The reasoning behind each decision is in [decisions/](decisions/README.md).
 
@@ -413,6 +413,7 @@ Each decision has a full record (context, alternatives, consequences) in [decisi
 | AGENTS.md size | Under 100 lines; detail in linked, binding docs and skills | [0028](decisions/0028-agents-md-index-under-100-lines.md) |
 | Progress check | Git decides which files changed, including commits since progress.md's last commit | [0032](decisions/0032-git-decides-what-changed.md) |
 | Session handoff | One file per session in `agent-sessions/`, one per issue and owner question; no file every session edits *(to be built; progress.md until then)* | [0033](decisions/0033-one-file-per-session-no-shared-files.md) |
+| Build planning | One checked spec per component in `docs/specs/`, with exclusive file ownership and waves *(Proposed)* | [0036](decisions/0036-build-specs-in-docs-specs.md) |
 
 When an open question below is answered, write a decision record for it, then remove the question from this document.
 
@@ -432,6 +433,8 @@ When an open question below is answered, write a decision record for it, then re
 12. **Test runner location.** Tests run on the host, which on Windows means Git Bash with its path quirks. Should there instead be a `ci-sandbox-test` image that runs bats? It would need access to Docker, which the sandbox itself must never have, so it's a trade-off.
 
 ## 11. Suggested build order
+
+The steps below are broken into build specs, with file ownership, acceptance lists and waves, in [specs/](specs/README.md) ([decision 0036](decisions/0036-build-specs-in-docs-specs.md), Proposed).
 
 Every step is **test first** ([decision 0016](decisions/0016-test-first.md)): write the tests for the step's requirements, see them fail, then build the artifact until they pass. The [test-first skill](../.claude/skills/test-first/SKILL.md) describes the workflow.
 

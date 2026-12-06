@@ -23,6 +23,7 @@ It does **not** connect to Azure DevOps or register an agent. It is a local harn
 | [docs/architecture.md](docs/architecture.md) | Design, components, runner rules (§4.3), run flow, security model, key decisions, open questions |
 | [docs/network.md](docs/network.md) | The network allowlist: networks, proxy settings, allowlist file rules, blocked-host report |
 | [docs/layout.md](docs/layout.md) | The expected repository layout |
+| [docs/specs/](docs/specs/README.md) | Build specs: one per component, the task table (waves, dependencies, owned files) and shared interfaces ([0036](docs/decisions/0036-build-specs-in-docs-specs.md), Proposed) |
 | [docs/decisions/](docs/decisions/README.md) | Decision records. **Proposed** records are drafts; decided records are **append-only** ([0026](docs/decisions/0026-proposed-drafts-accepted-append-only.md)) |
 | [docs/failures.md](docs/failures.md) | Failed implementation attempts, one line each. **Append-only** |
 

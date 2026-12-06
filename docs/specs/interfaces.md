@@ -1,0 +1,412 @@
+# Interfaces
+
+**Status:** Draft. Contracts for planned work; nothing here is built yet.
+**Last updated:** 2026-12-05
+
+The shared contracts every spec in this folder builds against. A spec names the sections it depends on as `interfaces §N` on its `Depends on:` line. Changing a section here changes every spec that depends on it, so it needs the owner's review like a spec change. Values marked **(Open: spec)** are proposals; the named spec's Open list holds the question. `HRn` is `AGENTS.md` hard requirement n. `RSR-NNNN` is decision NNNN on the unmerged `repo-status-review` branch (pending merge; it will be renumbered, because local `main` already uses 0031-0035).
+
+## 1. Paths and names
+
+| Name | Value |
+| --- | --- |
+| Sandbox image | `ci-sandbox` (`--image` may name a derived image) |
+| Proxy image | `ci-sandbox-proxy` |
+| Compose project | `ci-sandbox` (RSR-0046 would make it `ci-sandbox`, `ci-sandbox-2`, ...; **Open: compose-network**) |
+| Compose services | `sandbox`, `proxy` |
+| Networks | `sandbox-internal` (`internal: true`), `egress` (bridge) |
+| Proxy address, as the sandbox sees it | `http://proxy:3128` |
+| Step user | `vsts`, home `/home/vsts`, `NOPASSWD: ALL` in `/etc/sudoers.d/vsts` |
+| Sandbox code in the image | `/opt/ci-sandbox/` (copy of `sandbox/`) |
+| Runner | `/opt/ci-sandbox/run-pipeline.py` (RSR-0033 would move it to the host as `bin/run-pipeline.py`; **Open: runner-plan**) |
+| Job runner | `/opt/ci-sandbox/run-job.py` |
+
+Container paths:
+
+| Path | ADO variable | Source | Mode |
+| --- | --- | --- | --- |
+| `/__w/1/s` | `BUILD_SOURCESDIRECTORY`, `SYSTEM_DEFAULTWORKINGDIRECTORY` | Host workspace | rw (RSR-0034: ro staging copy; **Open: sandbox-image**) |
+| `/__w/1/a` | `BUILD_ARTIFACTSTAGINGDIRECTORY` | `<run-dir>/artifacts` | rw |
+| `/__w/1/b` | `BUILD_BINARIESDIRECTORY` | container-local | rw |
+| `/__w/_temp` | `AGENT_TEMPDIRECTORY` | container-local | rw |
+| `/__w/_ci/input/` | none | Folder holding the input file | ro |
+| `/__w/_ci/vars/` | none | `--var-file` files, as `1.yml`, `2.yml`, ... | ro |
+| `/__w/_ci/run/` | none | `<run-dir>/sandbox` | rw |
+| `/packages` | none | `--packages <dir>` | ro, optional |
+
+## 2. Host wrapper CLI
+
+```text
+run-sandbox pipeline <file.yml>        [options]
+run-sandbox steps    <file.yml>        [options]
+run-sandbox script   <file.sh> [args...]   (options go before the mode)
+run-sandbox [options] <mode> <file> [args...]
+
+Options:
+  --workspace <dir>     host folder mounted at /__w/1/s (default: current directory; Open: host-wrapper)
+  --var NAME=value      repeatable; passed to the runner
+  --var-file <file>     repeatable; YAML mapping of NAME: value; mounted under /__w/_ci/vars/
+  --packages <dir>      mounted read-only at /packages
+  --image <name>        sandbox image to run (default ci-sandbox)
+  --plan                validate and print the plan JSON (§5); run nothing
+  --no-build            don't build images; fail with exit 4 if they are missing
+  -h, --help            usage on stdout, exit 0
+```
+
+`bin/run-sandbox` (Bash) and `bin/run-sandbox.ps1` take the same arguments, print the same output and return the same exit codes. Both resolve every path to an absolute host path before calling Compose.
+
+Order of work (architecture §4.4): build images unless `--no-build` (`docker compose build`), create `<run-dir>` (§10), start the proxy (`docker compose up -d --wait proxy`), run the sandbox (§3), print the blocked-host report (§9), stop the proxy if it was started for this run, exit with the sandbox's exit code (§4).
+
+## 3. Calling the sandbox container
+
+The wrapper exports these variables, which `compose.yaml` reads, then runs one command:
+
+| Variable | Meaning | Default in `compose.yaml` |
+| --- | --- | --- |
+| `CI_SANDBOX_WORKSPACE` | Absolute host workspace path | none (required) |
+| `CI_SANDBOX_INPUT_DIR` | Absolute host folder holding the input file | none (required) |
+| `CI_SANDBOX_RUN_DIR` | Absolute `<run-dir>` (§10) | none (required) |
+| `CI_SANDBOX_IMAGE` | Sandbox image | `ci-sandbox` |
+| `CI_SANDBOX_ALLOWLIST` | Allowlist file mounted into the proxy | `./network/allowlist.txt` (override is for tests; **Open: compose-network**) |
+| `CI_SANDBOX_PACKAGES` | `--packages` folder | unset: no `/packages` mount |
+
+```bash
+docker compose -p ci-sandbox run --rm \
+  [-v <var-file>:/__w/_ci/vars/1.yml:ro ...] \
+  sandbox <mode> [--var NAME=value ...] [--var-file /__w/_ci/vars/1.yml ...] [--plan] \
+  /__w/_ci/input/<basename> [script args...]
+```
+
+**Entrypoint** (`/opt/ci-sandbox/entrypoint.sh`, PID 1 runs as root, then drops to `vsts`):
+
+```text
+entrypoint.sh <mode> [runner options] <file> [script args...]
+  mode: pipeline | steps | script
+```
+
+1. Rejects an unknown or missing mode with exit 2 and `entrypoint: unknown mode '<x>' (expected pipeline, steps or script)` on stderr.
+2. Sources `/opt/ci-sandbox/ado-env.sh`, which exports the predefined variables below.
+3. Runs `python3 /opt/ci-sandbox/run-pipeline.py <mode> [runner options] <file> [script args...]` as `vsts` with the environment kept, and exits with its exit code. If the runner file is missing it exits 4 with `entrypoint: runner not installed`.
+
+Predefined variables exported by `ado-env.sh` (job-scoped ones are set by the job runner, §6):
+
+```bash
+TF_BUILD=True
+AGENT_OS=Linux
+AGENT_OSARCHITECTURE=X64            # ARM64 on arm64 hosts
+AGENT_NAME=ci-sandbox
+AGENT_TEMPDIRECTORY=/__w/_temp
+AGENT_TOOLSDIRECTORY=/opt/hostedtoolcache
+AGENT_WORKFOLDER=/__w
+BUILD_SOURCESDIRECTORY=/__w/1/s
+BUILD_REPOSITORY_LOCALPATH=/__w/1/s
+BUILD_ARTIFACTSTAGINGDIRECTORY=/__w/1/a
+BUILD_STAGINGDIRECTORY=/__w/1/a
+BUILD_BINARIESDIRECTORY=/__w/1/b
+BUILD_BUILDID=1
+BUILD_REASON=Manual
+SYSTEM_DEFAULTWORKINGDIRECTORY=/__w/1/s
+SYSTEM_TEAMPROJECT=ci-sandbox
+SYSTEM_COLLECTIONURI=https://dev.azure.invalid/   # never contacted
+```
+
+## 4. Exit codes
+
+Used by the wrapper, the entrypoint and the runner alike. The wrapper passes the sandbox's code through unchanged, except for 4 and 130, which it may also raise itself.
+
+| Code | Meaning | Anything ran? |
+| --- | --- | --- |
+| 0 | Result `Succeeded` or `SucceededWithIssues` (HR8) | yes |
+| 1 | Result `Failed` or `Canceled`: a step or job failed, or timed out | yes |
+| 2 | Usage error: bad arguments, unknown mode, input file missing or unreadable | no |
+| 3 | Validation failed: not fully built, unsupported key, non-bash step (HR6), dependency error | no |
+| 4 | Environment error: Docker missing, image build failed, proxy didn't start, invalid allowlist, runner missing | no |
+| 130 | Interrupted (SIGINT); the proxy is still stopped | maybe |
+
+## 5. Runner CLI and the plan JSON
+
+```text
+run-pipeline.py <mode> [--var NAME=value]... [--var-file <path>]... [--plan] <file> [script args...]
+```
+
+- Without `--plan`: validates, prints the plan as text (§5.3), then runs it (exit codes §4).
+- With `--plan`: validates and prints the plan JSON below on stdout, then exits: 0 when `valid` is true, 3 when false. Nothing runs, and no Docker is needed. Messages for humans go to stderr.
+- Usage errors print `run-pipeline: <message>` on stderr and exit 2; no JSON is printed.
+
+### 5.1 Schema
+
+```json
+{
+  "schemaVersion": 1,
+  "mode": "pipeline | steps | script",
+  "source": "/__w/_ci/input/pipeline.full.yml",
+  "valid": true,
+  "errors": [
+    {
+      "code": "not-fully-built | unsupported-key | non-bash-step | unsupported-checkout | variable-group | container-job | services | unknown-dependency | dependency-cycle | duplicate-name | yaml-error | empty",
+      "message": "human-readable, names the key or step",
+      "path": "stages[0].jobs[1].steps[2]",
+      "stage": "Build", "job": "Compile", "step": 2, "displayName": "Publish", "key": "task"
+    }
+  ],
+  "ignored": [{ "key": "trigger", "path": "trigger" }],
+  "variables": { "Configuration": "Release" },
+  "stages": [
+    {
+      "id": "Build", "displayName": "Build", "dependsOn": [], "condition": "succeeded()",
+      "variables": {},
+      "jobs": [
+        {
+          "id": "Build.Test_linux", "name": "Test", "stage": "Build", "displayName": "Test linux",
+          "kind": "job | deployment", "environment": null,
+          "matrixEntry": "linux", "parallelIndex": null,
+          "dependsOn": ["Build.Compile"], "condition": "succeeded()",
+          "variables": { "os": "linux" },
+          "timeoutInMinutes": 60, "continueOnError": false,
+          "steps": [
+            { "index": 0, "kind": "checkout", "repository": "self", "displayName": "Checkout self" },
+            {
+              "index": 1, "kind": "bash", "name": "hello", "displayName": "Say hello",
+              "script": "echo hello", "filePath": null, "arguments": [],
+              "env": {}, "workingDirectory": null, "condition": "succeeded()",
+              "continueOnError": false, "enabled": true, "timeoutInMinutes": 0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+Rules:
+
+- `errors` lists **every** problem found, not the first; `valid` is true exactly when `errors` is empty. When `valid` is false, `stages` may be empty.
+- `stages` is in run order: sorted by `dependsOn`, ties kept in document order. `jobs` is in run order within each stage, the same way.
+- `steps` and `script` modes produce one stage `__default` with one job `Job` (id `__default.Job`). In `script` mode the job has one `bash` step with `filePath` set to the script, `arguments` set, and `script` null.
+- A `script:` step is planned as `"kind": "bash"`. Omitted properties get ADO defaults: `condition` `succeeded()`, `enabled` true, `continueOnError` false, `timeoutInMinutes` 0 (none) for steps and 60 for jobs.
+- A matrix job becomes one job per entry: `id` `<stage>.<job>_<entry>`, `matrixEntry` set, entry variables merged into `variables`. `parallel: n` becomes n jobs: `id` `<stage>.<job>_<i>`, `parallelIndex` 1..n. Other jobs' `dependsOn` on the original name expands to all of its copies.
+- A `deployment:` job with `strategy.runOnce` becomes `"kind": "deployment"`, with `environment` recorded and the steps of `preDeploy`, `deploy`, `routeTraffic`, `postRouteTraffic` then `on.success`/`on.failure` hooks flattened in that order (hooks keep their own `condition`).
+- `ignored` lists keys the runner skips with an info line (architecture §4.3).
+
+### 5.2 Error codes
+
+| Code | Raised for |
+| --- | --- |
+| `not-fully-built` | `template:`, `extends:`, or `${{` anywhere |
+| `unsupported-key` | a key that is neither supported nor ignored |
+| `non-bash-step` | `task:`, `publish:`, `download:`, `getPackage:`, `pwsh:`, `powershell:`, `template:` steps (HR6) |
+| `unsupported-checkout` | `checkout:` other than `self` or `none` |
+| `variable-group` | `variables: - group:` with no `--var`/`--var-file` value for it |
+| `container-job`, `services` | a job with `container:` or `services:` |
+| `unknown-dependency`, `dependency-cycle`, `duplicate-name` | bad `dependsOn` graphs and repeated stage or job names |
+| `yaml-error`, `empty` | unparsable YAML; a document with nothing to run |
+
+### 5.3 Text plan and summary
+
+Before running, the runner prints the plan, then streams step output, then prints the summary:
+
+```text
+==> Plan (pipeline: pipeline.full.yml)
+  [info] ignored: trigger, pool
+  Stage Build
+    Job Compile             3 steps
+    Job Test_linux          2 steps  (matrix: linux)
+==> Stage Build / Job Compile / Step 1: Checkout self
+...
+==> Summary
+  Stage   Job          Result                Duration
+  Build   Compile      Succeeded             00:00:04
+  Build   Test_linux   Failed                00:00:01
+  Result: Failed
+```
+
+`<run-dir>/sandbox/summary.json` holds the same data:
+
+```json
+{ "result": "Failed", "exitCode": 1,
+  "jobs": [{ "id": "Build.Compile", "result": "Succeeded", "durationSeconds": 4.1 }] }
+```
+
+## 6. Job file and job result
+
+The contract between the pipeline loop (pipeline-mode) and the job runner (runner-exec). The pipeline loop writes the job file; `run-job.py` runs it and writes the result.
+
+```text
+run-job.py <job.json> <result.json>
+```
+
+Job file: one job object from §5.1, plus:
+
+```json
+{
+  "job": { "...": "one element of stages[].jobs[] from §5.1" },
+  "variables": { "Configuration": "Release", "Build.Compile.stepName.out": "x" },
+  "secrets": ["Token"],
+  "directories": { "sources": "/__w/1/s", "artifacts": "/__w/1/a", "binaries": "/__w/1/b", "temp": "/__w/_temp" },
+  "dependencies": { "Compile": { "result": "Succeeded", "outputs": { "setvars.version": "1.2.3" } } }
+}
+```
+
+- `variables` is already resolved in order: predefined, pipeline, stage, job, `--var`/`--var-file`, dependency outputs. Steps' `##vso[task.setvariable]` add to it as the job runs.
+- `directories` lets tests run jobs outside the container with temporary folders.
+
+Result file:
+
+```json
+{
+  "id": "Build.Compile",
+  "result": "Succeeded | SucceededWithIssues | Failed | Canceled | Skipped",
+  "durationSeconds": 4.1,
+  "steps": [{ "index": 1, "displayName": "Say hello", "result": "Succeeded", "exitCode": 0, "durationSeconds": 0.2 }],
+  "outputs": { "setvars.version": "1.2.3" },
+  "issues": [{ "type": "warning | error", "message": "...", "step": 1 }]
+}
+```
+
+`run-job.py` exits 0 when `result` is `Succeeded`, `SucceededWithIssues` or `Skipped`, 1 otherwise, and 2 for an unreadable job file. Output variable keys are `<step name>.<variable>`, as ADO's `dependencies.<job>.outputs['<step>.<var>']`.
+
+## 7. Compose project and networks
+
+```yaml
+name: ci-sandbox
+services:
+  proxy:
+    image: ci-sandbox-proxy
+    build: ./proxy
+    networks: [sandbox-internal, egress]
+    volumes:
+      - ${CI_SANDBOX_ALLOWLIST:-./network/allowlist.txt}:/etc/squid/allowlist.txt:ro
+      - ${CI_SANDBOX_RUN_DIR}/proxy:/var/log/ci-sandbox
+    healthcheck: { test: ["CMD", "/usr/local/bin/proxy-health"] }
+  sandbox:
+    image: ${CI_SANDBOX_IMAGE:-ci-sandbox}
+    build: .
+    networks: [sandbox-internal]
+    depends_on: { proxy: { condition: service_healthy } }
+    cap_drop: [NET_ADMIN, NET_RAW]
+    volumes:
+      - ${CI_SANDBOX_WORKSPACE}:/__w/1/s
+      - ${CI_SANDBOX_INPUT_DIR}:/__w/_ci/input:ro
+      - ${CI_SANDBOX_RUN_DIR}/sandbox:/__w/_ci/run
+      - ${CI_SANDBOX_RUN_DIR}/artifacts:/__w/1/a
+networks:
+  sandbox-internal: { internal: true }
+  egress: {}
+```
+
+Invariants (architecture §7, HR3, HR7): the sandbox is on `sandbox-internal` only; no `privileged`, no added capabilities, no Docker socket, no `network_mode`. Only the proxy is on `egress`.
+
+## 8. Allowlist file
+
+`network/allowlist.txt` ([docs/network.md](../network.md)), read by the proxy at start:
+
+```text
+# comment lines start with #; blank lines are ignored
+# one entry per line; surrounding whitespace is trimmed
+example.com          exactly example.com
+.github.com          github.com and every subdomain
+```
+
+Grammar, per line after trimming: empty, or `#...`, or `^\.?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$`. Case: entries are compared lowercased (**Open: egress-proxy**: reject uppercase instead?). Anything else is refused: IPs, CIDRs, `*`, URLs, ports, paths. A refused file stops the proxy before Squid starts, with exit 4 and one stderr line per bad entry:
+
+```text
+allowlist: line 7: '10.0.0.1' is not allowed (IP addresses are not allowed)
+allowlist: line 9: '*.example.com' is not allowed (use .example.com for subdomains)
+```
+
+An empty file, or one with only comments, is valid and means fully offline (HR2).
+
+## 9. Proxy log and blocked-host report
+
+The proxy writes one line per request to `/var/log/ci-sandbox/access.log` (`<run-dir>/proxy/access.log` on the host), with this Squid `logformat`:
+
+```text
+logformat cisandbox %ts.%03tu %>a %Ss/%>Hs %rm %>rd %>rP %ssl::>sni
+1764950400.123 172.20.0.3 TCP_DENIED/403 CONNECT registry.npmjs.org 443 -
+1764950401.456 172.20.0.3 TCP_TUNNEL/200 CONNECT github.com 443 github.com
+```
+
+Fields: time, client, status/HTTP code, method, host, port, SNI (`-` when none). A request is **blocked** when its status starts with `TCP_DENIED` or the HTTP code is 403.
+
+`docker compose exec -T proxy /usr/local/bin/blocked-report` prints the report on stdout, one line per blocked host, most requests first, then by name:
+
+```text
+Blocked: registry.npmjs.org (3 requests)
+Blocked: pypi.org (1 request)
+```
+
+It prints nothing when nothing was blocked, and always exits 0. The wrapper prints it after the run output, on stderr, and also saves it as `<run-dir>/blocked.txt`. Hosts are never added to the allowlist automatically.
+
+## 10. Run folder and logs
+
+One folder per run, `<run-dir>`. Its location is **Open: host-wrapper** (RSR-0045 and RSR-0047 would make it `runs/<repo>/<n>/` in the ci-sandbox checkout, git-ignored). Its layout:
+
+```text
+<run-dir>/
+├── run.json          written by the wrapper: mode, input, workspace, image, project, start/end times, exitCode
+├── output.log        everything the sandbox printed (stdout and stderr, in order)
+├── blocked.txt       the blocked-host report (§9); empty when nothing was blocked
+├── proxy/
+│   └── access.log    §9
+├── sandbox/          mounted at /__w/_ci/run
+│   ├── plan.json     §5.1
+│   ├── summary.json  §5.3
+│   └── jobs/<job id>/job.json, result.json   §6
+└── artifacts/        mounted at /__w/1/a
+```
+
+```json
+{ "mode": "pipeline", "input": "/home/me/repo/build/pipeline.full.yml", "workspace": "/home/me/repo",
+  "image": "ci-sandbox", "project": "ci-sandbox", "startedAt": "2026-12-05T10:00:00Z",
+  "endedAt": "2026-12-05T10:01:00Z", "exitCode": 0 }
+```
+
+## 11. Build args and the toolchain hook
+
+The `Dockerfile` (sandbox-image) declares these args and runs the optional-tools hook (toolchain-args) between the base layer and the sandbox scripts:
+
+| Arg | Default | Effect |
+| --- | --- | --- |
+| `INSTALL_PWSH` | `false` | PowerShell 7 |
+| `INSTALL_AZCLI` | `false` | Azure CLI |
+| `INSTALL_NODE` | `false` | Node.js, major `NODE_VERSION` (**Open: toolchain-args**) |
+| `INSTALL_DOTNET` | `false` | .NET SDK `DOTNET_VERSION` (**Open: toolchain-args**) |
+| `EXTRA_APT_PACKAGES` | empty | space-separated apt packages |
+| `TARGETARCH` | set by Docker | `amd64` or `arm64` |
+
+```dockerfile
+COPY sandbox/toolchain/ /tmp/toolchain/
+RUN if [ -f /tmp/toolchain/install-optional.sh ]; then \
+      INSTALL_PWSH="$INSTALL_PWSH" INSTALL_AZCLI="$INSTALL_AZCLI" INSTALL_NODE="$INSTALL_NODE" \
+      NODE_VERSION="$NODE_VERSION" INSTALL_DOTNET="$INSTALL_DOTNET" DOTNET_VERSION="$DOTNET_VERSION" \
+      EXTRA_APT_PACKAGES="$EXTRA_APT_PACKAGES" TARGETARCH="$TARGETARCH" \
+      bash /tmp/toolchain/install-optional.sh; fi \
+ && rm -rf /tmp/toolchain /var/lib/apt/lists/*
+```
+
+`install-optional.sh` exits non-zero, naming the arg, when a value isn't `true` or `false`, or when a tool has no build for `TARGETARCH`: `toolchain: INSTALL_PWSH has no arm64 build`.
+
+## 12. Fixture format
+
+Each acceptance pipeline is a pair:
+
+```text
+examples/pipelines/<name>.full.yml          the fully built YAML, secrets removed
+tests/fixtures/pipelines/<name>.expected.json
+```
+
+```json
+{
+  "input": "examples/pipelines/<name>.full.yml",
+  "mode": "pipeline",
+  "args": ["--var", "Token=dummy"],
+  "exitCode": 1,
+  "result": "Failed",
+  "jobs": [{ "id": "Build.Compile", "result": "Succeeded" }, { "id": "Build.Test", "result": "Failed" }],
+  "errorCodes": [],
+  "outputContains": ["==> Summary"],
+  "blocked": []
+}
+```
+
+A rejected pipeline has `"exitCode": 3`, `"jobs": []` and the expected `errorCodes`. `blocked` lists hosts expected in the blocked-host report.

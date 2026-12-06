@@ -1,6 +1,6 @@
 # Decision records
 
-**Last updated:** 2026-11-28
+**Last updated:** 2026-12-05
 
 This folder is the permanent log of decisions about ci-sandbox: what was decided, why, and what was rejected. Records are short and numbered. Each is explicitly **Proposed** (a draft) or decided, and decided records are **append-only** ([0026](0026-proposed-drafts-accepted-append-only.md)).
 
@@ -93,3 +93,4 @@ Each record has one area, so related decisions can be found together.
 | [0033](0033-one-file-per-session-no-shared-files.md) | One file per session; no file that every session edits | docs | Accepted |
 | [0034](0034-install-bats-from-github-tags.md) | Install bats from its GitHub tags through pnpm | testing | Accepted |
 | [0035](0035-shellcheck-on-the-host.md) | Install ShellCheck on the host, at least version 0.10 | dev-experience | Accepted |
+| [0036](0036-build-specs-in-docs-specs.md) | Plan the build as checked specs in docs/specs/ | docs | Proposed |

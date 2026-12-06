@@ -3,7 +3,8 @@
 # 0021, 0023, 0026 and 0032. scripts/check-docs.sh enforces the docs rules, including:
 # progress.md is updated after ANY change in the repository, and the
 # append-only history files (session log, failures log, decision records)
-# don't count as current docs.
+# don't count as current docs. It also runs scripts/check-specs.sh on
+# docs/specs/, and checks the specs' links (decision 0036, Proposed).
 # Covers: scripts/check-docs.sh scripts/docs-stale-terms.txt
 
 setup() {
@@ -328,4 +329,50 @@ make_proposed_record() {
   update_progress
   run check_docs
   assert_success
+}
+
+# make_specs: adds a minimal valid docs/specs folder and scripts/check-specs.sh.
+make_specs() {
+  cp "$REPO_ROOT/scripts/check-specs.sh" "$T/scripts/check-specs.sh"
+  mkdir -p "$T/docs/specs"
+  printf '# Interfaces\n\n## 1. Shared\n' > "$T/docs/specs/interfaces.md"
+  # shellcheck disable=SC2016  # the backticks are Markdown code spans, not shell
+  printf '# a\n\nStatus: Draft   Wave: 0   Depends on: -\n\n## Goal\n\nG.\n\n## Scope\n\nS.\n\n## Owns\n\n- `a/*`\n\n## Interface\n\nI.\n\n## Acceptance\n\n1. A.\n\n## Stress cases\n\n1. S.\n\n## Decisions\n\n- none\n\n## Open\n\nNone.\n' > "$T/docs/specs/a.md"
+  # shellcheck disable=SC2016  # the backticks are Markdown code spans, not shell
+  printf '# Specs\n\n| Spec | Status | Wave | Depends on | Owns |\n| --- | --- | --- | --- | --- |\n| a | Draft | 0 | - | `a/*` |\n' > "$T/docs/specs/README.md"
+}
+
+@test "a valid docs/specs folder passes check-docs (decision 0036)" {
+  make_specs
+  update_progress
+  run check_docs
+  assert_success
+  assert_output --partial "check-specs: OK"
+}
+
+@test "a docs/specs problem fails check-docs (decision 0036)" {
+  make_specs
+  sed_inplace 's/^| a | Draft |/| a | Done |/' "$T/docs/specs/README.md"
+  update_progress
+  run check_docs
+  assert_failure
+  assert_output --partial "check-specs"
+}
+
+@test "docs/specs without scripts/check-specs.sh fails check-docs" {
+  make_specs
+  rm "$T/scripts/check-specs.sh"
+  update_progress
+  run check_docs
+  assert_failure
+  assert_output --partial "scripts/check-specs.sh"
+}
+
+@test "a broken relative link in a spec fails" {
+  make_specs
+  printf '\nSee [x](nope.md).\n' >> "$T/docs/specs/a.md"
+  update_progress
+  run check_docs
+  assert_failure
+  assert_output --partial "nope.md"
 }

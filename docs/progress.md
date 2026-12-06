@@ -1,23 +1,23 @@
 # Progress
 
-**Last updated:** 2026-11-28 (session 5, bats from pnpm and ShellCheck: decisions 0034, 0035)
+**Last updated:** 2026-12-05 (session 6, build specs: decision 0036, Proposed)
 
 The handoff between sessions. It describes **only the present**, and is rewritten at the end of every session so it stays true (decision 0024). History goes in [session-log.md](session-log.md); failed implementation attempts go in [failures.md](failures.md).
 
 ## Current state
 
-**Phase:** Planning is done and the tooling is in place. **No sandbox code exists yet**: no Dockerfile, proxy, Compose file, `sandbox/`, `bin/` or examples. `README.md` is the user-facing overview: it is marked as planning, shows the planned usage, and documents the build args.
+**Phase:** Planning is done and the tooling is in place. **No sandbox code exists yet**: no Dockerfile, proxy, Compose file, `sandbox/`, `bin/` or examples. The build is drafted as 11 specs in `docs/specs/` (decision 0036, Proposed), all Draft, on branch `aka5h2017/specs` (not merged), checked by `scripts/check-specs.sh`. `README.md` is the user-facing overview: it is marked as planning, shows the planned usage, and documents the build args.
 
 | Area | State |
 | --- | --- |
-| Docs | `AGENTS.md` (source of truth and index, 99 of 100 lines: 0028), `docs/architecture.md` (draft design; runner rules in §4.3), `docs/network.md`, `docs/layout.md`, decision records 0001–0035 (0033 replaces this file, the session log and the failures log with per-session files; not built yet) (each explicitly Proposed, a draft, or decided and append-only: 0026), the append-only `docs/session-log.md` and `docs/failures.md` (no failed attempts yet) |
+| Docs | `AGENTS.md` (source of truth and index, 100 of 100 lines: 0028), `docs/architecture.md` (draft design; runner rules in §4.3), `docs/network.md`, `docs/layout.md`, `docs/specs/` (task table, `interfaces.md`, 11 Draft specs: 0036), decision records 0001–0036 (0033 replaces this file, the session log and the failures log with per-session files; not built yet) (each explicitly Proposed, a draft, or decided and append-only: 0026), the append-only `docs/session-log.md` and `docs/failures.md` (no failed attempts yet) |
 | Git | Local `main` is ahead of `origin` (https://github.com/agent-humans/ado-sandbox) and not pushed: this Mac has no GitHub sign-in. It holds `biome-lint` (0029, 0030), `worktree-workflow` (0031), `list-vendor-folder-contents` (0032), `session-files` (0033) and `bats-pnpm` (0034, 0035), all merged locally. Every change is made in its own worktree and branch, committed when the checks pass, and merged into local `main` when they pass (decision 0031); push only when asked |
 | Package manager | pnpm at the root (decision 0034): `package.json` pins `pnpm@12.23.0` with `packageManager`, `pnpm-lock.yaml` is committed, `node_modules/` is git-ignored. No corepack. Dependencies: Biome (npm), and bats-core 1.14.0, bats-support 0.3.0, bats-assert 2.2.4 and bats-file 0.4.0 from their GitHub tags, pinned to commits (npm's `bats-file` is a security placeholder). Each clone or worktree needs `pnpm install --frozen-lockfile` |
 | Lint | Biome 2.6.9 (decision 0030), configured by `biome.json`: every type it supports (JSON, YAML, JS/TS, CSS, GraphQL, HTML) except Markdown, `vendor/` excluded. `scripts/check-lint.sh` (`pnpm lint`) runs it, as does a Stop hook. Today it checks 4 JSON files |
-| Tests | bats-core 1.14.0 from `node_modules/` (decision 0034); the vendored copy is deleted. 11 test files, 160 tests. On macOS: `tests/run-all.sh` 160 of 160 pass, `scripts/check-red.sh --all` proves all 11 files red, and `scripts/check-shell.sh` (ShellCheck 0.11.0, decision 0035) passes on all 25 shell files. Not yet run on Windows since 0029, including whether pnpm's bats shim works in Git Bash |
+| Tests | bats-core 1.14.0 from `node_modules/` (decision 0034); the vendored copy is deleted. 12 test files, 187 tests. On macOS: `bash tests/run-all.sh` 187 of 187 pass, `scripts/check-red.sh --all` proves all 12 files red, and `scripts/check-shell.sh` (ShellCheck 0.11.0, decision 0035) passes on all 27 shell files. Not yet run on Windows since 0029, including whether pnpm's bats shim works in Git Bash |
 | Enforcement (Claude Code hooks) | Before an Edit or Write: an artifact needs a covering test. After a `.md` edit: docs check. At Stop: docs check (progress.md updated after every changed file; in git, git decides what changed, commits included: 0032), test coverage, guards, Biome lint, context window report. At SessionStart: recent failures, guard warnings. After a failed Bash command: failed green attempts are recorded |
 | Skills | `update-docs`, `test-first`, `customize-toolchain`, `verify-change`. All binding and linked from `AGENTS.md`; `check-docs.sh` fails if a skill isn't linked |
-| Scripts | Checkers in `scripts/`: `check-docs.sh`, `check-tests.sh`, `check-guards.sh`, `check-red.sh`, `check-lint.sh`, `check-shell.sh` (run by hand and by verify-change; no hook), `doctor.sh` (now also reports node, pnpm and biome). Hook scripts in `.claude/hooks/` (decision 0027). All are artifacts, covered by tests |
+| Scripts | Checkers in `scripts/`: `check-docs.sh` (also runs `check-specs.sh` on `docs/specs/`: 0036), `check-specs.sh`, `check-tests.sh`, `check-guards.sh`, `check-red.sh`, `check-lint.sh`, `check-shell.sh` (run by hand and by verify-change; no hook), `doctor.sh` (now also reports node, pnpm and biome). Hook scripts in `.claude/hooks/` (decision 0027). All are artifacts, covered by tests |
 
 ## Environment
 
@@ -68,6 +68,7 @@ Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 8. **Markdown and Biome** (decision 0030). Biome 2.6 can format Markdown, but it pads table separators (`| ---------- |`) against the update-docs `| --- |` rule, and it would rewrite append-only decision records. Markdown is excluded for now. Keep it excluded, or change the table rule and exclude only `docs/decisions/`?
 9. **YAML fixtures and Biome.** Biome formats YAML, so real ADO-generated pipelines in `examples/pipelines/` and `tests/fixtures/` would have to match Biome's formatting. Should those folders be excluded, so the fixtures stay exactly as ADO produced them?
 10. **The other shared registries** (decision 0033, consequences). The decision index (`docs/decisions/README.md`), the architecture §9 summary table and sequential decision numbers are edited by every branch that adds a decision; 0032 had to be renumbered from 0029, and 0033 was picked after a collision. Options: generate the index and table from the records, and name new records by date and slug instead of a number, or assign the number when merging.
+11. **Decision 0036 (build specs in `docs/specs/`) is Proposed,** and every spec is Draft with open questions in its `## Open` section (43 in all, grouped by spec). Several would be answered by merging the `repo-status-review` branch, whose decisions 0031-0047 collide in number with local `main`'s 0031-0035; the specs cite them as `RSR-NNNN (pending merge)`. If 0036 collides with the audit branch (PR #2), renumber one of them.
 
 ## Known issues
 
@@ -79,10 +80,11 @@ Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 6. **ShellCheck versions can differ between machines** (decision 0035): anything 0.10 or later passes, so a newer version may find something an older one didn't.
 7. **Rules now live in several binding files** (0028): AGENTS.md, `docs/network.md`, `docs/layout.md`, architecture §4.3 and four skills. Keeping them consistent depends on the update-docs flow; `check-docs.sh` only checks links, registration and stale terms.
 8. **Hooks check only the folder where the Claude Code session started** (`$CLAUDE_PROJECT_DIR`). A session started in the main checkout that edits a worktree gets no per-edit or Stop checks for the worktree, so run the checks there by hand (decision 0031), or start the session in the worktree.
+9. **`tests/run-all.sh` isn't executable in git** (mode 100644), so `tests/run-all.sh` fails with "permission denied" in a fresh worktree; run `bash tests/run-all.sh`. PR #2 adds a lint for this.
 
 ## Next steps
 
-In order, each test-first. Items that need the owner are above.
+In order, each test-first. Items that need the owner are above. Once 0036 is accepted, the build follows the waves in [docs/specs/README.md](specs/README.md): step 1 is the `shared-files` spec (wave 0), steps 2 and 3 are wave 1 and 2 specs.
 
 1. **Build decision 0033: one file per session, no shared handoff files.** In one worktree, test first:
    - `agent-sessions/README.md` (format spec), and one file per entry in `docs/session-log.md`;

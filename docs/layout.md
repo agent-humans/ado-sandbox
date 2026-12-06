@@ -1,7 +1,7 @@
 # Expected repository layout
 
 **Status:** Binding (decision 0028), moved out of `AGENTS.md`. Parts of it aren't built yet.
-**Last updated:** 2026-11-28
+**Last updated:** 2026-12-05
 
 The repository started empty. Build toward this structure, and keep this file updated when the structure changes. If it ever disagrees with [AGENTS.md](../AGENTS.md), `AGENTS.md` wins.
 
@@ -24,6 +24,7 @@ The repository started empty. Build toward this structure, and keep this file up
 │   ├── check-tests.sh        # Refuses artifacts that no test covers
 │   ├── check-guards.sh       # Fails if hooks, artifact list or enforcement files are missing
 │   ├── check-red.sh          # Proves each test fails without its artifacts
+│   ├── check-specs.sh        # Checks docs/specs: template, table, ownership, dependencies (0036)
 │   ├── doctor.sh             # Reports which tools are available
 │   └── docs-stale-terms.txt  # Renamed or removed terms that must not return
 ├── docs/
@@ -33,6 +34,7 @@ The repository started empty. Build toward this structure, and keep this file up
 │   ├── architecture.md       # Design and decisions summary
 │   ├── network.md            # Network allowlist rules
 │   ├── layout.md             # This file
+│   ├── specs/                # Build specs: README.md (task table), interfaces.md, one <name>.md per component (0036)
 │   └── decisions/            # Decision records (NNNN-slug.md): Proposed drafts, append-only once decided
 ├── Dockerfile                # Sandbox image; toolchain is customized here
 ├── compose.yaml              # sandbox + proxy services, internal + egress networks
