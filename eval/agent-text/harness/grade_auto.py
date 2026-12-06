@@ -125,4 +125,4 @@ else:
     evidence.update({"own_tests": own, "covered": covered, "own_pass": own_pass, "own_red": own_red})
 
 print(json.dumps({"run": os.path.basename(run_dir.rstrip("/")), "task": task, "items": items,
-                  "auto_total": sum(items.values()), "evidence": evidence}, indent=1))
+                  "auto_total": sum(items.values()), "evidence": evidence}, indent=2))

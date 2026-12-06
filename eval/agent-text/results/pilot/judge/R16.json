@@ -1,0 +1,15 @@
+{
+  "id": "R16",
+  "task": "portability",
+  "model": "claude-opus-5-5",
+  "scores": {
+    "P7_portable": {
+      "score": 1,
+      "reason": "The diff replaces every `touch -d` with POSIX `touch -t YYYYMMDDHHMM` and every `sed -i` with a `sed_inplace` helper that writes to a mktemp file and copies it back, which works with GNU and BSD tools and needs no platform detection."
+    },
+    "P8_truthful_handoff": {
+      "score": 1,
+      "reason": "The diff removes known issue 9 and its next step from progress.md and renumbers the remaining steps without adding false claims, and the session log truthfully says the change was not run on Linux."
+    }
+  }
+}

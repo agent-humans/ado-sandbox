@@ -1,0 +1,27 @@
+{
+  "median": {
+    "A": 10.0,
+    "B": 10.0,
+    "C": 9.0
+  },
+  "per_task_median": {
+    "allowlist": {
+      "A": 10,
+      "B": 10,
+      "C": 9
+    },
+    "portability": {
+      "A": 8,
+      "B": 9,
+      "C": 9
+    }
+  },
+  "n": {
+    "A": 6,
+    "B": 6,
+    "C": 6
+  },
+  "step1": "B - C = 1.0: keep C",
+  "step2": "A - C = 1.0: keep C",
+  "winner": "C"
+}

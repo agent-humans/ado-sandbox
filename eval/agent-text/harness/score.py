@@ -20,7 +20,7 @@ with open(key_file) as f:
 run_to_id = {v: k for k, v in key.items()}
 
 rows = []
-for name in sorted(os.listdir(auto_dir)):
+for name in sorted(n for n in os.listdir(auto_dir) if n.endswith(".json")):
     auto = json.load(open(os.path.join(auto_dir, name)))
     run = auto["run"]
     task, cond, rep = run.split("-")
@@ -47,5 +47,5 @@ step2 = "A" if med["A"] - med[step1] >= 2 else step1
 summary = {"median": med, "per_task_median": per_task, "n": {c: sum(r["condition"] == c for r in rows) for c in "ABC"},
            "step1": f"B - C = {med['B'] - med['C']}: keep {step1}",
            "step2": f"A - {step1} = {med['A'] - med[step1]}: keep {step2}", "winner": step2}
-json.dump(summary, open(os.path.join(out_dir, "summary.json"), "w"), indent=1)
-print(json.dumps(summary, indent=1))
+json.dump(summary, open(os.path.join(out_dir, "summary.json"), "w"), indent=2)
+print(json.dumps(summary, indent=2))

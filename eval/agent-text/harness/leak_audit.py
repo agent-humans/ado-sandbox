@@ -59,4 +59,4 @@ for run in sorted(os.listdir(runs_dir)):
             opened |= touched(json.dumps(inp))
     report[run] = {"opened": sorted(opened), "edited": sorted(edited), "skills_invoked": sorted(skills), **stats}
 
-print(json.dumps(report, indent=1))
+print(json.dumps(report, indent=2))
