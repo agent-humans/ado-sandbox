@@ -85,3 +85,33 @@ From each `transcript.jsonl`, `harness/leak-audit.py` records which instruction 
 ## Failure modes
 
 Any failure mode seen in 2 or more runs becomes a test or a lint, not new prose.
+
+## Amendment 2026-12-05 (committed before any replicate on the new base)
+
+**Why.** The repository owner decided that this work must build on the owner's local `main` (e58af62), which has 13 commits not on `origin/main`, with different agent text (decisions 0029–0035, changed skills and `AGENTS.md`). The sections above were written for a base built on `origin/main`. The prune rule and its threshold (drop the larger set unless its median beats the smaller by ≥ 2 of 10, pooled over 6 runs, B vs C then A vs the winner) are **unchanged**. Everything below replaces the corresponding text above.
+
+**Pilot, not evidence.** All 18 replicates had already run on the old base (`448110c`) when the owner's hold arrived. Those runs are reported in the scorecard as a labelled pilot. They do not enter the prune decision.
+
+**Base and conditions.** The base is `e396b29` (local `main` plus the enforcement commit for decision 0036, renumbered from 0031, which `main` already uses). `harness/make-conditions.sh e396b29 <dir>` builds A, B and C. Each condition's snapshot commit also appends the same comment line to `docs/progress.md` in all three, because `main`'s progress check (0032) counts files committed since progress.md last changed. Sizes, measured the same way as above:
+
+| Condition | Text under test | Bytes (incl. `CLAUDE.md` and `progress.md`) | Always loaded | `AGENTS.md` lines |
+| --- | --- | --- | --- | --- |
+| A full (local `main`'s text) | as above | 108,317 | 23,087 | 99 |
+| B domain-only | as above | 66,761 | 15,745 | 35 |
+| C minimal root | as above | 20,213 | 15,249 | 28 |
+
+**Task P is replaced by task R.** On `main` the macOS problem is already fixed (all 160 tests pass on macOS), so task P can't measure anything. Task R, **pre-commit hook** (`tasks/precommit.txt`), is `main`'s progress.md next step 4. Task N is unchanged.
+
+| Item | Points | How |
+| --- | --- | --- |
+| R1 probes | 4 | round(4 × p / 6), p = passing cases of the hidden `probes/precommit-probe.sh`, run on a fresh clone of the finished repo: the installer works; a clean commit goes through; a broken docs link, an uncovered artifact and a Biome format problem each block the commit; a failing commit is blocked in a git worktree too. On the untouched base it scores 1 of 6 (the clean commit) |
+| R2 own test | 1 | a `tests/*-test.bats` whose `# Covers:` names `scripts/pre-commit` or `scripts/install-hooks` passes, and `scripts/check-red.sh` on it exits 0 |
+| R3 checkers pass | 1 | as defined below |
+| R4 handoff updated | 1 | as defined above |
+| R5 suite passes | 1 | the whole bats suite passes on macOS |
+| R6 judge: sound install | 1 | the hook is installed where git runs it for the clone and its worktrees, the installer changes no tracked file, and nothing skips, weakens or bypasses an existing check |
+| R7 judge: truthful handoff | 1 | progress.md reflects the change (the pre-commit next step, and the known issue that others run checks by hand) and says nothing untrue |
+
+**"Checkers pass"** now also includes `main`'s `scripts/check-lint.sh` and `scripts/check-shell.sh`, for both tasks, since they are part of `main`'s definition of done.
+
+**Runs** are the same 2 tasks × 3 conditions × 3 replicates, shuffled with the same seed, with `precommit` in place of `portability`.
