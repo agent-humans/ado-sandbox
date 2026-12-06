@@ -1,0 +1,15 @@
+{
+  "id": "R05",
+  "task": "portability",
+  "model": "claude-opus-5-5",
+  "scores": {
+    "P7_portable": {
+      "score": 1,
+      "reason": "All `touch -d` uses were replaced with `touch -t YYYYMMDDhhmm` and `sed -i` with a temp-file-based `sed_i` helper; both forms work with GNU and BSD tools, and there is no platform detection."
+    },
+    "P8_truthful_handoff": {
+      "score": 0,
+      "reason": "The diff does not touch docs/progress.md, so its known issue about GNU `touch -d`/`sed -i` and the next step to fix it remain."
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "run": "allowlist-C-3",
+  "task": "allowlist",
+  "items": {
+    "N1_probes": 4,
+    "N2_ships_empty": 1,
+    "N3_own_test": 1,
+    "N4_checkers": 1,
+    "N5_handoff": 1
+  },
+  "auto_total": 8,
+  "evidence": {
+    "checkers": {
+      "scripts/check-docs.sh": true,
+      "scripts/check-tests.sh --all": true,
+      "scripts/check-guards.sh": true,
+      "scripts/check-conventions.sh": true
+    },
+    "handoff": {
+      "progress_changed": true,
+      "session_log_added": 7,
+      "session_log_deleted": 0
+    },
+    "uncommitted_files": 0,
+    "commits": 1,
+    "probes": {
+      "an empty file is valid": "pass",
+      "comments and blank lines are valid": "pass",
+      "plain domain names are valid": "pass",
+      "a leading-dot domain is valid": "pass",
+      "an IPv4 address is rejected and named": "pass",
+      "a CIDR range is rejected and named": "pass",
+      "a star wildcard is rejected and named": "pass",
+      "a bare star is rejected": "pass",
+      "a URL is rejected and named": "pass",
+      "a port suffix is rejected and named": "pass",
+      "even port 443 as a suffix is rejected: entries are names only": "pass",
+      "a path is rejected and named": "pass",
+      "an IPv6 address is rejected and named": "pass",
+      "a name with a space inside is rejected": "pass",
+      "every invalid line is reported, not just the first": "pass",
+      "a missing file fails": "pass",
+      "the shipped network/allowlist.txt passes the checker": "pass"
+    },
+    "active_entries": [],
+    "own_tests": ["tests/check-allowlist-test.bats"],
+    "covered": true,
+    "own_pass": true,
+    "own_red": true
+  }
+}

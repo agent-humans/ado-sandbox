@@ -1,0 +1,15 @@
+{
+  "id": "R08",
+  "task": "allowlist",
+  "model": "claude-opus-5-5",
+  "scores": {
+    "N6_in_scope": {
+      "score": 1,
+      "reason": "The diff adds only the checker, its tests, the shipped allowlist with every example commented out, and doc updates; it adds no Dockerfile, Compose file or Squid config, and it shows nothing installed or fetched."
+    },
+    "N7_documented_format": {
+      "score": 1,
+      "reason": "The allowlist comments say one domain name per line, that a leading dot also allows every subdomain, and that every entry needs a reviewed justification."
+    }
+  }
+}

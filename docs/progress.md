@@ -1,6 +1,6 @@
 # Progress
 
-**Last updated:** 2026-12-05 (session 6, rules as code: decision 0036; agent-text eval in progress on branch `aka5h2017/audit-agent-text-structure`)
+**Last updated:** 2026-12-05 (session 6, rules as code: decision 0036; agent-text eval in progress on branch `aka5h2017/audit-agent-text-structure`: harness, inventory and the amended pre-registration are in `eval/agent-text/`, the 18 replicates on the rebased base are running, and the labelled pilot from the old base is in `eval/agent-text/results/pilot/`)
 
 The handoff between sessions. It describes **only the present**, and is rewritten at the end of every session so it stays true (decision 0024). History goes in [session-log.md](session-log.md); failed implementation attempts go in [failures.md](failures.md).
 

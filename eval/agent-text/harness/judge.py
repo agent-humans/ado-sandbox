@@ -71,5 +71,5 @@ Answer with only a JSON object, no prose around it:
     m = re.search(r"\{.*\}", result, re.S)
     scores = json.loads(m.group(0))
     with open(out_path, "w") as f:
-        json.dump({"id": rid, "task": task, "model": MODEL, "scores": scores}, f, indent=1)
+        json.dump({"id": rid, "task": task, "model": MODEL, "scores": scores}, f, indent=2)
     print(rid, task, {k: v["score"] for k, v in scores.items()})

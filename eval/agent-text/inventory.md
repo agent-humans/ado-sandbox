@@ -1,6 +1,6 @@
 # Inventory of agent-facing text
 
-Taken 2026-12-05 at commit `1de418a` (before this change). Every file an agent loads or is told is binding. There is no `.agents/`, `.cursor/rules` or other agent config in the repository.
+Taken 2026-12-05 at the owner's local `main`, commit `e58af62` (before this change; redone after the rebase). Every file an agent loads or is told is binding. There is no `.agents/`, `.cursor/rules` or other agent config in the repository.
 
 **Classes:** **a** restates code, a check, another doc or the harness: delete. **b** a machine can enforce it: turn it into a check (named), then delete the prose. **c** judgment or spec for code that doesn't exist yet: keep only if concise, and only if the ablation eval (`preregistration.md`) shows it helps. **h** history (append-only under decision 0026): out of scope.
 
@@ -8,22 +8,22 @@ Taken 2026-12-05 at commit `1de418a` (before this change). Every file an agent l
 
 | File | Bytes | Loaded | Class mix | Outcome |
 | --- | --- | --- | --- | --- |
-| `AGENTS.md` | 10,661 | always (via `CLAUDE.md`) | a, b, c | rewritten: see claims |
+| `AGENTS.md` | 11,632 | always (via `CLAUDE.md`) | a, b, c | rewritten: see claims |
 | `CLAUDE.md` | 190 | always | b | prose sentence → comment; "imports only" is now check-conventions rule 4 |
-| `docs/progress.md` | 7,402 | always (via `CLAUDE.md`) | state | out of scope (state, rewritten each session) |
-| `.claude/skills/update-docs/SKILL.md` | 14,421 | on demand; description always | a, b, c | eval decides |
-| `.claude/skills/test-first/SKILL.md` | 11,730 | on demand; description always | a, b, c | eval decides |
-| `.claude/skills/verify-change/SKILL.md` | 2,435 | on demand; description always | a, b, c | eval decides |
+| `docs/progress.md` | 10,937 | always (via `CLAUDE.md`) | state | out of scope (state, rewritten each session) |
+| `.claude/skills/update-docs/SKILL.md` | 14,955 | on demand; description always | a, b, c | eval decides |
+| `.claude/skills/test-first/SKILL.md` | 11,889 | on demand; description always | a, b, c | eval decides |
+| `.claude/skills/verify-change/SKILL.md` | 3,212 | on demand; description always | a, b, c | eval decides |
 | `.claude/skills/customize-toolchain/SKILL.md` | 3,416 | on demand; description always | c (spec) | eval decides |
-| `docs/architecture.md` | 33,920 | linked as binding | a, c (spec) | eval decides |
+| `docs/architecture.md` | 34,919 | linked as binding | a, c (spec) | eval decides |
 | `docs/network.md` | 3,216 | linked as binding | a, c (spec) | eval decides |
-| `docs/layout.md` | 4,738 | linked as binding | a, c (spec) | eval decides |
-| `docs/decisions/README.md` | 8,082 | linked | a, b | rules section: eval decides; index kept |
-| `docs/decisions/0000`–`0030` | 69,958 | on demand | h | out of scope (append-only) |
-| `docs/session-log.md` | 19,629 | not loaded | h | out of scope; append-only now enforced |
-| `docs/failures.md` | 2,038 | shown at session start | h | out of scope; append-only now enforced |
+| `docs/layout.md` | 4,750 | linked as binding | a, c (spec) | eval decides |
+| `docs/decisions/README.md` | 8,709 | linked | a, b | rules section: eval decides; index kept |
+| `docs/decisions/0000`–`0035` | 82,215 | on demand | h | out of scope (append-only) |
+| `docs/session-log.md` | 28,094 | not loaded | h | out of scope (0033 replaces it with per-session files) |
+| `docs/failures.md` | 968 | shown at session start | h | out of scope (0033 retires it) |
 | `README.md` | 3,808 | user-facing | — | out of scope |
-| **Total binding text (excluding history)** | **100,318** | | | |
+| **Total binding text (excluding history)** | **108,317** (A, measured with `CLAUDE.md` and progress.md) | | | |
 
 ## Claims
 
@@ -34,7 +34,7 @@ Taken 2026-12-05 at commit `1de418a` (before this change). Every file an agent l
 | AGENTS.md | Index table of docs and skills | a | delete; `check-docs.sh` still requires every doc to be listed |
 | AGENTS.md | Index kept under 100 lines (0028) | b | already `check-docs.sh` rule 1; delete prose |
 | AGENTS.md | Every session: read progress.md and recent failures | a | delete: `CLAUDE.md` imports progress.md; SessionStart hook prints failures |
-| AGENTS.md | Finish: rewrite progress.md, append to session log | b/c | progress freshness is `check-docs.sh` rule 7 (Stop hook); session-log append-only is new rule; keep one line for the judgment part |
+| AGENTS.md | Finish: rewrite progress.md, append to session log | b/c | progress freshness is `check-docs.sh` rule 7 (Stop hook); 0033's `session.sh check` will enforce the rest once built; keep one line for the judgment part |
 | AGENTS.md | Test first: failing test before artifact | b/c | coverage is `check-tests.sh` (PreToolUse blocks); red proof is `check-red.sh`; ordering is judgment: keep one line |
 | AGENTS.md | Never weaken, skip or delete a test | c | keep (one clause) |
 | AGENTS.md | If a test can't run, say the change is not verified | c | keep |
@@ -61,7 +61,11 @@ Taken 2026-12-05 at commit `1de418a` (before this change). Every file an agent l
 | AGENTS.md | HR7 no `--privileged`, no NET_ADMIN/NET_RAW | b | **new** check-conventions rule 8 on `compose.yaml`; keep one clause until `bin/` exists |
 | AGENTS.md | HR8 exit codes propagate | c | keep (spec) |
 | AGENTS.md | Shell: env bash shebang, `set -euo pipefail` | b | **new** check-conventions rule 1; delete |
-| AGENTS.md | Shell: must pass shellcheck | b | **new** check-conventions rule 2 + CI; delete |
+| AGENTS.md | Shell: must pass `scripts/check-shell.sh` (ShellCheck 0.10+, 0035) | b | already `check-shell.sh`; **new** CI step runs it; delete prose |
+| AGENTS.md | Lint and format with Biome, `pnpm lint` (0030) | b | already `check-lint.sh` (Stop hook) + **new** CI step; delete prose |
+| AGENTS.md | Work in a worktree and branch, never on `main` (0031) | c | keep, one line |
+| AGENTS.md | Merge into local `main` once verify-change passes there | c | keep, merged into the worktree line |
+| AGENTS.md | Transition note: session steps move to `agent-sessions/` (0033) | c | keep one clause until 0033 is built |
 | AGENTS.md | Python: stdlib + pyyaml, 3.12+ | b | **new** check-conventions rule 5 (imports); delete |
 | AGENTS.md | Tests: bats only, no Python test frameworks | b | `check-tests.sh` (only `*-test.bats`) + **new** rule 6; delete |
 | AGENTS.md | Host wrappers for Git Bash, WSL, Linux, macOS, PowerShell 5.1+ | c | keep (spec) |
