@@ -70,6 +70,8 @@ Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 8. **Markdown and Biome** (decision 0030). Biome 2.6 can format Markdown, but it pads table separators (`| ---------- |`) against the update-docs `| --- |` rule, and it would rewrite append-only decision records. Markdown is excluded for now. Keep it excluded, or change the table rule and exclude only `docs/decisions/`?
 9. **YAML fixtures and Biome.** Biome formats YAML, so real ADO-generated pipelines in `examples/pipelines/` and `tests/fixtures/` would have to match Biome's formatting. Should those folders be excluded, so the fixtures stay exactly as ADO produced them?
 10. **The other shared registries** (decision 0033, consequences). The decision index (`docs/decisions/README.md`), the architecture §9 summary table and sequential decision numbers are edited by every branch that adds a decision; 0032 had to be renumbered from 0029, 0033 was picked after a collision, `repo-status-review`'s 0031–0047 became 0037–0053, and PR #3's 0036 has to be renumbered after them. Options: generate the index and table from the records, and name new records by date and slug instead of a number, or assign the number when merging.
+10. **The other shared registries** (decision 0033, consequences). The decision index (`docs/decisions/README.md`), the architecture §9 summary table and sequential decision numbers are edited by every branch that adds a decision; 0032 had to be renumbered from 0029, and 0033 was picked after a collision. Options: generate the index and table from the records, and name new records by date and slug instead of a number, or assign the number when merging.
+11. **Decision 0036 (build specs in `docs/specs/`) is Proposed,** and every spec is Draft with open questions in its `## Open` section (43 in all, grouped by spec). Several would be answered by merging the `repo-status-review` branch, whose decisions 0031-0047 collide in number with local `main`'s 0031-0035; the specs cite them as `RSR-NNNN (pending merge)`. If 0036 collides with the audit branch (PR #2), renumber one of them.
 
 ## Known issues
 
@@ -81,10 +83,11 @@ Don't resolve these yourself (`AGENTS.md`, "Working with the repository owner").
 6. **ShellCheck versions can differ between machines** (decision 0035): anything 0.10 or later passes, so a newer version may find something an older one didn't.
 7. **Rules now live in several binding files** (0028): AGENTS.md, `docs/network.md`, `docs/layout.md`, architecture §4.3 and four skills. Keeping them consistent depends on the update-docs flow; `check-docs.sh` only checks links, registration and stale terms.
 8. **Hooks check only the folder where the Claude Code session started** (`$CLAUDE_PROJECT_DIR`). A session started in the main checkout that edits a worktree gets no per-edit or Stop checks for the worktree, so run the checks there by hand (decision 0031), or start the session in the worktree.
+9. **`tests/run-all.sh` isn't executable in git** (mode 100644), so `tests/run-all.sh` fails with "permission denied" in a fresh worktree; run `bash tests/run-all.sh`. PR #2 adds a lint for this.
 
 ## Next steps
 
-In order, each test-first. Items that need the owner are above.
+In order, each test-first. Items that need the owner are above. Once 0036 is accepted, the build follows the waves in [docs/specs/README.md](specs/README.md): step 1 is the `shared-files` spec (wave 0), steps 2 and 3 are wave 1 and 2 specs.
 
 1. **Build decision 0033: one file per session, no shared handoff files.** In one worktree, test first:
    - `agent-sessions/README.md` (format spec), and one file per entry in `docs/session-log.md`;
