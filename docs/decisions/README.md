@@ -112,3 +112,4 @@ Each record has one area, so related decisions can be found together.
 | [0052](0052-own-compose-project-per-concurrent-run.md) | Give each concurrent run its own numbered Compose project | platform | Accepted |
 | [0053](0053-run-folders-grouped-by-repository.md) | Group run folders by the pipeline's repository | dev-experience | Accepted |
 | [0054](0054-build-specs-in-docs-specs.md) | Plan the build as checked specs in docs/specs/ | docs | Proposed |
+| [0055](0055-dated-decision-records-generated-registries.md) | Name new decision records by date and slug, and generate the shared tables | docs | Accepted |

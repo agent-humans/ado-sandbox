@@ -1,9 +1,9 @@
 # Interfaces
 
 **Status:** Draft. Contracts for planned work; nothing here is built yet.
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-12
 
-The shared contracts every spec in this folder builds against. A spec names the sections it depends on as `interfaces §N` on its `Depends on:` line. Changing a section here changes every spec that depends on it, so it needs the owner's review like a spec change. Values marked **(Open: spec)** are proposals; the named spec's Open list holds the question. `HRn` is `AGENTS.md` hard requirement n. `RSR-NNNN` is decision NNNN on the unmerged `repo-status-review` branch (pending merge; it will be renumbered, because local `main` already uses 0031-0035).
+The shared contracts every spec in this folder builds against. A spec names the sections it depends on as `interfaces §N` on its `Depends on:` line. Changing a section here changes every spec that depends on it, so it needs the owner's review like a spec change. Values marked **(Open: spec)** are proposals; the named spec's Open list holds the question. `HRn` is `AGENTS.md` hard requirement n.
 
 ## 1. Paths and names
 
@@ -11,27 +11,28 @@ The shared contracts every spec in this folder builds against. A spec names the 
 | --- | --- |
 | Sandbox image | `ci-sandbox` (`--image` may name a derived image) |
 | Proxy image | `ci-sandbox-proxy` |
-| Compose project | `ci-sandbox` (RSR-0046 would make it `ci-sandbox`, `ci-sandbox-2`, ...; **Open: compose-network**) |
+| Compose project | One per run: the first free name of `ci-sandbox`, `ci-sandbox-2`, `ci-sandbox-3`, ..., chosen by the wrapper when the run starts and printed ([0052](../decisions/0052-own-compose-project-per-concurrent-run.md)). `<project>` below |
 | Compose services | `sandbox`, `proxy` |
 | Networks | `sandbox-internal` (`internal: true`), `egress` (bridge) |
 | Proxy address, as the sandbox sees it | `http://proxy:3128` |
 | Step user | `vsts`, home `/home/vsts`, `NOPASSWD: ALL` in `/etc/sudoers.d/vsts` |
 | Sandbox code in the image | `/opt/ci-sandbox/` (copy of `sandbox/`) |
-| Runner | `/opt/ci-sandbox/run-pipeline.py` (RSR-0033 would move it to the host as `bin/run-pipeline.py`; **Open: runner-plan**) |
-| Job runner | `/opt/ci-sandbox/run-job.py` |
+| Runner (orchestrator) | `bin/run-pipeline.py`, on the host ([0039](../decisions/0039-host-side-orchestrator.md)) |
+| Job runner | `/opt/ci-sandbox/run-job.py`, in each job's container |
 
 Container paths:
 
 | Path | ADO variable | Source | Mode |
 | --- | --- | --- | --- |
-| `/__w/1/s` | `BUILD_SOURCESDIRECTORY`, `SYSTEM_DEFAULTWORKINGDIRECTORY` | Host workspace | rw (RSR-0034: ro staging copy; **Open: sandbox-image**) |
-| `/__w/1/a` | `BUILD_ARTIFACTSTAGINGDIRECTORY` | `<run-dir>/artifacts` | rw |
+| `/__w/_ci/source` | none | Host workspace; only `entrypoint.sh` reads it ([0040](../decisions/0040-fresh-workspace-copy-per-job.md)) | ro |
+| `/__w/1/s` | `BUILD_SOURCESDIRECTORY`, `SYSTEM_DEFAULTWORKINGDIRECTORY` | container-local copy of `/__w/_ci/source`, owned by `vsts`, made by `entrypoint.sh` before the first step; discarded with the container | rw |
+| `/__w/_ci/job` | none | `<run-dir>/_ci/jobs/<job id>/`: `job.json` in, `result.json` out (§6) | rw |
+| `/__w/1/a` | `BUILD_ARTIFACTSTAGINGDIRECTORY` | `<run-dir>/<job id>/`, kept after the run (§10) | rw |
 | `/__w/1/b` | `BUILD_BINARIESDIRECTORY` | container-local | rw |
 | `/__w/_temp` | `AGENT_TEMPDIRECTORY` | container-local | rw |
-| `/__w/_ci/input/` | none | Folder holding the input file | ro |
-| `/__w/_ci/vars/` | none | `--var-file` files, as `1.yml`, `2.yml`, ... | ro |
-| `/__w/_ci/run/` | none | `<run-dir>/sandbox` | rw |
 | `/packages` | none | `--packages <dir>` | ro, optional |
+
+Each job runs in a fresh container, removed when the job ends ([0038](../decisions/0038-fresh-container-per-job.md)). The host workspace is never changed; only each job's `/__w/1/a` comes back.
 
 ## 2. Host wrapper CLI
 
@@ -42,11 +43,14 @@ run-sandbox script   <file.sh> [args...]   (options go before the mode)
 run-sandbox [options] <mode> <file> [args...]
 
 Options:
-  --workspace <dir>     host folder mounted at /__w/1/s (default: current directory; Open: host-wrapper)
+  --workspace <dir>     host folder mounted read-only at /__w/_ci/source (default: Open: host-wrapper)
+  --repo <name>         names the run folder group, runs/<name>/ (default: the workspace's git repository name)
   --var NAME=value      repeatable; passed to the runner
-  --var-file <file>     repeatable; YAML mapping of NAME: value; mounted under /__w/_ci/vars/
+  --var-file <file>     repeatable; YAML mapping of NAME: value; read by the runner on the host
   --packages <dir>      mounted read-only at /packages
   --image <name>        sandbox image to run (default ci-sandbox)
+  --cpus <n>            CPU limit per job container (default 2)
+  --memory <size>       memory limit per job container (default 7g)
   --plan                validate and print the plan JSON (§5); run nothing
   --no-build            don't build images; fail with exit 4 if they are missing
   -h, --help            usage on stdout, exit 0
@@ -54,38 +58,34 @@ Options:
 
 `bin/run-sandbox` (Bash) and `bin/run-sandbox.ps1` take the same arguments, print the same output and return the same exit codes. Both resolve every path to an absolute host path before calling Compose.
 
-Order of work (architecture §4.4): build images unless `--no-build` (`docker compose build`), create `<run-dir>` (§10), start the proxy (`docker compose up -d --wait proxy`), run the sandbox (§3), print the blocked-host report (§9), stop the proxy if it was started for this run, exit with the sandbox's exit code (§4).
+Order of work (architecture §4.4 and §5): build images unless `--no-build` (`docker compose build`), choose `<project>` (§1), create `<run-dir>` (§10), start the proxy (`docker compose -p <project> up -d --wait proxy`), run `bin/run-pipeline.py` on the host (§5), which starts one sandbox container per job (§3), print the blocked-host report (§9), remove the project (`docker compose -p <project> down`) on every exit path, including failure and interruption ([0037](../decisions/0037-proxy-per-run.md)), and exit with the runner's exit code (§4). The proxy reads the allowlist when it starts, so each run uses the file as it is then.
 
-## 3. Calling the sandbox container
+## 3. Calling a job's sandbox container
 
-The wrapper exports these variables, which `compose.yaml` reads, then runs one command:
+`bin/run-pipeline.py` starts one container per job ([0038](../decisions/0038-fresh-container-per-job.md), [0039](../decisions/0039-host-side-orchestrator.md)). For each job it writes `job.json` (§6) into the job's folder, sets these variables, which `compose.yaml` reads, and runs one command:
 
 | Variable | Meaning | Default in `compose.yaml` |
 | --- | --- | --- |
-| `CI_SANDBOX_WORKSPACE` | Absolute host workspace path | none (required) |
-| `CI_SANDBOX_INPUT_DIR` | Absolute host folder holding the input file | none (required) |
-| `CI_SANDBOX_RUN_DIR` | Absolute `<run-dir>` (§10) | none (required) |
+| `CI_SANDBOX_WORKSPACE` | Absolute host workspace path, mounted read-only at `/__w/_ci/source` | none (required) |
+| `CI_SANDBOX_RUN_DIR` | Absolute `<run-dir>` (§10); the proxy writes its log there | none (required) |
+| `CI_SANDBOX_JOB_DIR` | Absolute `<run-dir>/_ci/jobs/<job id>`, mounted at `/__w/_ci/job` | none (required) |
+| `CI_SANDBOX_ARTIFACTS_DIR` | Absolute `<run-dir>/<job id>`, mounted at `/__w/1/a` | none (required) |
 | `CI_SANDBOX_IMAGE` | Sandbox image | `ci-sandbox` |
+| `CI_SANDBOX_CPUS` | CPU limit for the job's container | `2` ([0044](../decisions/0044-hosted-agent-resource-limits.md)) |
+| `CI_SANDBOX_MEMORY` | Memory limit for the job's container | `7g` ([0044](../decisions/0044-hosted-agent-resource-limits.md)) |
 | `CI_SANDBOX_ALLOWLIST` | Allowlist file mounted into the proxy | `./network/allowlist.txt` (override is for tests; **Open: compose-network**) |
 | `CI_SANDBOX_PACKAGES` | `--packages` folder | unset: no `/packages` mount |
 
 ```bash
-docker compose -p ci-sandbox run --rm \
-  [-v <var-file>:/__w/_ci/vars/1.yml:ro ...] \
-  sandbox <mode> [--var NAME=value ...] [--var-file /__w/_ci/vars/1.yml ...] [--plan] \
-  /__w/_ci/input/<basename> [script args...]
+docker compose -p <project> run --rm sandbox
 ```
 
-**Entrypoint** (`/opt/ci-sandbox/entrypoint.sh`, PID 1 runs as root, then drops to `vsts`):
+**Entrypoint** (`/opt/ci-sandbox/entrypoint.sh`, PID 1 runs as root, then drops to `vsts`; it takes no arguments):
 
-```text
-entrypoint.sh <mode> [runner options] <file> [script args...]
-  mode: pipeline | steps | script
-```
-
-1. Rejects an unknown or missing mode with exit 2 and `entrypoint: unknown mode '<x>' (expected pipeline, steps or script)` on stderr.
-2. Sources `/opt/ci-sandbox/ado-env.sh`, which exports the predefined variables below.
-3. Runs `python3 /opt/ci-sandbox/run-pipeline.py <mode> [runner options] <file> [script args...]` as `vsts` with the environment kept, and exits with its exit code. If the runner file is missing it exits 4 with `entrypoint: runner not installed`.
+1. Exits 2 with `entrypoint: no job file at /__w/_ci/job/job.json` on stderr when the job file is missing.
+2. As root, copies `/__w/_ci/source` into `/__w/1/s`, owned by `vsts`, unless the job file's `checkout` is `none`, which leaves `/__w/1/s` empty ([0040](../decisions/0040-fresh-workspace-copy-per-job.md)).
+3. Sources `/opt/ci-sandbox/ado-env.sh`, which exports the predefined variables below.
+4. Runs `python3 /opt/ci-sandbox/run-job.py /__w/_ci/job/job.json /__w/_ci/job/result.json` (§6) as `vsts` with the environment kept, and exits with its exit code. If the job runner is missing it exits 4 with `entrypoint: job runner not installed`.
 
 Predefined variables exported by `ado-env.sh` (job-scoped ones are set by the job runner, §6):
 
@@ -111,7 +111,7 @@ SYSTEM_COLLECTIONURI=https://dev.azure.invalid/   # never contacted
 
 ## 4. Exit codes
 
-Used by the wrapper, the entrypoint and the runner alike. The wrapper passes the sandbox's code through unchanged, except for 4 and 130, which it may also raise itself.
+Used by the wrapper, the entrypoint and the runner alike. The wrapper passes the runner's code through unchanged, except for 4 and 130, which it may also raise itself.
 
 | Code | Meaning | Anything ran? |
 | --- | --- | --- |
@@ -125,8 +125,10 @@ Used by the wrapper, the entrypoint and the runner alike. The wrapper passes the
 ## 5. Runner CLI and the plan JSON
 
 ```text
-run-pipeline.py <mode> [--var NAME=value]... [--var-file <path>]... [--plan] <file> [script args...]
+bin/run-pipeline.py <mode> [--var NAME=value]... [--var-file <path>]... [--plan] <file> [script args...]
 ```
+
+It runs on the host, with Python 3.12+ and `pyyaml` ([0039](../decisions/0039-host-side-orchestrator.md)). Without `--plan`, the wrapper also passes `--project <project> --run-dir <run-dir> --workspace <dir>` and the `--image`, `--packages`, `--cpus` and `--memory` options of §2.
 
 - Without `--plan`: validates, prints the plan as text (§5.3), then runs it (exit codes §4).
 - With `--plan`: validates and prints the plan JSON below on stdout, then exits: 0 when `valid` is true, 3 when false. Nothing runs, and no Docker is needed. Messages for humans go to stderr.
@@ -138,7 +140,7 @@ run-pipeline.py <mode> [--var NAME=value]... [--var-file <path>]... [--plan] <fi
 {
   "schemaVersion": 1,
   "mode": "pipeline | steps | script",
-  "source": "/__w/_ci/input/pipeline.full.yml",
+  "source": "/home/me/repo/build/pipeline.full.yml",
   "valid": true,
   "errors": [
     {
@@ -220,7 +222,7 @@ Before running, the runner prints the plan, then streams step output, then print
   Result: Failed
 ```
 
-`<run-dir>/sandbox/summary.json` holds the same data:
+`<run-dir>/_ci/summary.json` holds the same data:
 
 ```json
 { "result": "Failed", "exitCode": 1,
@@ -229,7 +231,7 @@ Before running, the runner prints the plan, then streams step output, then print
 
 ## 6. Job file and job result
 
-The contract between the pipeline loop (pipeline-mode) and the job runner (runner-exec). The pipeline loop writes the job file; `run-job.py` runs it and writes the result.
+The contract between the pipeline loop (pipeline-mode, on the host) and the job runner (runner-exec, in the job's container). The pipeline loop writes the job file into `<run-dir>/_ci/jobs/<job id>/`, mounted at `/__w/_ci/job`; `run-job.py` runs it and writes the result next to it.
 
 ```text
 run-job.py <job.json> <result.json>
@@ -240,6 +242,7 @@ Job file: one job object from §5.1, plus:
 ```json
 {
   "job": { "...": "one element of stages[].jobs[] from §5.1" },
+  "checkout": "self | none",
   "variables": { "Configuration": "Release", "Build.Compile.stepName.out": "x" },
   "secrets": ["Token"],
   "directories": { "sources": "/__w/1/s", "artifacts": "/__w/1/a", "binaries": "/__w/1/b", "temp": "/__w/_temp" },
@@ -284,17 +287,18 @@ services:
     networks: [sandbox-internal]
     depends_on: { proxy: { condition: service_healthy } }
     cap_drop: [NET_ADMIN, NET_RAW]
+    cpus: ${CI_SANDBOX_CPUS:-2}
+    mem_limit: ${CI_SANDBOX_MEMORY:-7g}
     volumes:
-      - ${CI_SANDBOX_WORKSPACE}:/__w/1/s
-      - ${CI_SANDBOX_INPUT_DIR}:/__w/_ci/input:ro
-      - ${CI_SANDBOX_RUN_DIR}/sandbox:/__w/_ci/run
-      - ${CI_SANDBOX_RUN_DIR}/artifacts:/__w/1/a
+      - ${CI_SANDBOX_WORKSPACE}:/__w/_ci/source:ro
+      - ${CI_SANDBOX_JOB_DIR}:/__w/_ci/job
+      - ${CI_SANDBOX_ARTIFACTS_DIR}:/__w/1/a
 networks:
   sandbox-internal: { internal: true }
   egress: {}
 ```
 
-Invariants (architecture §7, HR3, HR7): the sandbox is on `sandbox-internal` only; no `privileged`, no added capabilities, no Docker socket, no `network_mode`. Only the proxy is on `egress`.
+`name: ci-sandbox` is the default; each run overrides it with `-p <project>` (§1). Invariants (architecture §7, HR3, HR7): the sandbox is on `sandbox-internal` only; no `privileged`, no added capabilities, no Docker socket, no `network_mode`; the workspace is mounted only read-only, and never at `/__w/1/s` (checked by `scripts/check-conventions.sh`). Only the proxy is on `egress`.
 
 ## 8. Allowlist file
 
@@ -339,20 +343,20 @@ It prints nothing when nothing was blocked, and always exits 0. The wrapper prin
 
 ## 10. Run folder and logs
 
-One folder per run, `<run-dir>`. Its location is **Open: host-wrapper** (RSR-0045 and RSR-0047 would make it `runs/<repo>/<n>/` in the ci-sandbox checkout, git-ignored). Its layout:
+One folder per run, `<run-dir>` = `runs/<repo>/<n>/` in the ci-sandbox checkout, git-ignored ([0053](../decisions/0053-run-folders-grouped-by-repository.md)). `<repo>` is `--repo <name>`, or else the name of the workspace's git repository, made safe for a folder name; `<n>` is that repository's highest number plus one. The wrapper prints the folder at the start and in the summary. Nothing is deleted automatically. Its layout:
 
 ```text
 <run-dir>/
 ├── run.json          written by the wrapper: mode, input, workspace, image, project, start/end times, exitCode
-├── output.log        everything the sandbox printed (stdout and stderr, in order)
+├── output.log        everything the run printed (stdout and stderr, in order)
 ├── blocked.txt       the blocked-host report (§9); empty when nothing was blocked
 ├── proxy/
 │   └── access.log    §9
-├── sandbox/          mounted at /__w/_ci/run
+├── _ci/
 │   ├── plan.json     §5.1
 │   ├── summary.json  §5.3
-│   └── jobs/<job id>/job.json, result.json   §6
-└── artifacts/        mounted at /__w/1/a
+│   └── jobs/<job id>/job.json, result.json   §6; mounted at that job's /__w/_ci/job
+└── <job id>/         one per job, named after its stage and job; mounted at that job's /__w/1/a
 ```
 
 ```json

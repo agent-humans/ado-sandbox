@@ -4,7 +4,7 @@ Status: Draft   Wave: 1   Depends on: shared-files, interfaces §4, interfaces �
 
 ## Goal
 
-Build the runner's front half: `run-pipeline.py` loads the input for all three modes, validates it, rejects every non-bash step and unexpanded template before anything runs, and prints the plan. With `--plan` it prints the plan JSON of interfaces §5 and stops, with no Docker. Planning includes stage and job order from `dependsOn`, and the expansion of `strategy: matrix`, `parallel` and `deployment` `runOnce` jobs, because those decide what the plan shows.
+Build the runner's front half: `bin/run-pipeline.py`, on the host ([0039](../decisions/0039-host-side-orchestrator.md)), loads the input for all three modes, validates it, rejects every non-bash step and unexpanded template before anything runs, and prints the plan. With `--plan` it prints the plan JSON of interfaces §5 and stops, with no Docker. Planning includes stage and job order from `dependsOn`, and the expansion of `strategy: matrix`, `parallel` and `deployment` `runOnce` jobs, because those decide what the plan shows.
 
 ## Scope
 
@@ -17,11 +17,11 @@ Out: running steps, variables, conditions and logging commands (runner-exec); ru
 
 ## Owns
 
-- `sandbox/run-pipeline.py`
-- `sandbox/runner/__init__.py`
-- `sandbox/runner/load.py`
-- `sandbox/runner/validate.py`
-- `sandbox/runner/plan.py`
+- `bin/run-pipeline.py`
+- `bin/runner/__init__.py`
+- `bin/runner/load.py`
+- `bin/runner/validate.py`
+- `bin/runner/plan.py`
 - `tests/runner-plan-test.bats`
 - `tests/fixtures/runner-plan/**`
 
@@ -29,7 +29,7 @@ Out: running steps, variables, conditions and logging commands (runner-exec); ru
 
 - CLI, plan JSON schema, error codes and text plan: interfaces §5.1 to §5.3. Exit codes: interfaces §4 (0, 2, 3, 4).
 - Python 3.12+, standard library and `pyyaml` only (`AGENTS.md` Conventions). No network, no package installs.
-- Tests call `python3 sandbox/run-pipeline.py <mode> --plan <fixture>` on the host and inspect the JSON with `python3 -c` or `jq`.
+- Tests call `python3 bin/run-pipeline.py <mode> --plan <fixture>` on the host ([0050](../decisions/0050-tests-run-on-host.md)); the host has Python 3.12+ and `pyyaml` and inspect the JSON with `python3 -c` or `jq`.
 
 ## Acceptance
 
@@ -44,7 +44,7 @@ Out: running steps, variables, conditions and logging commands (runner-exec); ru
 9. An unknown key gives `unsupported-key` naming the key and its path.
 10. `checkout: self` and `checkout: none` are planned as `checkout` steps; `checkout: other` gives `unsupported-checkout`.
 11. `pool`, `trigger`, `pr`, `schedules`, `resources.pipelines` and `lockBehavior` are listed in `ignored` and are not errors.
-12. A job with `container:` or `services:` gives `container-job` or `services`.
+12. A job with `container:` or `services:` gives `container-job` or `services`, and a pipeline-level `resources.containers` entry that a job uses gives `container-job` naming `resources.containers` ([0049](../decisions/0049-reject-container-jobs-and-services.md)).
 13. A variable `group:` with no `--var` or `--var-file` value gives `variable-group`; with the values given, it is valid.
 14. Stages are ordered by `dependsOn`, ties in document order; jobs within a stage likewise.
 15. A `dependsOn` naming a missing stage or job gives `unknown-dependency`; a cycle gives `dependency-cycle`; a repeated name gives `duplicate-name`.
@@ -74,11 +74,12 @@ Out: running steps, variables, conditions and logging commands (runner-exec); ru
 
 - [0011](../decisions/0011-fully-built-yaml-primary-input.md)
 - [0012](../decisions/0012-bash-only-steps.md)
-- [0014](../decisions/0014-one-container-per-run.md) (Proposed)
+- [0039](../decisions/0039-host-side-orchestrator.md)
+- [0045](../decisions/0045-ado-only-until-second-format.md)
+- [0048](../decisions/0048-document-full-yaml-download.md)
+- [0049](../decisions/0049-reject-container-jobs-and-services.md)
+- [0050](../decisions/0050-tests-run-on-host.md)
 
 ## Open
 
-1. **Where the runner lives.** RSR-0033 (pending merge) moves planning and orchestration to the host as `bin/run-pipeline.py`, with `sandbox/run-job.py` in each container. If it merges, this spec's Owns become `bin/run-pipeline.py` and `bin/runner/**`. Build against the in-container layout until then?
-2. **Ignored versus rejected keys.** Architecture §4.3's feature table ignores `lockBehavior`, but its runner rules list doesn't. Which job-level keys are ignored rather than rejected: `pool`, `workspace`, `uses`, `templateContext`, `cancelTimeoutInMinutes`?
-3. **`resources.containers`.** RSR-0043 (pending merge) also rejects pipeline-level `resources.containers` used by a job. Add it to acceptance 12?
-4. **pyyaml on the host.** These tests run on the host. The macOS machine has no pyyaml (progress.md "Awaiting" item 7). Install it there, or run the `--plan` tests in the sandbox image?
+1. **Ignored versus rejected keys.** Architecture §4.3's feature table ignores `lockBehavior`, but its runner rules list doesn't. Which job-level keys are ignored rather than rejected: `pool`, `workspace`, `uses`, `templateContext`, `cancelTimeoutInMinutes`?
