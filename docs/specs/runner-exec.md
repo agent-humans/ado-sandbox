@@ -4,7 +4,7 @@ Status: Draft   Wave: 2   Depends on: runner-plan, sandbox-image, interfaces §4
 
 ## Goal
 
-Run one planned job: `run-job.py` reads a job file (interfaces §6), runs its `bash` steps one at a time as `bash --noprofile --norc -e -o pipefail` scripts, honoring every step property, expanding `$(var)`, evaluating step conditions, parsing `##vso` logging commands, and writes the job result with its output variables. This is the step-running half of architecture §11 step 6; the job loop is pipeline-mode.
+Run one planned job: `run-job.py` reads a job file (interfaces §6), runs its `bash` steps one at a time as `bash --noprofile --norc -e -o pipefail` scripts, honoring every step property, expanding `$(var)`, evaluating step conditions, parsing `##vso` logging commands, and writes the job result with its output variables. This is the step-running half of architecture §11 step 6, and it runs inside each job's fresh container ([0038](../decisions/0038-fresh-container-per-job.md), [0039](../decisions/0039-host-side-orchestrator.md)); the job loop is pipeline-mode, on the host.
 
 ## Scope
 
@@ -14,13 +14,14 @@ In:
 - `$(var)` macro expansion in step bodies; step-scoped job variables (`SYSTEM_JOBNAME`, `AGENT_JOBNAME`, `SYSTEM_JOBDISPLAYNAME`) exported as environment variables in ADO's upper-case, `.`-to-`_` form.
 - The condition expression evaluator for the whole grammar in architecture §4.3, given a context; pipeline-mode reuses it for stage and job conditions.
 - Logging commands: `##vso[task.setvariable]` (with `isOutput`, `isSecret`, `isReadOnly`), `##vso[task.logissue]`, `##vso[task.complete]`; readable `##[group]`, `##[endgroup]`, `##[error]`, `##[warning]`, `##[section]`.
-- `checkout: self` (no-op on the mounted workspace) and `checkout: none` (leaves `/__w/1/s` alone).
+- `checkout: self` (no-op: `entrypoint.sh` has already copied the workspace into `/__w/1/s`) and `checkout: none` (no-op: `/__w/1/s` was left empty; the job file's `checkout` field, interfaces §3 and §6, [0040](../decisions/0040-fresh-workspace-copy-per-job.md)).
 
 Out: loading, validating and planning (runner-plan); the job loop, stage and job conditions, dependency outputs between jobs, the run summary (pipeline-mode); predefined run-level variables (sandbox-image's `ado-env.sh`).
 
 ## Owns
 
 - `sandbox/run-job.py`
+- `sandbox/runner/__init__.py`
 - `sandbox/runner/job.py`
 - `sandbox/runner/expand.py`
 - `sandbox/runner/conditions.py`
@@ -31,7 +32,7 @@ Out: loading, validating and planning (runner-plan); the job loop, stage and job
 ## Interface
 
 - `run-job.py <job.json> <result.json>`; schemas and exit codes in interfaces §6.
-- Python API for pipeline-mode: `runner.conditions.evaluate(expr: str, context: dict) -> bool`, where `context` has `variables`, `dependencies`, `stageDependencies` and the current `status` (`Succeeded`, `SucceededWithIssues`, `Failed`, `Canceled`).
+- Python API for pipeline-mode, imported on the host from `sandbox/runner/` (runner-plan's Interface): `runner.conditions.evaluate(expr: str, context: dict) -> bool`, where `context` has `variables`, `dependencies`, `stageDependencies` and the current `status` (`Succeeded`, `SucceededWithIssues`, `Failed`, `Canceled`).
 - Step output is streamed line by line to stdout as it is produced, with logging commands rendered (interfaces §5.3 step headers).
 - Tests run `run-job.py` on the host with temporary `directories`, and in the image as `vsts` for the docker-tagged cases.
 

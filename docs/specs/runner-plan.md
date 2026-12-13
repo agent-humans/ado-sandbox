@@ -11,17 +11,17 @@ Build the runner's front half: `bin/run-pipeline.py`, on the host ([0039](../dec
 In:
 
 - The CLI in interfaces §5, mode handling (`steps` and `script` become one stage and one job), YAML loading, validation with every error collected, planning and ordering, the JSON and text plan.
-- Dispatch after a valid plan, without `--plan`: call `runner.pipeline.run(plan, options)` (pipeline-mode). If that module isn't installed yet, exit 4 with `run-pipeline: execution isn't built yet`.
+- Dispatch after a valid plan, without `--plan`: call `orchestrator.pipeline.run(plan, options)` (pipeline-mode). If that module isn't installed yet, exit 4 with `run-pipeline: execution isn't built yet`.
 
 Out: running steps, variables, conditions and logging commands (runner-exec); running jobs in order, job conditions, output variables, the summary (pipeline-mode); the end-to-end fixtures (fixtures).
 
 ## Owns
 
 - `bin/run-pipeline.py`
-- `bin/runner/__init__.py`
-- `bin/runner/load.py`
-- `bin/runner/validate.py`
-- `bin/runner/plan.py`
+- `bin/orchestrator/__init__.py`
+- `bin/orchestrator/load.py`
+- `bin/orchestrator/validate.py`
+- `bin/orchestrator/plan.py`
 - `tests/runner-plan-test.bats`
 - `tests/fixtures/runner-plan/**`
 
@@ -29,6 +29,7 @@ Out: running steps, variables, conditions and logging commands (runner-exec); ru
 
 - CLI, plan JSON schema, error codes and text plan: interfaces §5.1 to §5.3. Exit codes: interfaces §4 (0, 2, 3, 4).
 - Python 3.12+, standard library and `pyyaml` only (`AGENTS.md` Conventions). No network, no package installs.
+- The host-side modules are the package `bin/orchestrator/`, not `runner`, so they don't clash with the job runner's package `sandbox/runner/`. `bin/run-pipeline.py` puts the checkout's `bin/` and `sandbox/` folders on `sys.path`, so host code can also import `runner.conditions` and `runner.expand` (runner-exec).
 - Tests call `python3 bin/run-pipeline.py <mode> --plan <fixture>` on the host ([0050](../decisions/0050-tests-run-on-host.md)); the host has Python 3.12+ and `pyyaml` and inspect the JSON with `python3 -c` or `jq`.
 
 ## Acceptance

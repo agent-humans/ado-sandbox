@@ -4,32 +4,33 @@ Status: Draft   Wave: 3   Depends on: runner-exec, compose-network, host-wrapper
 
 ## Goal
 
-Run a whole plan: `runner.pipeline.run` takes the plan from runner-plan and runs its jobs one at a time in plan order, evaluating stage and job conditions against earlier results, layering variables, passing output variables between jobs and stages, resetting per-job folders, and printing the summary with the right exit code. Then prove the primary goal: every pipeline in `examples/pipelines/` runs end to end through `run-sandbox` and matches its expected result. This is architecture §11 step 7 and the "Done means" line.
+Run a whole plan, on the host ([0039](../decisions/0039-host-side-orchestrator.md)): `orchestrator.pipeline.run` takes the plan from runner-plan and runs its jobs one at a time in plan order, evaluating stage and job conditions against earlier results, layering variables, passing output variables between jobs and stages, starting a fresh container per job, and printing the summary with the right exit code. Then prove the primary goal: every pipeline in `examples/pipelines/` runs end to end through `run-sandbox` and matches its expected result. This is architecture §11 step 7 and the "Done means" line.
 
 ## Scope
 
 In:
 
-- The job loop for all three modes, stage and job conditions (using runner-exec's evaluator), `dependencies.<job>.result`, `dependencies.<job>.outputs['<step>.<var>']`, `stageDependencies.<stage>.<job>.outputs[...]`, variable resolution order (architecture §4.3), `--var` and `--var-file`, per-job folder reset, job files and results under `/__w/_ci/run/jobs/` (interfaces §6), `plan.json`, `summary.json` and the text summary (interfaces §5.3).
+- The job loop for all three modes, stage and job conditions (using runner-exec's evaluator), `dependencies.<job>.result`, `dependencies.<job>.outputs['<step>.<var>']`, `stageDependencies.<stage>.<job>.outputs[...]`, variable resolution order (architecture §4.3), `--var` and `--var-file`, a fresh container per job with its own workspace copy ([0038](../decisions/0038-fresh-container-per-job.md), [0040](../decisions/0040-fresh-workspace-copy-per-job.md)), job files and results under `<run-dir>/_ci/jobs/` (interfaces §6), `plan.json`, `summary.json` and the text summary (interfaces §5.3).
 - `tests/pipeline-test.bats`: every fixture pair in interfaces §12, run through `bin/run-sandbox` with real Docker.
-- The job isolation model, once Open 1 is decided.
+- Rejecting nothing new: `container:`, `services:` and `resources.containers` are already rejected by runner-plan ([0049](../decisions/0049-reject-container-jobs-and-services.md)).
 
 Out: planning, ordering and matrix expansion (runner-plan); running steps (runner-exec); the wrapper (host-wrapper); the fixtures themselves (fixtures).
 
 ## Owns
 
-- `sandbox/runner/pipeline.py`
-- `sandbox/runner/report.py`
+- `bin/orchestrator/pipeline.py`
+- `bin/orchestrator/report.py`
 - `tests/pipeline-mode-test.bats`
 - `tests/pipeline-test.bats`
 - `tests/fixtures/pipeline-mode/**`
 
 ## Interface
 
-- Python API called by `run-pipeline.py`: `runner.pipeline.run(plan: dict, options: dict) -> int`, returning an interfaces §4 exit code; `options` holds `vars`, `var_files` and `run_dir`.
-- Job files and results: interfaces §6, one folder per job id under `/__w/_ci/run/jobs/`.
+- Python API called by `bin/run-pipeline.py`: `orchestrator.pipeline.run(plan: dict, options: dict) -> int`, returning an interfaces §4 exit code; `options` holds `vars`, `var_files`, `run_dir`, `project`, `workspace`, `image`, `packages`, `cpus` and `memory`.
+- For each job it writes `job.json` into `<run-dir>/_ci/jobs/<job id>/`, starts the job's fresh container as in interfaces §3, waits for it, and reads `result.json`. Only output variables pass between jobs.
+- Job files and results: interfaces §6, one folder per job id under `<run-dir>/_ci/jobs/`; each job's artifacts in `<run-dir>/<job id>/` (interfaces §10).
 - Output: the text summary and `summary.json` in interfaces §5.3.
-- `tests/pipeline-mode-test.bats` runs `run-pipeline.py` in the image (no proxy needed); `tests/pipeline-test.bats` uses host-wrapper's `run_sandbox` helper with real Docker.
+- `tests/pipeline-mode-test.bats` runs `bin/run-pipeline.py` on the host against the image, with an empty allowlist ([0050](../decisions/0050-tests-run-on-host.md)); `tests/pipeline-test.bats` uses host-wrapper's `run_sandbox` helper with real Docker.
 
 ## Acceptance
 
@@ -46,11 +47,12 @@ Out: planning, ordering and matrix expansion (runner-plan); running steps (runne
 11. Matrix jobs' outputs are addressed by their planned names (`Test_linux`).
 12. Variables resolve in the order of architecture §4.3: a job variable overrides a stage variable, which overrides a pipeline variable; `--var` overrides all three.
 13. `--var-file` (a YAML mapping) supplies a variable group's values.
-14. `/__w/1/a`, `/__w/1/b` and `/__w/_temp` are empty at the start of each job.
+14. Each job starts in a fresh container: software one job installs with `sudo` is missing in the next, a change one job makes to `/__w/1/s` is missing in the next, `/__w/1/a`, `/__w/1/b` and `/__w/_temp` are empty at the start of each job, and the host workspace is unchanged after the run (HR7, [0038](../decisions/0038-fresh-container-per-job.md), [0040](../decisions/0040-fresh-workspace-copy-per-job.md)).
 15. The summary lists every job with result and duration, and the exit code is 0 only for `Succeeded` and `SucceededWithIssues`.
-16. `summary.json` and every job's `job.json` and `result.json` exist in `<run-dir>/sandbox/` after the run.
+16. `summary.json` and every job's `job.json` and `result.json` exist in `<run-dir>/_ci/` after the run.
 17. A `deployment` job runs its flattened hook steps, and its environment is recorded, not contacted.
 18. The `synthetic-blocked` pipeline's report names its unlisted host.
+19. Each job's `/__w/1/a` content is kept in `<run-dir>/<job id>/` after the run, and is not visible to later jobs.
 
 ## Stress cases
 
@@ -66,10 +68,14 @@ Out: planning, ordering and matrix expansion (runner-plan); running steps (runne
 
 - [0011](../decisions/0011-fully-built-yaml-primary-input.md)
 - [0012](../decisions/0012-bash-only-steps.md)
-- [0014](../decisions/0014-one-container-per-run.md) (Proposed)
+- [0038](../decisions/0038-fresh-container-per-job.md) (rejects [0014](../decisions/0014-one-container-per-run.md))
+- [0039](../decisions/0039-host-side-orchestrator.md)
+- [0040](../decisions/0040-fresh-workspace-copy-per-job.md)
+- [0049](../decisions/0049-reject-container-jobs-and-services.md)
+- [0050](../decisions/0050-tests-run-on-host.md)
+- [0053](../decisions/0053-run-folders-grouped-by-repository.md)
 
 ## Open
 
-1. **Job isolation.** 0014 (Proposed) runs all jobs in one container; RSR-0032, RSR-0033 and RSR-0034 (pending merge) give each job a fresh container started by a host-side orchestrator, with a fresh workspace copy, and only output variables passing between jobs. That changes this spec's Owns (the loop moves to `bin/`) and acceptance 14. Which model is built?
-2. **Results fidelity.** Should acceptance 3 compare against results recorded from real ADO runs (fixtures Open 3)?
-3. **Variable files.** Is a YAML mapping the right `--var-file` format, or `NAME=value` lines like a `.env` file?
+1. **Results fidelity.** Should acceptance 3 compare against results recorded from real ADO runs (fixtures Open 3)?
+2. **Variable files.** Is a YAML mapping the right `--var-file` format, or `NAME=value` lines like a `.env` file?

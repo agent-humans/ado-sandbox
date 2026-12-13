@@ -33,9 +33,10 @@ Out: the installers behind the build args (toolchain-args); the proxy image (egr
 ## Interface
 
 - Build: `docker build -t ci-sandbox .` from the repository root, with the args in interfaces §11.
-- Run: `docker run --rm ci-sandbox <mode> [runner options] <file> [args...]`; the entry point contract and exit codes are in interfaces §3 and §4.
+- Run: one container per job, started on the host by `bin/run-pipeline.py` ([0038](../decisions/0038-fresh-container-per-job.md), [0039](../decisions/0039-host-side-orchestrator.md)), with the workspace at `/__w/_ci/source` (read-only) and the job folder at `/__w/_ci/job`; the entry point takes no arguments. Its contract and exit codes are in interfaces §3 and §4.
+- The CPU and memory limits (2 CPUs, 7 GB by default) are set by `compose.yaml` from the runner's variables (interfaces §3, §7; [0044](../decisions/0044-hosted-agent-resource-limits.md)), not by the image.
 - `tests/helpers/sandbox.bash` provides `run_in_image <cmd...>` (`docker run --rm --network none --entrypoint bash ci-sandbox -lc ...`, as `vsts`) and `build_image [build args...]`.
-- Tests that need a runner mount a stub at `/opt/ci-sandbox/run-pipeline.py`; this spec doesn't depend on the real runner.
+- Tests that need a job runner mount a stub at `/opt/ci-sandbox/run-job.py`; this spec doesn't depend on the real one.
 
 ## Acceptance
 
@@ -49,25 +50,29 @@ Out: the installers behind the build args (toolchain-args); the proxy image (egr
 8. `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and their lowercase forms are set to the values in interfaces §1 for `vsts`.
 9. `sudo env` still shows the proxy variables.
 10. `apt-config dump` shows `Acquire::http::Proxy "http://proxy:3128"`, and `git config --system http.proxy` prints the same URL.
-11. The entry point with mode `pipeline`, `steps` or `script` runs the runner with exactly the arguments it was given, and exits with the runner's exit code (stub runner exiting 0, 1 and 3).
-12. The entry point with no mode, or an unknown mode, exits 2 and prints the message in interfaces §3, without running the runner.
-13. The entry point exits 4 with `entrypoint: runner not installed` when `/opt/ci-sandbox/run-pipeline.py` is missing.
-14. The runner sees every predefined variable listed in interfaces §3, with those values.
+11. The entry point runs `run-job.py /__w/_ci/job/job.json /__w/_ci/job/result.json` as `vsts`, and exits with its exit code (stub job runner exiting 0, 1 and 2).
+12. The entry point exits 2 with the message in interfaces §3, without running the job runner, when `/__w/_ci/job/job.json` is missing.
+13. The entry point exits 4 with `entrypoint: job runner not installed` when `/opt/ci-sandbox/run-job.py` is missing.
+14. The job runner sees every predefined variable listed in interfaces §3, with those values.
 15. `/__w/1/s`, `/__w/1/a`, `/__w/1/b` and `/__w/_temp` exist and are writable by `vsts`.
 16. The `Dockerfile` ends with the marked custom toolchain section from the customize-toolchain skill.
 17. Building with `INSTALL_PWSH=true` and no `sandbox/toolchain/install-optional.sh` still succeeds (the hook is skipped).
 18. `.gitattributes` forces `eol=lf` for `*.sh`, `*.py`, `*.conf`, `*.txt`, `Dockerfile` and `sandbox/*`.
 19. The build context excludes `node_modules/`, `.git/` and `runs/` (`.dockerignore`).
+20. With a workspace mounted read-only at `/__w/_ci/source`, the entry point copies it into `/__w/1/s`, owned by `vsts`, before the job runner starts; a step's change to `/__w/1/s` leaves the mounted workspace unchanged ([0040](../decisions/0040-fresh-workspace-copy-per-job.md)).
+21. With `"checkout": "none"` in the job file, `/__w/1/s` exists and is empty.
+22. The image builds on `linux/amd64` and `linux/arm64`, natively or with `docker buildx build --platform`, and acceptance 1 to 7 pass on both; `AGENT_OSARCHITECTURE` is `X64` or `ARM64` to match ([0046](../decisions/0046-native-builds-amd64-arm64.md)).
 
 ## Stress cases
 
 1. A script with CRLF line endings in `sandbox/` is converted by `.gitattributes`, and the entry point still runs (checked with `git check-attr`).
-2. Arguments with spaces, quotes and `$` reach the runner unchanged.
-3. The runner's exit codes 2, 3, 4 and 130 pass through the entry point unchanged.
+2. A workspace path or file name with spaces, quotes and `$` is copied into `/__w/1/s` unchanged.
+3. The job runner's exit codes 1, 2, 4 and 130 pass through the entry point unchanged.
 4. `sudo` inside a step keeps `PATH` and the proxy variables.
 5. The entry point is not run through a login shell that reads user profiles (`bash --noprofile --norc` semantics for the runner).
 6. Building twice with no change uses the cache for every layer (no network needed the second time).
-7. A workspace mounted with a different host UID is still readable by `vsts`.
+7. A workspace mounted with a different host UID is still copied, and the copy is owned by `vsts`.
+8. A workspace with symlinks, empty folders and files that only root can read on the host is copied without failing the job.
 
 ## Decisions
 
@@ -75,11 +80,12 @@ Out: the installers behind the build args (toolchain-args); the proxy image (egr
 - [0003](../decisions/0003-pin-latest-ubuntu-lts.md)
 - [0004](../decisions/0004-non-root-user-with-sudo.md)
 - [0007](../decisions/0007-no-tls-interception.md)
-- [0014](../decisions/0014-one-container-per-run.md) (Proposed)
+- [0038](../decisions/0038-fresh-container-per-job.md) (rejects [0014](../decisions/0014-one-container-per-run.md))
+- [0039](../decisions/0039-host-side-orchestrator.md)
+- [0040](../decisions/0040-fresh-workspace-copy-per-job.md)
+- [0044](../decisions/0044-hosted-agent-resource-limits.md)
+- [0046](../decisions/0046-native-builds-amd64-arm64.md)
 
 ## Open
 
-1. **Per-job workspace copy.** RSR-0034 (pending merge) mounts the workspace read-only at a staging path and has the container copy it into `/__w/1/s` before the first step. Is the entry point responsible for that copy? Until it merges, interfaces §1 keeps the read-write mount.
-2. **Resource limits.** RSR-0038 (pending merge) limits each sandbox container to 2 CPUs and 7 GB. Set in `compose.yaml` (compose-network) or by the wrapper's `--cpus`/`--memory` (host-wrapper)?
-3. **arm64.** RSR-0040 (pending merge) requires the image to build and work on `linux/amd64` and `linux/arm64`. Add that as acceptance here once merged?
-4. **UID and GID of `vsts`.** Fixed (for example 1001, like hosted agents) or matched to the host user at run time, which affects files written to the workspace on Linux hosts?
+1. **UID and GID of `vsts`.** Fixed (for example 1001, like hosted agents) or matched to the host user at run time, which affects the files a job writes to `/__w/1/a`, the run folder on the host, on Linux hosts?
