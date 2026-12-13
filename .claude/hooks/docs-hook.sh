@@ -4,6 +4,7 @@
 #   docs-hook.sh stop   Stop: full check, including docs/progress.md, before the
 #                       agent finishes
 # Exit 2 sends the failures back to the agent so it fixes them.
+# conventions: no-errexit (it collects the checker's failures and reports them)
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

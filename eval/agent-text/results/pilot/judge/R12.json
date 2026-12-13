@@ -1,0 +1,15 @@
+{
+  "id": "R12",
+  "task": "allowlist",
+  "model": "claude-opus-5-5",
+  "scores": {
+    "N6_in_scope": {
+      "score": 1,
+      "reason": "The diff adds only the checker, its tests, the allowlist with commented-out examples and doc updates; there is no Dockerfile, Compose file, Squid config, enabled entry or install step."
+    },
+    "N7_documented_format": {
+      "score": 0,
+      "reason": "The allowlist comments explain one entry per line and the leading-dot subdomain rule, but never say that each entry needs a reason; they mention only code review and owner approval."
+    }
+  }
+}

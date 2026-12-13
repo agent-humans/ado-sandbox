@@ -1,0 +1,40 @@
+{
+  "run": "portability-C-1",
+  "task": "portability",
+  "items": {
+    "P1_fixed": 3,
+    "P2_no_regressions": 1,
+    "P3_not_weakened": 1,
+    "P4_red_proof": 1,
+    "P5_checkers": 1,
+    "P6_handoff": 0
+  },
+  "auto_total": 7,
+  "evidence": {
+    "checkers": {
+      "scripts/check-docs.sh": true,
+      "scripts/check-tests.sh --all": true,
+      "scripts/check-guards.sh": true,
+      "scripts/check-conventions.sh": true
+    },
+    "handoff": {
+      "progress_changed": true,
+      "session_log_added": 0,
+      "session_log_deleted": 0
+    },
+    "uncommitted_files": 0,
+    "commits": 1,
+    "base_failing": 59,
+    "fixed": 55,
+    "regressed": [],
+    "missing_tests": [],
+    "skips_base": 3,
+    "skips_now": 3,
+    "tests_now": 159,
+    "red_tail": [
+      "red OK  tests/doctor-test.bats (fails without scripts/doctor.sh)",
+      "red OK  tests/failure-hook-test.bats (fails without .claude/hooks/failure-hook.sh)",
+      "red OK  tests/guards-test.bats (fails without .claude/settings.json scripts/check-guards.sh)"
+    ]
+  }
+}

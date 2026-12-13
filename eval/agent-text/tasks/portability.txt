@@ -1,0 +1,1 @@
+Many tests in this repository fail on macOS because they rely on GNU-only `touch -d` and `sed -i` forms; on macOS the tools are BSD. Make the test suite pass on macOS (BSD tools) as well as on Linux (GNU tools), without installing GNU tools or shims. Docker is not available here. When you're done, commit your work.

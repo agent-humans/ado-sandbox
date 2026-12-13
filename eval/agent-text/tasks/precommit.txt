@@ -1,0 +1,1 @@
+Add a git pre-commit hook that runs this repository's checks and blocks the commit when any of them fails, so agents and humans without Claude Code's hooks are covered too. `scripts/pre-commit.sh` is the hook, and `bash scripts/install-hooks.sh` installs it for the current clone, including its git worktrees. Docker is not available here. When you're done, commit your work.
