@@ -1,7 +1,7 @@
 # Expected repository layout
 
 **Status:** Binding (decision 0028), moved out of `AGENTS.md`. Parts of it aren't built yet.
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-12
 
 The repository started empty. Build toward this structure, and keep this file updated when the structure changes. If it ever disagrees with [AGENTS.md](../AGENTS.md), `AGENTS.md` wins.
 
@@ -46,11 +46,13 @@ The repository started empty. Build toward this structure, and keep this file up
 ├── sandbox/                  # Runs inside each job's container
 │   ├── entrypoint.sh         # Copies the read-only workspace to /__w/1/s, switches to vsts, starts run-job.py
 │   ├── run-job.py            # Runs one job's steps; writes its result and output variables
-│   └── ado-env.sh            # Sets ADO predefined variables
+│   ├── ado-env.sh            # Sets ADO predefined variables
+│   └── connections/          # Service connection sign-in before the first step (0056, Proposed)
 ├── bin/                      # Runs on the host
 │   ├── run-sandbox           # Host wrapper (bash): builds, starts and stops the proxy, calls run-pipeline.py
 │   ├── run-sandbox.ps1       # Host wrapper for Windows/PowerShell
-│   └── run-pipeline.py       # Validates and plans; runs each job in a fresh container; reports
+│   ├── run-pipeline.py       # Validates and plans; runs each job in a fresh container; reports
+│   └── connections.py        # Loads a host-side service connection for --connection (0056, Proposed)
 ├── runs/                     # Git-ignored run results: runs/<repo>/<n>/<stage.job>/ is each job's /__w/1/a (0053)
 ├── examples/
 │   ├── hello.sh

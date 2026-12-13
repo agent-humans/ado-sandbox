@@ -34,3 +34,7 @@ Every branch that adds a decision edits the same shared registries: the index in
 <!-- Append only. Add a new line for each status change; never edit lines above. -->
 
 - 2026-12-12: Accepted
+
+## Addendum 2026-12-12
+
+Correction: "This record is the last numbered one" in Decision 1 is a slip. As the Consequences say, a decision recorded before the shared-files spec builds the date-and-slug scheme still takes the next number; [0056](0056-local-service-connections-for-az.md) did. The last numbered record is the last one recorded before that spec merges. This addendum changes nothing in the decision.

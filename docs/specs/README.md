@@ -14,6 +14,7 @@ One spec per buildable component, written as a contract for an agent task ([0054
 | egress-proxy | Draft | 1 | shared-files | `proxy/Dockerfile`, `proxy/squid.conf`, `proxy/start.sh`, `proxy/blocked-report.sh`, `proxy/health.sh`, `network/allowlist.txt`, `tests/proxy-test.bats`, `tests/fixtures/proxy/**` |
 | runner-plan | Draft | 1 | shared-files | `bin/run-pipeline.py`, `bin/orchestrator/__init__.py`, `bin/orchestrator/load.py`, `bin/orchestrator/validate.py`, `bin/orchestrator/plan.py`, `tests/runner-plan-test.bats`, `tests/fixtures/runner-plan/**` |
 | fixtures | Draft | 1 | shared-files | `examples/**`, `tests/fixtures/pipelines/**`, `tests/fixtures-test.bats` |
+| service-connections | Draft | 1 | shared-files | `bin/connections.py`, `sandbox/connections/**`, `tests/service-connections-test.bats`, `tests/fixtures/service-connections/**` |
 | compose-network | Draft | 2 | sandbox-image, egress-proxy | `compose.yaml`, `tests/network-test.bats`, `tests/helpers/network.bash`, `tests/fixtures/network/**` |
 | runner-exec | Draft | 2 | runner-plan, sandbox-image | `sandbox/run-job.py`, `sandbox/runner/__init__.py`, `sandbox/runner/job.py`, `sandbox/runner/expand.py`, `sandbox/runner/conditions.py`, `sandbox/runner/logcmd.py`, `tests/runner-exec-test.bats`, `tests/fixtures/runner-exec/**` |
 | host-wrapper | Draft | 2 | sandbox-image, egress-proxy | `bin/run-sandbox`, `tests/wrapper-test.bats`, `tests/helpers/wrapper.bash`, `tests/fixtures/wrapper/**`, `.gitignore` |

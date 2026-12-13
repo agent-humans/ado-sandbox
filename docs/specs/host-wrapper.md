@@ -1,6 +1,6 @@
 # Host wrapper
 
-Status: Draft   Wave: 2   Depends on: sandbox-image, egress-proxy, interfaces §1, interfaces §2, interfaces §4, interfaces §5, interfaces §9, interfaces §10
+Status: Draft   Wave: 2   Depends on: sandbox-image, egress-proxy, interfaces §1, interfaces §2, interfaces §4, interfaces §5, interfaces §9, interfaces §10, interfaces §13
 
 ## Goal
 
@@ -53,6 +53,7 @@ Out: the runner and what it starts, including each job's `docker compose run` (r
 19. With no `--cpus` or `--memory`, the runner gets none, so each job gets 2 CPUs and 7 GB ([0044](../decisions/0044-hosted-agent-resource-limits.md)).
 20. The wrapper picks the first project of `ci-sandbox`, `ci-sandbox-2`, ... that isn't running (fake `docker compose ls`), uses it as `-p` for every Compose call, and prints it ([0052](../decisions/0052-own-compose-project-per-concurrent-run.md)).
 21. `<run-dir>` is `runs/<repo>/<n>/` in the ci-sandbox checkout: `<repo>` is `--repo <name>`, or else the workspace's git repository name made safe for a folder name; `<n>` is that repository's highest existing number plus one, starting at 1 ([0053](../decisions/0053-run-folders-grouped-by-repository.md)).
+22. `--connection <name>` runs `bin/connections.py check <name>` and then `export <name>` before the proxy starts, exports the hand-off variables (interfaces §13.2) and passes `--connection` to the runner; when the named connection doesn't exist, or `check` fails, it exits 4 with `check`'s message and starts nothing. No hand-off value appears in `run.json`, `output.log` or any `docker` argument.
 
 ## Stress cases
 
