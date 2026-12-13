@@ -1,7 +1,7 @@
 # Network allowlist
 
 **Status:** Binding rules (decision 0028), moved out of `AGENTS.md`. Nothing here is built yet.
-**Last updated:** 2026-11-28
+**Last updated:** 2026-12-13
 
 How the sandbox's outbound access is limited to the hosts in `network/allowlist.txt`. This file holds the rules from `AGENTS.md` hard requirements 2 and 3 in detail. If it ever disagrees with [AGENTS.md](../AGENTS.md), `AGENTS.md` wins. The proxy design is in [architecture.md §4.2](architecture.md#42-proxy-image-proxydockerfile-proxysquidconf), and the security model is in [architecture.md §7](architecture.md#7-security-model).
 
@@ -40,6 +40,7 @@ Rules for the allowlist:
 
 - **It ships empty**, with entries commented out as examples. The default is fully offline.
 - Entries are **domain names only**: no IP addresses, CIDR ranges, `*` or full URLs. The proxy must refuse to connect to an IP literal.
+- Entries follow FQDN conventions ([0058](decisions/0058-allowlist-entries-follow-fqdn-conventions.md)): they are lowercased, and one trailing dot is stripped (`Example.COM.` is `example.com`), before they are checked. An empty label (`example.com..`) and a comment after an entry on the same line are refused; put the reason on a `#` line above.
 - Only ports **80 and 443** are allowed, through HTTP and HTTPS `CONNECT`. No other ports and no other protocols.
 - The proxy filters HTTPS by the host name in the `CONNECT` request, **and** by the TLS SNI: it peeks at the ClientHello, splices the connection when the SNI is on the allowlist, and terminates it when the SNI is missing or isn't ([0041](decisions/0041-check-tls-sni.md)). It does **not** decrypt TLS (no `bump`), and it must not install its own CA in the sandbox.
 - The proxy reads the file when it starts, once per run, so each run uses the file as it is when the run starts.
