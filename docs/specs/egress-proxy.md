@@ -47,17 +47,19 @@ Out: `compose.yaml` and the end-to-end boundary cases from the verify-change ski
 7. A `CONNECT` to an allowlisted host on a port other than 443, and HTTP to a port other than 80, get 403.
 8. HR2: with an empty allowlist, and with one holding only comments, every request gets 403.
 9. Each invalid entry type in interfaces §8 (IPv4, IPv6, CIDR, `*.x`, URL, `host:port`, path) makes `start.sh` exit 4 with one `allowlist: line N:` message per bad line, and Squid doesn't start.
-10. `squid.conf` contains no `ssl_bump bump` and the image contains no generated CA in the sandbox's trust path (decision 0007).
+10. `squid.conf` contains no `ssl_bump bump` and the image contains no generated CA in the sandbox's trust path (decision 0007). Any certificate Squid needs to enable `ssl-bump` peeking is generated inside the proxy image and never leaves it ([0041](../decisions/0041-check-tls-sni.md)).
 11. Every request appears in `access.log` in the interfaces §9 format, with the right status.
 12. `blocked-report` prints `Blocked: <host> (<n> requests)` lines, most requests first, `1 request` singular, and nothing when no request was blocked; it exits 0 either way.
 13. The health check fails before Squid is listening and succeeds after.
 14. `network/allowlist.txt` exists, has no active entries, and its commented examples match docs/network.md.
+15. With `allowed.test` allowlisted, a `CONNECT allowed.test:443` whose TLS ClientHello carries the SNI `other.test`, or no SNI, is terminated; one whose SNI is `allowed.test` is spliced and completes, without being decrypted ([0041](../decisions/0041-check-tls-sni.md): `ssl_bump peek` at step 1, then `splice` or `terminate`; the image installs `squid-openssl`).
+16. The proxy reads `network/allowlist.txt` only when it starts: changing the file while it runs doesn't change what is allowed until the next start ([0037](../decisions/0037-proxy-per-run.md)).
 
 ## Stress cases
 
 1. An allowlist with CRLF line endings is read correctly.
 2. Leading and trailing whitespace and blank lines are ignored.
-3. A comment after an entry on the same line (`example.com # why`) is refused with a clear message, or handled as Open 2 decides.
+3. A comment after an entry on the same line (`example.com # why`) is refused with a clear message, or handled as Open 1 decides.
 4. An allowlist file that isn't mounted makes `start.sh` exit 4 with `allowlist: /etc/squid/allowlist.txt not found`.
 5. A host name of 254+ characters, or a label of 64+, is refused.
 6. A `CONNECT` with a trailing dot (`allowed.test.:443`) is treated as `allowed.test`, not as a bypass.
@@ -71,9 +73,10 @@ Out: `compose.yaml` and the end-to-end boundary cases from the verify-change ski
 - [0007](../decisions/0007-no-tls-interception.md)
 - [0008](../decisions/0008-plain-text-allowlist.md)
 - [0003](../decisions/0003-pin-latest-ubuntu-lts.md)
+- [0037](../decisions/0037-proxy-per-run.md)
+- [0041](../decisions/0041-check-tls-sni.md)
+- [0043](../decisions/0043-single-allowlist-file.md)
 
 ## Open
 
-1. **SNI check.** RSR-0035 (pending merge) adds `ssl_bump peek` then `splice` or `terminate`, so a `CONNECT` to an allowlisted host with a non-allowlisted SNI fails. Add that acceptance (and the `squid-openssl` package) once merged?
-2. **Allowlist strictness.** Should uppercase entries and trailing comments be normalized, or refused? Interfaces §8 currently lowercases and refuses trailing comments.
-3. **Single file.** RSR-0037 (pending merge) keeps one allowlist file with no profiles. Until it merges, architecture §10 question 4 is still open; this spec assumes one file.
+1. **Allowlist strictness.** Should uppercase entries and trailing comments be normalized, or refused? Interfaces §8 currently lowercases and refuses trailing comments.

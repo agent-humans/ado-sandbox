@@ -65,7 +65,7 @@ Out: loading, validating and planning (runner-plan); the job loop, stage and job
 1. A step printing 100 MB of output streams without buffering it all in memory.
 2. A step that never prints a newline still has its output shown and parsed at exit.
 3. A malformed logging command (`##vso[task.setvariable]` with no `variable=`) prints a warning and is otherwise ignored.
-4. A logging command not in Scope (for example `##vso[task.prependpath]`) is handled as Open 2 decides, never silently.
+4. A logging command not in Scope (for example `##vso[task.prependpath]`) is handled as Open 1 decides, never silently.
 5. A step that spawns a background process that outlives it: the step still ends and the process is killed at job end.
 6. A step killed by a signal records a non-zero `exitCode` (128 + signal).
 7. A variable value with newlines, `;` or `]` round-trips through `task.setvariable` escaping.
@@ -78,9 +78,11 @@ Out: loading, validating and planning (runner-plan); the job loop, stage and job
 - [0012](../decisions/0012-bash-only-steps.md)
 - [0004](../decisions/0004-non-root-user-with-sudo.md)
 - [0011](../decisions/0011-fully-built-yaml-primary-input.md)
+- [0038](../decisions/0038-fresh-container-per-job.md)
+- [0039](../decisions/0039-host-side-orchestrator.md)
+- [0040](../decisions/0040-fresh-workspace-copy-per-job.md)
 
 ## Open
 
-1. **Where jobs run.** RSR-0033 (pending merge) names this program `sandbox/run-job.py`, running in each job's container and writing the result to a host folder; that matches this spec. Confirm the file names.
-2. **Other logging commands.** `task.prependpath`, `task.setsecret`, `task.uploadfile`, `artifact.upload`, `build.addbuildtag`, `build.updatebuildnumber`: emulate (prependpath, setsecret), ignore with a warning, or fail the step?
-3. **Job timeout.** Enforce the job-level `timeoutInMinutes` (default 60 on hosted agents) here or in pipeline-mode?
+1. **Other logging commands.** `task.prependpath`, `task.setsecret`, `task.uploadfile`, `artifact.upload`, `build.addbuildtag`, `build.updatebuildnumber`: emulate (prependpath, setsecret), ignore with a warning, or fail the step?
+2. **Job timeout.** Enforce the job-level `timeoutInMinutes` (default 60 on hosted agents) here or in pipeline-mode?

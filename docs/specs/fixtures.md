@@ -54,6 +54,7 @@ Out: running them (pipeline-mode); runner unit fixtures (`tests/fixtures/runner-
 - [0011](../decisions/0011-fully-built-yaml-primary-input.md)
 - [0012](../decisions/0012-bash-only-steps.md)
 - [0016](../decisions/0016-test-first.md)
+- [0048](../decisions/0048-document-full-yaml-download.md)
 
 ## Open
 

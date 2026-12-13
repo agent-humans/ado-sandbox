@@ -23,17 +23,18 @@ Out: the Bash wrapper and the fake `docker` (host-wrapper); end-to-end runs (pip
 
 ## Interface
 
-- CLI, Compose calls, exit codes, report and run folder: interfaces §2, §3, §4, §9 and §10, exactly as for `bin/run-sandbox`.
+- CLI, project, Compose and runner calls, exit codes, report and run folder: interfaces §1, §2, §4, §5, §9 and §10, exactly as for `bin/run-sandbox`.
+- Built after the Windows path spike ([0047](../decisions/0047-windows-path-spike.md)); its findings, in architecture §4.4, may change acceptance 1 and stress case 1.
 - Tests call `powershell.exe -NoProfile -ExecutionPolicy Bypass -File bin/run-sandbox.ps1 ...` and skip with `require_windows` elsewhere.
 
 ## Acceptance
 
-1. For each host-wrapper acceptance case that involves arguments, Compose calls or exit codes, the PowerShell wrapper records the same `docker` calls as the Bash wrapper (paths compared after normalizing to Windows form).
-2. HR8: the PowerShell wrapper exits with the sandbox's exit code: 0, 1, 2, 3, 4 and 130 pass through.
+1. For each host-wrapper acceptance case that involves arguments, Compose calls, runner calls or exit codes, the PowerShell wrapper records the same `docker` calls and runner arguments as the Bash wrapper (paths compared after normalizing to Windows form).
+2. HR8: the PowerShell wrapper exits with the runner's exit code: 0, 1, 2, 3, 4 and 130 pass through.
 3. HR5: `pipeline`, `steps` and `script` with arguments reach the runner unchanged.
 4. `-h` and `--help` print the same usage as the Bash wrapper.
 5. The blocked-host report is printed on stderr and saved to `blocked.txt`, as in the Bash wrapper.
-6. The proxy is stopped after a failed run and after Ctrl-C.
+6. The run's project (proxy and networks) is removed after a failed run and after Ctrl-C ([0037](../decisions/0037-proxy-per-run.md)).
 7. The script runs on Windows PowerShell 5.1 (no PowerShell 7-only syntax), checked by running it with `powershell.exe`.
 8. The script has CRLF-safe parsing: `.gitattributes` doesn't force LF on it, and it runs either way.
 
@@ -49,9 +50,11 @@ Out: the Bash wrapper and the fake `docker` (host-wrapper); end-to-end runs (pip
 
 - [0009](../decisions/0009-docker-compose-orchestration.md)
 - [0010](../decisions/0010-project-name-ci-sandbox.md)
+- [0037](../decisions/0037-proxy-per-run.md)
+- [0047](../decisions/0047-windows-path-spike.md)
+- [0052](../decisions/0052-own-compose-project-per-concurrent-run.md)
 
 ## Open
 
-1. **Windows path spike.** RSR-0041 (pending merge) puts a spike on the owner's Windows machine before both wrappers. Its findings may change acceptance 1 and stress case 1.
-2. **Testing off Windows.** Only `require_docker` and `require_windows` may skip tests. Should `pwsh` on macOS and Linux run these tests too (a new `require_pwsh` skip), or are they Windows-only?
-3. **PowerShell 7.** Must the script also run under `pwsh` 7 on Windows, or is 5.1 the only target?
+1. **Testing off Windows.** Only `require_docker` and `require_windows` may skip tests. Should `pwsh` on macOS and Linux run these tests too (a new `require_pwsh` skip), or are they Windows-only?
+2. **PowerShell 7.** Must the script also run under `pwsh` 7 on Windows, or is 5.1 the only target?

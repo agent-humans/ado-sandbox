@@ -14,7 +14,7 @@ In:
 - Validating the arg values and the architecture.
 - The README's build-arg documentation.
 
-Out: the `Dockerfile` itself, its args and hook call (sandbox-image); proxy settings for tools that ignore `HTTP_PROXY` (Open 1).
+Out: the `Dockerfile` itself, its args and hook call (sandbox-image); proxy settings for tools that ignore `HTTP_PROXY`, which are documented in the customize-toolchain skill and preconfigured only when a real pipeline needs it ([0042](../decisions/0042-proxy-unaware-tools-documented.md)).
 
 ## Owns
 
@@ -41,6 +41,7 @@ Out: the `Dockerfile` itself, its args and hook call (sandbox-image); proxy sett
 10. The tools work for `vsts`, not only for root.
 11. Every installer passes `scripts/check-shell.sh`.
 12. The README documents each arg, its default and an example `docker build` line, matching interfaces §11.
+13. Acceptance 2 to 7 pass on `linux/amd64` and `linux/arm64`, except for a tool that has no arm64 build, which fails as stress case 1 says ([0046](../decisions/0046-native-builds-amd64-arm64.md)).
 
 ## Stress cases
 
@@ -54,10 +55,10 @@ Out: the `Dockerfile` itself, its args and hook call (sandbox-image); proxy sett
 
 - [0003](../decisions/0003-pin-latest-ubuntu-lts.md)
 - [0004](../decisions/0004-non-root-user-with-sudo.md)
+- [0042](../decisions/0042-proxy-unaware-tools-documented.md)
+- [0046](../decisions/0046-native-builds-amd64-arm64.md)
 
 ## Open
 
-1. **Proxy-unaware tools.** RSR-0036 (pending merge) documents proxy settings for Java, Maven, Gradle and others in the customize-toolchain skill, and preconfigures a tool only when a real pipeline needs it. Architecture §10 question 3 is open on `main`.
-2. **arm64.** RSR-0040 (pending merge) requires both architectures. Until it merges, is arm64 in scope (the macOS machine is arm64)?
-3. **Default versions.** What do `NODE_VERSION` and `DOTNET_VERSION` default to, and are they pinned or "latest LTS at build time"?
-4. **The README.** It is a user-facing doc that host-wrapper and pipeline-mode will also want to change. Should it belong to this spec, or to a final docs task?
+1. **Default versions.** What do `NODE_VERSION` and `DOTNET_VERSION` default to, and are they pinned or "latest LTS at build time"?
+2. **The README.** It is a user-facing doc that host-wrapper and pipeline-mode will also want to change. Should it belong to this spec, or to a final docs task?
