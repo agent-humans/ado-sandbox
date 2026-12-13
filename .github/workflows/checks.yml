@@ -21,8 +21,8 @@ jobs:
           node-version: lts/*
       - name: Install ShellCheck 0.11 (decision 0035 needs 0.10+; the runner's apt has older)
         run: |
-          curl -fsSL https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz | tar -xJ
-          sudo install shellcheck-v0.11.0/shellcheck /usr/local/bin/shellcheck
+          curl -fsSL https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz | tar -xJ -C "$RUNNER_TEMP"
+          sudo install "$RUNNER_TEMP/shellcheck-v0.11.0/shellcheck" /usr/local/bin/shellcheck
       - name: Install test dependencies
         run: pnpm install --frozen-lockfile
       - name: Tests

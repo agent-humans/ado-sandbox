@@ -22,6 +22,14 @@ setup() {
   assert_success
 }
 
+@test "the workflow unpacks downloads outside the checkout, so check-docs sees no new files" {
+  run grep -E '\| *tar ' "$WF"
+  assert_success
+  assert_output --partial "-C \"\$RUNNER_TEMP\""
+  run grep -F 'sudo install ' "$WF"
+  assert_output --partial "\"\$RUNNER_TEMP/shellcheck-"
+}
+
 @test "the workflow runs the whole suite and every checker" {
   local c
   for c in 'tests/run-all.sh' 'scripts/check-docs.sh' 'scripts/check-tests.sh --all' \
