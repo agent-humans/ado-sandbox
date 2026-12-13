@@ -236,3 +236,12 @@ The append-only history of agent sessions on ci-sandbox (decision 0024). Add one
 - **Shell writes:** `cp` to restore my own new files from the first version, a `sed -i` renumbering 0031 to 0036 in them, and `chmod +x` / `git update-index --chmod=+x` for the shell scripts (Edit can't set modes).
 - Eval: the pilot (18 runs on the old base, before the owner's hold arrived) is saved under `eval/agent-text/results/pilot/` and excluded from the decision. Task P was obsolete on `main`, so the pre-registration was amended in its own commit (task R, the pre-commit hook) before the rebased runs started. **Shell writes:** generated `conditions/B/AGENTS.md` with `awk`, small Python rewrites of the eval harness, copies of result data into `results/`, and `biome format --write` on that data.
 - **Hooks off for this session only, at the owner's request** ("disable hook for just this audit"): `.claude/settings.local.json` (git-ignored) sets `disableAllHooks`. The committed hooks and the eval runs' hooks are unchanged. I run every checker by hand before each commit, and delete the file at the end of the audit.
+
+### 2026-12-12: Land PR #2 (rules as code; eval stopped) (macOS, worktree `barracuda`)
+
+- **Task:** the owner asked for all pending work to be merged. The owner **stopped the agent-text eval**: no more replicate or judge runs. The results of the finished runs were lost (they lived only in a temporary folder), so no prune decision comes from the eval and nothing was deleted on its strength.
+- Deleted `.claude/settings.local.json` (git-ignored; hooks off for the audit only), as the previous entry promised.
+- **Rebase** of the branch's 7 commits from e58af62 onto `origin/main` (4d75ef9). Conflicts only in `docs/progress.md` (took the branch's line, then rewrote the file) and `docs/session-log.md` (kept both sides: PR #1's entries, then this branch's).
+- Added `eval/agent-text/README.md` (stopped by the owner, results lost, rerun after build wave 2 with real build tasks) and a dated addendum to decision 0036 saying the same. progress.md: next step 5 is the rerun; known issue 1 now names CI.
+- **Checks:** `tests/run-all.sh` 189/189; `check-red.sh --all` all 14 files red; check-docs, `check-tests.sh --all`, check-guards, check-lint, check-shell (35 files) and check-conventions pass.
+- **Shell writes:** conflict resolution during the rebase (`git checkout --theirs` for progress.md, and a small Python script that kept both sides of the session-log conflict), because the Edit tool can't resolve a rebase step in place.

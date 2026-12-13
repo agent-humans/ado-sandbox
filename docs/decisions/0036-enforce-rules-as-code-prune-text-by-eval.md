@@ -36,3 +36,7 @@ By 2026-12-05 the repository had about 100 KB of always-on or binding agent-faci
 <!-- Append only. Add a new line for each status change; never edit lines above. -->
 
 - 2026-12-05: Accepted
+
+## Addendum 2026-12-12
+
+The owner stopped the eval before it finished, and the results of the runs that had finished were lost (they lived only in a temporary folder). There is no `scorecard.md`, and no text was pruned on the strength of the eval. The eval is to be rerun after build wave 2, with real build tasks; see `eval/agent-text/README.md`. This addendum changes nothing in the decision above.
