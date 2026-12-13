@@ -139,15 +139,18 @@ fi
 #    network boundary (no privilege, capabilities, host network or socket).
 if [[ -f compose.yaml ]]; then
   grep -qE '^name:[[:space:]]*ci-sandbox[[:space:]]*$' compose.yaml || fail "compose.yaml must set the project name: name: ci-sandbox."
-  grep -qF ':/__w/1/s' compose.yaml || fail "compose.yaml must mount the workspace at /__w/1/s."
+  # Decision 0040: /__w/1/s is a container-local copy; the host workspace mounts read-only at /__w/_ci/source.
+  grep -qE ':/__w/1/s([:[:space:]"]|$)' compose.yaml && fail "compose.yaml must not bind-mount anything at /__w/1/s: it is a per-job copy of the workspace (decision 0040)."
+  grep -E ':/__w/_ci/source' compose.yaml | grep -qvE ':/__w/_ci/source:ro' && fail "compose.yaml must mount the workspace at /__w/_ci/source read-only (:ro) (decision 0040)."
   for bad in 'privileged:[[:space:]]*true' 'cap_add' 'NET_ADMIN' 'NET_RAW' 'network_mode' 'docker\.sock'; do
     grep -qE "$bad" compose.yaml && fail "compose.yaml must not contain '$bad': the sandbox gets no privilege, capabilities, host network or Docker socket."
   done
 fi
 
-# 9. The sandbox's own code never installs or fetches anything.
-for f in sandbox/entrypoint.sh sandbox/run-pipeline.py sandbox/ado-env.sh; do
-  [[ -f "$f" ]] || continue
+# 9. The sandbox's own code never installs or fetches anything: every file under
+# sandbox/, and the host-side runner bin/run-pipeline.py (decision 0039).
+for f in "${files[@]}"; do
+  [[ "$f" == sandbox/* || "$f" == bin/run-pipeline.py ]] || continue
   if grep -nE 'apt-get|apt install|dpkg -i|pip3? install|"pip3?", *"install"|npm (install|i )|curl |wget |snap install' "$f" >/dev/null; then
     fail "$f installs or fetches software; the sandbox's own code must not (user steps may, with sudo)."
   fi

@@ -66,23 +66,23 @@ These are non-negotiable. Do not weaken them to make something easier.
 2. **Outbound access only to allowlisted hosts.** At runtime, the sandbox can reach only the hosts listed in [`network/allowlist.txt`](network/allowlist.txt). Everything else is blocked. When the allowlist is empty, the sandbox is fully offline. Rules: [docs/network.md](docs/network.md).
 3. **Enforced by the network, not by convention.** The sandbox container must have no route to the internet. Its only way out is the egress proxy. Setting `HTTP_PROXY` alone is not enforcement, because any process can ignore it, and the step user has sudo.
 4. **Latest Ubuntu LTS base.** Use `ubuntu:<current LTS>` (currently `ubuntu:26.04`) for both the sandbox and the proxy image. Pin the version tag, not `latest`, so builds are reproducible. Bump it on purpose when a new LTS ships.
-5. **Three input modes**, all handled by one entry point and one runner (rules: [docs/architecture.md §4.3](docs/architecture.md#43-entry-point-and-pipeline-runner-sandbox)):
+5. **Three input modes**, all handled by one entry point and one runner (rules: [docs/architecture.md §4.3](docs/architecture.md#43-entry-point-and-pipeline-runner)):
    - **Primary:** a fully built pipeline: `run-sandbox pipeline ./path/to/pipeline.full.yml`
    - A bare list of steps: `run-sandbox steps ./path/to/steps.yml`
    - A bash script: `run-sandbox script ./path/to/script.sh [args...]`
 6. **Bash steps only.** Only `bash:` and `script:` steps run, plus `checkout: self` and `checkout: none`. Every other step, including every `task:` (even `Bash@3` and `CmdLine@2`), `publish:`, `download:`, `pwsh:` and `powershell:`, is rejected before anything runs. There is no flag to skip rejected steps. ADO tasks will never be supported.
-7. **Non-root user with passwordless sudo.** Steps run as an unprivileged user (for example `vsts`) that is configured with `NOPASSWD: ALL` in `/etc/sudoers.d/`, as on hosted agents. Steps must not run as root by default. The sandbox container must not use `--privileged` and must not get the `NET_ADMIN` or `NET_RAW` capabilities.
+7. **Non-root user with passwordless sudo.** Steps run as an unprivileged user (for example `vsts`) that is configured with `NOPASSWD: ALL` in `/etc/sudoers.d/`, as on hosted agents. Steps must not run as root by default. Sandbox containers must not use `--privileged` and must not get the `NET_ADMIN` or `NET_RAW` capabilities.
 8. **Exit codes propagate.** A failing step fails the run with a non-zero exit code, matching ADO semantics.
 
 ## Conventions
 
 - **Shell scripts:** `#!/usr/bin/env bash` with `set -euo pipefail`. Must pass `scripts/check-shell.sh` (ShellCheck 0.10+, installed on the host: [0035](docs/decisions/0035-shellcheck-on-the-host.md)).
-- **Python:** standard library plus `pyyaml` only. Python 3.12+ type hints.
+- **Python:** standard library plus `pyyaml` only. Python 3.12+ type hints. The host needs both to run anything, because the runner runs there.
 - **Tests:** bats-core only, installed with pnpm from its GitHub tags ([0019](docs/decisions/0019-bats-core-for-tests.md), [0034](docs/decisions/0034-install-bats-from-github-tags.md)). No Python test frameworks.
 - **Lint and format:** Biome checks every file type it supports except Markdown (`biome.json`), run with `pnpm lint` (`scripts/check-lint.sh`) ([0030](docs/decisions/0030-lint-and-format-with-biome.md)).
 - **Host wrappers** must work from Git Bash, WSL, Linux and macOS (`run-sandbox`), and from PowerShell 5.1+ (`run-sandbox.ps1`). The primary developer machine is Windows. Watch for CRLF line endings: add a `.gitattributes` that forces `eol=lf` for `*.sh`, `*.py`, `*.conf`, `*.txt`, `Dockerfile` and `sandbox/*`.
-- **Naming:** images are `ci-sandbox` and `ci-sandbox-proxy`. The Compose project name is `ci-sandbox`.
-- **Mounting:** the host workspace mounts at `/__w/1/s` (the ADO `Build.SourcesDirectory` layout), read-write. Artifacts go under `/__w/1/a`.
+- **Naming:** images are `ci-sandbox` and `ci-sandbox-proxy`. Each run's Compose project is the first free name of `ci-sandbox`, `ci-sandbox-2`, ... ([0052](docs/decisions/0052-own-compose-project-per-concurrent-run.md)).
+- **Jobs and mounting:** each job runs in a fresh container ([0038](docs/decisions/0038-fresh-container-per-job.md)), started by `bin/run-pipeline.py` on the host ([0039](docs/decisions/0039-host-side-orchestrator.md)). The host workspace is mounted read-only and copied to `/__w/1/s` (the ADO `Build.SourcesDirectory` layout); a run never changes it. Only each job's `/__w/1/a` comes back to the host ([0040](docs/decisions/0040-fresh-workspace-copy-per-job.md)).
 - **No secrets** in the images, the allowlist, examples or tests.
 
 ## Things not to do
@@ -91,7 +91,7 @@ These are non-negotiable. Do not weaken them to make something easier.
 - Do not add allowlist entries to make a test or example pass. Allowlist changes are a deliberate decision for the repository owner.
 - Do not support wildcards beyond the leading-dot subdomain form, IP or CIDR entries, or ports other than 80 and 443, without updating this file first.
 - Do not make the proxy decrypt TLS, or add a proxy CA certificate to the sandbox.
-- Do not install packages or fetch anything in `entrypoint.sh` or `run-pipeline.py`. User scripts may install software with sudo; the sandbox's own code must not.
+- Do not install packages or fetch anything in `sandbox/` scripts or `bin/run-pipeline.py`. User scripts may install software with sudo; the sandbox's own code must not.
 - Do not remove passwordless sudo to "harden" the sandbox. The network boundary is the security boundary, and pipelines expect sudo to be there.
 - Do not try to run the real ADO agent (`Agent.Listener`) in the sandbox. It needs a registered ADO organization.
 - Do not silently ignore unsupported YAML. Fail with a message that names the unsupported key.

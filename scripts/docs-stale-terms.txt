@@ -43,3 +43,10 @@ scripts/hooks/
 500 lines
 # bats is installed with pnpm from GitHub tags; the vendored copy is gone (decision 0034)
 vendor/bats
+# The runner moved to the host as bin/run-pipeline.py; sandbox/run-job.py runs each job (decision 0039)
+sandbox/run-pipeline.py
+# Each job gets a fresh container (decision 0038; 0014 rejected)
+all jobs share one container
+# One allowlist file, no profiles (decision 0043); no full-YAML fetch helper (decision 0048)
+allowlist.d/
+fetch-full-yaml

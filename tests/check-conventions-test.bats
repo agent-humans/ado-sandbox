@@ -137,24 +137,32 @@ check() { run bash "$T/scripts/check-conventions.sh" "$@"; }
   assert_output --partial "proxy/Dockerfile"
 }
 
-@test "compose.yaml must be named ci-sandbox and mount the workspace at /__w/1/s" {
-  printf 'name: ci-sandbox\nservices:\n  sandbox:\n    volumes:\n      - .:/__w/1/s\n' > "$T/compose.yaml"
+@test "compose.yaml must be named ci-sandbox" {
+  printf 'name: ci-sandbox\nservices:\n  sandbox:\n    volumes:\n      - .:/__w/_ci/source:ro\n' > "$T/compose.yaml"
   check
   assert_success
-  printf 'name: other\nservices:\n  sandbox:\n    volumes:\n      - .:/__w/1/s\n' > "$T/compose.yaml"
+  printf 'name: other\nservices:\n  sandbox:\n    volumes:\n      - .:/__w/_ci/source:ro\n' > "$T/compose.yaml"
   check
   assert_failure
   assert_output --partial "name: ci-sandbox"
-  printf 'name: ci-sandbox\nservices:\n  sandbox:\n    volumes:\n      - .:/work\n' > "$T/compose.yaml"
+}
+
+@test "compose.yaml never bind-mounts the host workspace writable (decision 0040)" {
+  # /__w/1/s is a container-local copy; the workspace mounts read-only at /__w/_ci/source.
+  printf 'name: ci-sandbox\nservices:\n  sandbox:\n    volumes:\n      - .:/__w/1/s\n' > "$T/compose.yaml"
   check
   assert_failure
   assert_output --partial "/__w/1/s"
+  printf 'name: ci-sandbox\nservices:\n  sandbox:\n    volumes:\n      - .:/__w/_ci/source\n' > "$T/compose.yaml"
+  check
+  assert_failure
+  assert_output --partial "/__w/_ci/source"
 }
 
 @test "compose.yaml must not grant privilege, capabilities, host networking or the Docker socket" {
   local bad
   for bad in 'privileged: true' 'cap_add: [NET_ADMIN]' 'cap_add: [NET_RAW]' 'network_mode: host' '- /var/run/docker.sock:/var/run/docker.sock'; do
-    printf 'name: ci-sandbox\nservices:\n  sandbox:\n    %s\n    volumes:\n      - .:/__w/1/s\n' "$bad" > "$T/compose.yaml"
+    printf 'name: ci-sandbox\nservices:\n  sandbox:\n    %s\n    volumes:\n      - .:/__w/_ci/source:ro\n' "$bad" > "$T/compose.yaml"
     check
     assert_failure
     assert_output --partial "compose.yaml"
@@ -167,11 +175,27 @@ check() { run bash "$T/scripts/check-conventions.sh" "$@"; }
   check
   assert_failure
   assert_output --partial "sandbox/entrypoint.sh"
-  printf '#!/usr/bin/env bash\nset -euo pipefail\nexec run-pipeline.py "$@"\n' > "$T/sandbox/entrypoint.sh"
-  printf 'import subprocess\nsubprocess.run(["pip", "install", "x"])\n' > "$T/sandbox/run-pipeline.py"
+  printf '#!/usr/bin/env bash\nset -euo pipefail\nexec run-job.py "$@"\n' > "$T/sandbox/entrypoint.sh"
+  printf 'import subprocess\nsubprocess.run(["pip", "install", "x"])\n' > "$T/sandbox/run-job.py"
   check
   assert_failure
-  assert_output --partial "sandbox/run-pipeline.py"
+  assert_output --partial "sandbox/run-job.py installs or fetches"
+}
+
+@test "the host-side runner must not install or fetch anything (decisions 0039, AGENTS.md)" {
+  mkdir -p "$T/bin"
+  printf 'import subprocess\nsubprocess.run(["curl ", "https://example.com"])\nsubprocess.run(["pip", "install", "x"])\n' > "$T/bin/run-pipeline.py"
+  check
+  assert_failure
+  assert_output --partial "bin/run-pipeline.py installs or fetches"
+}
+
+@test "every file under sandbox/ is checked for installs, not only a fixed list" {
+  mkdir -p "$T/sandbox/lib"
+  printf '#!/usr/bin/env bash\nset -euo pipefail\nwget https://example.com/x\n' > "$T/sandbox/lib/setup-env.sh"
+  check
+  assert_failure
+  assert_output --partial "sandbox/lib/setup-env.sh installs or fetches"
 }
 
 @test "a committed secret fails" {
