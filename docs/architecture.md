@@ -1,7 +1,7 @@
 # ci-sandbox architecture
 
 **Status:** Draft, for planning. Nothing described here is built yet.
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-13
 
 This document describes how ci-sandbox is designed and why. For the rules that coding agents must follow while building it, see [AGENTS.md](../AGENTS.md). `AGENTS.md` is the source of truth: if the two disagree, `AGENTS.md` wins, and this document is corrected to match. Changes follow the [update-docs skill](../.claude/skills/update-docs/SKILL.md). The reasoning behind each decision is in [decisions/](decisions/README.md).
 
@@ -99,7 +99,7 @@ The design has two kinds of container and two networks. Both containers live onl
 - Base: `ubuntu:26.04`, pinned.
 - Layers, in order, for good build caching:
   1. **Base packages:** bash, sudo, git, jq, curl, wget, zip, unzip, ca-certificates, python3, pyyaml.
-  2. **Agent user:** `vsts`, with `NOPASSWD: ALL` in `/etc/sudoers.d/vsts`.
+  2. **Agent user:** `vsts`, UID and GID 1001 as on hosted agents ([decision 0060](decisions/0060-fixed-vsts-uid-and-run-folder-cleanup.md)), with `NOPASSWD: ALL` in `/etc/sudoers.d/vsts`.
   3. **Optional tools,** each behind a build arg: `INSTALL_PWSH`, `INSTALL_AZCLI`, `INSTALL_NODE`, `INSTALL_DOTNET`, `EXTRA_APT_PACKAGES`.
   4. **Proxy settings:**
      - The `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` variables, in both upper and lower case.
@@ -198,7 +198,7 @@ Jobs share nothing except output variables, as on hosted agents. Each job starts
 | `variables` at pipeline, stage and job level | Supported. A variable `group:` fails, unless it's provided locally with `--var` or `--var-file` |
 | Output variables (`isOutput=true`) | Supported across jobs and stages through `dependencies.*` and `stageDependencies.*` |
 | Steps | `bash:` and `script:` only. See above |
-| `pool`, `trigger`, `pr`, `schedules`, `resources.pipelines`, `lockBehavior` | Ignored, with an info line in the plan |
+| Pipeline level: `trigger`, `pr`, `schedules`, `pool`, `resources.pipelines`, `lockBehavior`. Job level: `pool`, `workspace`, `uses`, `templateContext`, `cancelTimeoutInMinutes` | Accepted, with one warning per key in the plan and the run log, naming the key and where it is. They only say where and when ADO runs the pipeline. Nothing else unsupported is accepted ([decision 0059](decisions/0059-ado-placement-keys-accepted-with-warning.md)) |
 | `container:` jobs, `services:` | Fail clearly, naming the key. May be revisited once the host-side orchestrator exists ([decision 0049](decisions/0049-reject-container-jobs-and-services.md)) |
 | `template:`, `extends:`, `${{ }}` | Fail: the input isn't fully built |
 
@@ -223,7 +223,7 @@ The runner:
 
   It expands `$(var)` in step bodies before running them.
 - **Parses logging commands:** `##vso[task.setvariable]` (including `isOutput=true`), `##vso[task.logissue]` and `##vso[task.complete]`. It prints `##[group]`, `##[error]` and `##[warning]` readably.
-- **Ignores** `pool`, `trigger`, `pr`, `schedules` and `resources.pipelines`, with an info line in the plan. It **rejects** `container:` jobs, `services:` (decision 0049), variable `group:` entries without a local value, and checkouts of other repositories.
+- **Accepts with a warning** the keys that only say where and when ADO runs the pipeline (the feature table above lists them), one warning per key in the plan and the run log; it ignores nothing silently (decision 0059). It **rejects** `container:` jobs, `services:` (decision 0049), variable `group:` entries without a local value, and checkouts of other repositories.
 - **Reports** a summary table (stage → job → result and duration). The exit code is 0 only when the result is `Succeeded` or `SucceededWithIssues`.
 
 ### 4.4 Host wrapper (`bin/run-sandbox`, `bin/run-sandbox.ps1`)
@@ -236,6 +236,8 @@ This is the only command users need. It:
 4. Reads the proxy's denied requests for this run and prints a summary.
 5. Stops and removes the proxy, on every exit path, including Ctrl+C.
 6. Exits with the runner's exit code.
+
+`run-sandbox clean` removes old run folders, using a throwaway container for files a job wrote as `vsts` (UID 1001) that the host user can't delete ([decision 0060](decisions/0060-fixed-vsts-uid-and-run-folder-cleanup.md)).
 
 The Bash and PowerShell versions must behave the same. Keep the logic in `bin/run-pipeline.py`, Compose and the container, so the two wrappers stay thin.
 
@@ -304,7 +306,7 @@ setup() {
 | Assertions | bats-assert and bats-file. No hand-written `[ ... ]` checks where an assertion exists, because assertions print what they expected and what they got |
 | Helpers | `tests/helpers/common.bash`: `require_docker`, `require_windows`, `make_repo <paths>` (a throwaway copy of repository files), `win_path`, `fixture <name>`. Planned with the sandbox: `run_in_sandbox <cmd>` and `run_sandbox <mode> <file>` (the host wrapper) |
 | Tags | `docker` for tests that need Docker, plus area tags (`network`, `sudo`, `runner`, `pipeline`). `tests/run-all.sh --fast` runs `--filter-tags '!docker'` for a quick loop |
-| Skips | Only `require_docker` (and `require_windows`, for Windows path checks) may skip, and it prints why. A skipped test is unverified, never passed |
+| Skips | Only `require_docker`, `require_windows` (for Windows path checks) and `require_connection` (for real Azure sign-ins, when `CI_SANDBOX_TEST_CONNECTION` is unset; [decision 0056](decisions/0056-local-service-connections-for-az.md), Proposed) may skip, and each prints why. A skipped test is unverified, never passed |
 | Red proof | `scripts/check-red.sh <test>` or `--all` deletes the covered artifacts in a throwaway copy and requires each test to fail, which catches vacuous tests ([decision 0023](decisions/0023-guard-enforcement-and-prove-red.md)) |
 | Isolation | Each test creates what it needs in `$BATS_TEST_TMPDIR` and starts from a clean sandbox container. Tests don't depend on each other's order |
 | Output | The default pretty output locally; `--formatter junit` once CI exists |
@@ -402,6 +404,12 @@ Each decision has a full record (context, alternatives, consequences) in [decisi
 | Isolation | Docker container | [0002](decisions/0002-docker-container-as-sandbox.md) |
 | Base image | Latest Ubuntu LTS, pinned (`ubuntu:26.04`) | [0003](decisions/0003-pin-latest-ubuntu-lts.md) |
 | Step user | Non-root `vsts` with passwordless sudo | [0004](decisions/0004-non-root-user-with-sudo.md) |
+| Step user IDs | `vsts` is UID and GID 1001, fixed at build time; `run-sandbox clean` removes run folders the host user can't | [0060](decisions/0060-fixed-vsts-uid-and-run-folder-cleanup.md) |
+| Allowlist entries | Lowercased, one trailing dot stripped, then checked; trailing comments refused | [0058](decisions/0058-allowlist-entries-follow-fqdn-conventions.md) |
+| ADO placement keys | `trigger`, `pool` and the like accepted with one warning each; nothing ignored silently | [0059](decisions/0059-ado-placement-keys-accepted-with-warning.md) |
+| Example and fixture steps | Each `bash:`/`script:` body is one call to a script file in the repository, checked by `scripts/check-conventions.sh` | [0057](decisions/0057-bash-steps-call-script-files.md) |
+| Expected results | Recorded from real ADO runs for real pipelines; hand-written for synthetic ones; a synthetic Azure bash pipeline counts as an acceptance pipeline | [0061](decisions/0061-acceptance-pipelines-and-expected-results.md) |
+| Fixture formatting | `examples/pipelines/` and `tests/fixtures/` excluded from Biome | [0062](decisions/0062-exclude-fixture-yaml-from-biome.md) |
 | Egress control | Internal network plus a forward proxy | [0005](decisions/0005-egress-through-allowlist-proxy.md) |
 | Proxy | Squid | [0006](decisions/0006-squid-as-egress-proxy.md) |
 | HTTPS filtering | By `CONNECT` host name, no decryption | [0007](decisions/0007-no-tls-interception.md) |

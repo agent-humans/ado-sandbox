@@ -63,6 +63,8 @@ Out: the installers behind the build args (toolchain-args); the proxy image (egr
 21. With `"checkout": "none"` in the job file, `/__w/1/s` exists and is empty.
 22. The image builds on `linux/amd64` and `linux/arm64`, natively or with `docker buildx build --platform`, and acceptance 1 to 7 pass on both; `AGENT_OSARCHITECTURE` is `X64` or `ARM64` to match ([0046](../decisions/0046-native-builds-amd64-arm64.md)).
 23. When `CI_SANDBOX_CONN_NAME` is set (the job is mapped to a connection), the entry point sources `/opt/ci-sandbox/connections/env.sh` and runs `/opt/ci-sandbox/connections/login.sh` as `vsts` after copying the workspace and before the job runner, and exits 4 without running the job runner when the login fails (stub hook scripts). When it is unset, neither runs (interfaces §13.4).
+24. `id -u vsts` and `id -g vsts` print `1001`, and `id -gn vsts` prints `vsts` ([0060](../decisions/0060-fixed-vsts-uid-and-run-folder-cleanup.md)). The IDs are set in the `Dockerfile` at build time; the entry point changes no user or group ID at run time (checked by running a job with a host workspace owned by another UID: `vsts` is still 1001).
+25. A file a step writes to `/__w/1/a` is owned by `1001:1001` on the bind-mounted host folder (on a Linux Docker engine).
 
 ## Stress cases
 
@@ -74,6 +76,7 @@ Out: the installers behind the build args (toolchain-args); the proxy image (egr
 6. Building twice with no change uses the cache for every layer (no network needed the second time).
 7. A workspace mounted with a different host UID is still copied, and the copy is owned by `vsts`.
 8. A workspace with symlinks, empty folders and files that only root can read on the host is copied without failing the job.
+9. If the base image already has a user or group with ID 1001 (Ubuntu images since 24.04 ship a default `ubuntu` user, at 1000), the build still gives `vsts` UID and GID 1001, removing or renumbering any clashing user or group, and fails rather than silently picking another ID.
 
 ## Decisions
 
@@ -86,7 +89,8 @@ Out: the installers behind the build args (toolchain-args); the proxy image (egr
 - [0040](../decisions/0040-fresh-workspace-copy-per-job.md)
 - [0044](../decisions/0044-hosted-agent-resource-limits.md)
 - [0046](../decisions/0046-native-builds-amd64-arm64.md)
+- [0060](../decisions/0060-fixed-vsts-uid-and-run-folder-cleanup.md)
 
 ## Open
 
-1. **UID and GID of `vsts`.** Fixed (for example 1001, like hosted agents) or matched to the host user at run time, which affects the files a job writes to `/__w/1/a`, the run folder on the host, on Linux hosts?
+None.

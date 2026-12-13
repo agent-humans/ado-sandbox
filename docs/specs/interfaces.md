@@ -1,7 +1,7 @@
 # Interfaces
 
 **Status:** Draft. Contracts for planned work; nothing here is built yet.
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-13
 
 The shared contracts every spec in this folder builds against. A spec names the sections it depends on as `interfaces §N` on its `Depends on:` line. Changing a section here changes every spec that depends on it, so it needs the owner's review like a spec change. Values marked **(Open: spec)** are proposals; the named spec's Open list holds the question. `HRn` is `AGENTS.md` hard requirement n.
 
@@ -15,7 +15,7 @@ The shared contracts every spec in this folder builds against. A spec names the 
 | Compose services | `sandbox`, `proxy` |
 | Networks | `sandbox-internal` (`internal: true`), `egress` (bridge) |
 | Proxy address, as the sandbox sees it | `http://proxy:3128` |
-| Step user | `vsts`, home `/home/vsts`, `NOPASSWD: ALL` in `/etc/sudoers.d/vsts` |
+| Step user | `vsts`, UID 1001 and GID 1001 (group `vsts`), fixed at build time and never remapped ([0060](../decisions/0060-fixed-vsts-uid-and-run-folder-cleanup.md)), home `/home/vsts`, `NOPASSWD: ALL` in `/etc/sudoers.d/vsts` |
 | Sandbox code in the image | `/opt/ci-sandbox/` (copy of `sandbox/`) |
 | Runner (orchestrator) | `bin/run-pipeline.py`, on the host ([0039](../decisions/0039-host-side-orchestrator.md)) |
 | Job runner | `/opt/ci-sandbox/run-job.py`, in each job's container |
@@ -41,6 +41,7 @@ run-sandbox pipeline <file.yml>        [options]
 run-sandbox steps    <file.yml>        [options]
 run-sandbox script   <file.sh> [args...]   (options go before the mode)
 run-sandbox [options] <mode> <file> [args...]
+run-sandbox clean <repo>[/<n>] | --all   remove run folders (§10); see below
 
 Options:
   --workspace <dir>     host folder mounted read-only at /__w/_ci/source (default: Open: host-wrapper)
@@ -56,6 +57,8 @@ Options:
   --no-build            don't build images; fail with exit 4 if they are missing
   -h, --help            usage on stdout, exit 0
 ```
+
+**`clean`** ([0060](../decisions/0060-fixed-vsts-uid-and-run-folder-cleanup.md)) removes run folders: `clean <repo>/<n>` one run, `clean <repo>` every run of that repository, `clean --all` everything under `runs/`. The argument must match `^[A-Za-z0-9._-]+(/[0-9]+)?$`, contain no `..` segment, and name an existing folder under `runs/`; otherwise it exits 2 and removes nothing. It first removes what it can on the host; anything left (files written by `vsts`, UID 1001, that the host user can't delete) it removes with a throwaway container: `docker run --rm --network none --user 0:0 -v <abs folder>:/target <image> ...`, with the `ci-sandbox` image (or `--image`), mounting only the folder being removed. It refuses, with exit 2, a run whose `run.json` has no `endedAt` while its Compose project is still running. It prints each folder it removed, and exits 0; 4 when a container is needed and Docker or the image is missing. It never touches anything outside `runs/`, starts no proxy and creates no project.
 
 `bin/run-sandbox` (Bash) and `bin/run-sandbox.ps1` take the same arguments, print the same output and return the same exit codes. Both resolve every path to an absolute host path before calling Compose.
 
@@ -152,7 +155,12 @@ It runs on the host, with Python 3.12+ and `pyyaml` ([0039](../decisions/0039-ho
       "stage": "Build", "job": "Compile", "step": 2, "displayName": "Publish", "key": "task"
     }
   ],
-  "ignored": [{ "key": "trigger", "path": "trigger" }],
+  "warnings": [
+    {
+      "code": "ado-only-key", "key": "pool", "path": "stages[0].jobs[1].pool",
+      "message": "'pool' at stages[0].jobs[1].pool is accepted but has no effect here: it only says where or when ADO runs the pipeline"
+    }
+  ],
   "variables": { "Configuration": "Release" },
   "stages": [
     {
@@ -191,7 +199,7 @@ Rules:
 - A `script:` step is planned as `"kind": "bash"`. Omitted properties get ADO defaults: `condition` `succeeded()`, `enabled` true, `continueOnError` false, `timeoutInMinutes` 0 (none) for steps and 60 for jobs.
 - A matrix job becomes one job per entry: `id` `<stage>.<job>_<entry>`, `matrixEntry` set, entry variables merged into `variables`. `parallel: n` becomes n jobs: `id` `<stage>.<job>_<i>`, `parallelIndex` 1..n. Other jobs' `dependsOn` on the original name expands to all of its copies.
 - A `deployment:` job with `strategy.runOnce` becomes `"kind": "deployment"`, with `environment` recorded and the steps of `preDeploy`, `deploy`, `routeTraffic`, `postRouteTraffic` then `on.success`/`on.failure` hooks flattened in that order (hooks keep their own `condition`).
-- `ignored` lists keys the runner skips with an info line (architecture §4.3).
+- Nothing is ignored silently ([0059](../decisions/0059-ado-placement-keys-accepted-with-warning.md)). `warnings` lists, in document order, one `ado-only-key` entry for each occurrence of a key that only says where or when ADO runs the pipeline, with its path: at pipeline level `trigger`, `pr`, `schedules`, `pool`, `resources.pipelines` and `lockBehavior`; at job level (`job:` and `deployment:`) `pool`, `workspace`, `uses`, `templateContext` and `cancelTimeoutInMinutes`. These keys are accepted and have no effect. Any other key that isn't supported is an `unsupported-key` error. Warnings don't affect `valid` or the exit code. With `--plan`, each warning is also printed on stderr as `run-pipeline: warning: <message>`.
 - `connection` is the job's service connection name from the `--connections` mapping file, matched as §13.2 says, or `null` when the job has none or no mapping file was given.
 
 ### 5.2 Error codes
@@ -199,7 +207,7 @@ Rules:
 | Code | Raised for |
 | --- | --- |
 | `not-fully-built` | `template:`, `extends:`, or `${{` anywhere |
-| `unsupported-key` | a key that is neither supported nor ignored |
+| `unsupported-key` | a key that is neither supported nor one of the ADO-only keys in `warnings` (§5.1) |
 | `non-bash-step` | `task:`, `publish:`, `download:`, `getPackage:`, `pwsh:`, `powershell:`, `template:` steps (HR6) |
 | `unsupported-checkout` | `checkout:` other than `self` or `none` |
 | `variable-group` | `variables: - group:` with no `--var`/`--var-file` value for it |
@@ -214,7 +222,8 @@ Before running, the runner prints the plan, then streams step output, then print
 
 ```text
 ==> Plan (pipeline: pipeline.full.yml)
-  [info] ignored: trigger, pool
+  [warning] 'trigger' at trigger is accepted but has no effect here: it only says where or when ADO runs the pipeline
+  [warning] 'pool' at stages[0].jobs[1].pool is accepted but has no effect here: it only says where or when ADO runs the pipeline
   Stage Build
     Job Compile             3 steps
     Job Test_linux          2 steps  (matrix: linux)
@@ -312,15 +321,24 @@ networks:
 ```text
 # comment lines start with #; blank lines are ignored
 # one entry per line; surrounding whitespace is trimmed
-example.com          exactly example.com
-.github.com          github.com and every subdomain
+# exactly example.com
+example.com
+# github.com and every subdomain
+.github.com
 ```
 
-Grammar, per line after trimming: empty, or `#...`, or `^\.?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$`. Case: entries are compared lowercased (**Open: egress-proxy**: reject uppercase instead?). Anything else is refused: IPs, CIDRs, `*`, URLs, ports, paths. A refused file stops the proxy before Squid starts, with exit 4 and one stderr line per bad entry:
+Each line is trimmed, then, unless it is empty or a `#...` comment, **normalized before the grammar check** ([0058](../decisions/0058-allowlist-entries-follow-fqdn-conventions.md)), following FQDN conventions:
+
+1. Lowercased, because DNS names are case-insensitive (RFC 4343): `Example.COM` is `example.com`.
+2. One trailing dot stripped: `example.com.` is `example.com`, `.Example.com.` is `.example.com`.
+
+Grammar, per normalized entry: `^\.?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$`, at most 253 characters without the leading dot. Anything else is refused: IPs, CIDRs, `*`, URLs, ports, paths, an empty label (`example.com..`, `a..b.com`), and a comment after an entry on the same line (`example.com # why`; put the reason on a `#` line above). Messages quote the line as written. A refused file stops the proxy before Squid starts, with exit 4 and one stderr line per bad entry:
 
 ```text
 allowlist: line 7: '10.0.0.1' is not allowed (IP addresses are not allowed)
 allowlist: line 9: '*.example.com' is not allowed (use .example.com for subdomains)
+allowlist: line 11: 'example.com..' is not allowed (empty label)
+allowlist: line 12: 'example.com # why' is not allowed (comments go on their own line)
 ```
 
 An empty file, or one with only comments, is valid and means fully offline (HR2).
@@ -348,7 +366,7 @@ It prints nothing when nothing was blocked, and always exits 0. The wrapper prin
 
 ## 10. Run folder and logs
 
-One folder per run, `<run-dir>` = `runs/<repo>/<n>/` in the ci-sandbox checkout, git-ignored ([0053](../decisions/0053-run-folders-grouped-by-repository.md)). `<repo>` is `--repo <name>`, or else the name of the workspace's git repository, made safe for a folder name; `<n>` is that repository's highest number plus one. The wrapper prints the folder at the start and in the summary. Nothing is deleted automatically. Its layout:
+One folder per run, `<run-dir>` = `runs/<repo>/<n>/` in the ci-sandbox checkout, git-ignored ([0053](../decisions/0053-run-folders-grouped-by-repository.md)). `<repo>` is `--repo <name>`, or else the name of the workspace's git repository, made safe for a folder name; `<n>` is that repository's highest number plus one. The wrapper prints the folder at the start and in the summary. Nothing is deleted automatically; `run-sandbox clean` (§2) deletes run folders on request, including files a job wrote as `vsts` (UID 1001). Its layout:
 
 ```text
 <run-dir>/
@@ -418,7 +436,11 @@ tests/fixtures/pipelines/<name>.expected.json
 }
 ```
 
-A rejected pipeline has `"exitCode": 3`, `"jobs": []` and the expected `errorCodes`. `blocked` lists hosts expected in the blocked-host report.
+A rejected pipeline has `"exitCode": 3`, `"jobs": []` and the expected `errorCodes`. `blocked` lists hosts expected in the blocked-host report. An optional `"requires": ["connection"]` marks a pipeline that needs real credentials: its end-to-end test runs only behind `require_connection` (§13), and its `args` name no values, which the test supplies.
+
+**Where expected results come from** ([0061](../decisions/0061-acceptance-pipelines-and-expected-results.md)): for a real pipeline, recorded from a real ADO run of the same pipeline; for a synthetic one (`synthetic-*`), written by hand, because it can't run in ADO the same way.
+
+**Steps call script files** ([0057](../decisions/0057-bash-steps-call-script-files.md)): in every pipeline and step list under `examples/` and `tests/fixtures/`, each `bash:` and `script:` body is one line, a call to a script file that exists in the repository, given relative to the repository root (or after `$(Build.SourcesDirectory)/` or `$(System.DefaultWorkingDirectory)/`), optionally followed by arguments. No logic is inline: no newline, `;`, `&`, `|`, `<`, `>`, backquote or `$(` other than an ADO macro `$(Name)`. A file exempt because it tests rejection or unexpanded input says so with a `# conventions: inline-bash (<reason>)` line. `scripts/check-conventions.sh` enforces it.
 
 ## 13. Service connections
 

@@ -29,7 +29,7 @@ Out: the Bash wrapper and the fake `docker` (host-wrapper); end-to-end runs (pip
 
 ## Acceptance
 
-1. For each host-wrapper acceptance case that involves arguments, Compose calls, runner calls or exit codes, the PowerShell wrapper records the same `docker` calls and runner arguments as the Bash wrapper (paths compared after normalizing to Windows form).
+1. For each host-wrapper acceptance case that involves arguments, Compose calls, runner calls or exit codes, including `run-sandbox clean` (host-wrapper acceptance 23 to 28), the PowerShell wrapper records the same `docker` calls and runner arguments as the Bash wrapper (paths compared after normalizing to Windows form).
 2. HR8: the PowerShell wrapper exits with the runner's exit code: 0, 1, 2, 3, 4 and 130 pass through.
 3. HR5: `pipeline`, `steps` and `script` with arguments reach the runner unchanged.
 4. `-h` and `--help` print the same usage as the Bash wrapper.
@@ -53,8 +53,9 @@ Out: the Bash wrapper and the fake `docker` (host-wrapper); end-to-end runs (pip
 - [0037](../decisions/0037-proxy-per-run.md)
 - [0047](../decisions/0047-windows-path-spike.md)
 - [0052](../decisions/0052-own-compose-project-per-concurrent-run.md)
+- [0060](../decisions/0060-fixed-vsts-uid-and-run-folder-cleanup.md)
 
 ## Open
 
-1. **Testing off Windows.** Only `require_docker` and `require_windows` may skip tests. Should `pwsh` on macOS and Linux run these tests too (a new `require_pwsh` skip), or are they Windows-only?
+1. **Testing off Windows.** Only `require_docker`, `require_windows` and `require_connection` (real Azure sign-ins only) may skip tests. Should `pwsh` on macOS and Linux run these tests too (a new `require_pwsh` skip), or are they Windows-only?
 2. **PowerShell 7.** Must the script also run under `pwsh` 7 on Windows, or is 5.1 the only target?

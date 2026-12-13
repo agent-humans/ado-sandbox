@@ -82,6 +82,7 @@ Out: loading, validating and planning (runner-plan); the job loop, stage and job
 - [0038](../decisions/0038-fresh-container-per-job.md)
 - [0039](../decisions/0039-host-side-orchestrator.md)
 - [0040](../decisions/0040-fresh-workspace-copy-per-job.md)
+- [0057](../decisions/0057-bash-steps-call-script-files.md) (this spec's own fixtures under `tests/fixtures/runner-exec/` follow it: each step calls a small script next to the fixture)
 
 ## Open
 

@@ -33,7 +33,9 @@ The repository owner answered three of the spec's open questions on 2026-12-12; 
 2. **Connections per run or per job:** a mapping file per job, chosen over the recommended single `--connection <name>` per run (points 3 and 4).
 3. **Connection types:** Azure only; no `type` field, and no format for other connection types (point 1).
 
-Still open: whether the optional real sign-in test may be skipped with a `require_connection` helper (the spec's Open 1).
+On 2026-12-13 the owner answered the last one:
+
+4. **Skipping the real sign-in test:** accepted. The optional real sign-in test may be skipped with a `require_connection` helper, used only when `CI_SANDBOX_TEST_CONNECTION` is unset. A skipped test is unverified, as with `require_docker`.
 
 ## Consequences
 

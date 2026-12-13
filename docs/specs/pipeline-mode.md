@@ -37,7 +37,7 @@ Out: planning, ordering and matrix expansion (runner-plan); running steps (runne
 
 1. HR5: `run-sandbox script examples/hello.sh` exits 0 and prints the script's output.
 2. HR5: `run-sandbox steps examples/steps.yml` exits 0 and prints the summary.
-3. HR5: `run-sandbox pipeline` on each `examples/pipelines/*.full.yml` gives the expected `exitCode`, `result` and job results from its `tests/fixtures/pipelines/*.expected.json`, and contains each `outputContains` line.
+3. HR5: `run-sandbox pipeline` on each `examples/pipelines/*.full.yml` gives the expected `exitCode`, `result` and job results from its `tests/fixtures/pipelines/*.expected.json`, and contains each `outputContains` line. The expected results are recorded from a real ADO run for real pipelines and hand-written for synthetic ones ([0061](../decisions/0061-acceptance-pipelines-and-expected-results.md)). A pipeline whose expected file has `"requires": ["connection"]` runs only behind `require_connection` (acceptance 23).
 4. HR6: the `synthetic-task` pipeline exits 3 before any step runs (no step header in the output).
 5. HR8: the `synthetic-fail` pipeline exits 1 and its summary shows the failing job `Failed`.
 6. Jobs run in plan order; a job whose dependency failed is `Skipped` under the default condition.
@@ -57,6 +57,8 @@ Out: planning, ordering and matrix expansion (runner-plan); running steps (runne
 20. Before the first job, `bin/connections.py check` runs once with every distinct connection the plan names; when it exits 4, the run exits 4 and no job starts.
 21. A job whose plan `connection` is set gets that connection's hand-off variables (interfaces §13.3), from `bin/connections.py export`, in its `docker compose run` environment and in no argument; a job whose `connection` is `null` gets no `CI_SANDBOX_CONN_*` variable, even when the runner's own environment has one (checked with a fake `docker` in this spec's fixtures that records the variable names each call gets).
 22. Two jobs mapped to two different connections each get only their own connection's variables, and a job between them with no mapping gets none.
+23. **`synthetic-azure-bash` end to end (Docker-tagged, optional):** the test calls `require_connection` (service-connections' `tests/helpers/connections.bash`), so it is skipped, and unverified, when `CI_SANDBOX_TEST_CONNECTION` is unset. When it is set, the test writes a temporary `--var-file` (mode 0600, in `$BATS_TEST_TMPDIR`, removed after the test) giving both the `DEV_` and the `PROD_` variables that connection's values, runs `run-sandbox pipeline examples/pipelines/synthetic-azure-bash.full.yml` with an image built with `INSTALL_AZCLI=true`, and gets exit 0 with `__default.Dev` and `__default.Prod` `Succeeded`, in that order. It never edits the allowlist: when the sign-in hosts aren't on it, the test fails with a message naming them. No secret value appears in `output.log` or any other file in the run folder.
+24. `synthetic-azure-bash` with `--plan` and a `--var-file` holding dummy `DEV_*` and `PROD_*` values is valid; with no var file it gives one `variable-group` error per group, exit 3. This runs without Docker or credentials.
 
 ## Stress cases
 
@@ -78,8 +80,9 @@ Out: planning, ordering and matrix expansion (runner-plan); running steps (runne
 - [0049](../decisions/0049-reject-container-jobs-and-services.md)
 - [0050](../decisions/0050-tests-run-on-host.md)
 - [0053](../decisions/0053-run-folders-grouped-by-repository.md)
+- [0057](../decisions/0057-bash-steps-call-script-files.md) (this spec's own fixtures under `tests/fixtures/pipeline-mode/` follow it)
+- [0061](../decisions/0061-acceptance-pipelines-and-expected-results.md)
 
 ## Open
 
-1. **Results fidelity.** Should acceptance 3 compare against results recorded from real ADO runs (fixtures Open 3)?
-2. **Variable files.** Is a YAML mapping the right `--var-file` format, or `NAME=value` lines like a `.env` file?
+1. **Variable files.** Is a YAML mapping the right `--var-file` format, or `NAME=value` lines like a `.env` file?

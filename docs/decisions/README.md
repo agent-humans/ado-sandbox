@@ -1,6 +1,6 @@
 # Decision records
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-13
 
 This folder is the permanent log of decisions about ci-sandbox: what was decided, why, and what was rejected. Records are short and numbered. Each is explicitly **Proposed** (a draft) or decided, and decided records are **append-only** ([0026](0026-proposed-drafts-accepted-append-only.md)).
 
@@ -114,3 +114,9 @@ Each record has one area, so related decisions can be found together.
 | [0054](0054-build-specs-in-docs-specs.md) | Plan the build as checked specs in docs/specs/ | docs | Proposed |
 | [0055](0055-dated-decision-records-generated-registries.md) | Name new decision records by date and slug, and generate the shared tables | docs | Accepted |
 | [0056](0056-local-service-connections-for-az.md) | Local service connections for az | pipeline | Proposed |
+| [0057](0057-bash-steps-call-script-files.md) | Bash steps in examples and fixtures call a script file; no inline bash | testing | Accepted |
+| [0058](0058-allowlist-entries-follow-fqdn-conventions.md) | Allowlist entries follow FQDN conventions | network | Accepted |
+| [0059](0059-ado-placement-keys-accepted-with-warning.md) | Keys that only place a run in ADO are accepted with a warning; nothing is ignored silently | pipeline | Accepted |
+| [0060](0060-fixed-vsts-uid-and-run-folder-cleanup.md) | `vsts` has the fixed UID and GID 1001; the wrapper cleans run folders | sandbox | Accepted |
+| [0061](0061-acceptance-pipelines-and-expected-results.md) | Acceptance pipelines: where expected results come from, and a synthetic Azure pipeline | testing | Accepted |
+| [0062](0062-exclude-fixture-yaml-from-biome.md) | Exclude example and fixture pipelines from Biome | dev-experience | Accepted |

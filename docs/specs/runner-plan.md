@@ -45,7 +45,7 @@ Out: running steps, variables, conditions and logging commands (runner-exec); ru
 8. `template:`, `extends:` or `${{` anywhere gives `not-fully-built`, and the message says how to download the full YAML.
 9. An unknown key gives `unsupported-key` naming the key and its path.
 10. `checkout: self` and `checkout: none` are planned as `checkout` steps; `checkout: other` gives `unsupported-checkout`.
-11. `pool`, `trigger`, `pr`, `schedules`, `resources.pipelines` and `lockBehavior` are listed in `ignored` and are not errors.
+11. Nothing is ignored silently ([0059](../decisions/0059-ado-placement-keys-accepted-with-warning.md)). The pipeline-level keys `trigger`, `pr`, `schedules`, `pool`, `resources.pipelines` and `lockBehavior`, and the job-level keys `pool`, `workspace`, `uses`, `templateContext` and `cancelTimeoutInMinutes` (on `job:` and `deployment:` jobs), are accepted: each occurrence adds one `ado-only-key` entry to `warnings` (interfaces §5.1) naming the key and its path, and none is an error. Any other unsupported key, at any level (for example `pool` on a stage, or `resources.repositories`), still gives `unsupported-key` and exit 3.
 12. A job with `container:` or `services:` gives `container-job` or `services`, and a pipeline-level `resources.containers` entry that a job uses gives `container-job` naming `resources.containers` ([0049](../decisions/0049-reject-container-jobs-and-services.md)).
 13. A variable `group:` with no `--var` or `--var-file` value gives `variable-group`; with the values given, it is valid.
 14. Stages are ordered by `dependsOn`, ties in document order; jobs within a stage likewise.
@@ -66,6 +66,9 @@ Out: running steps, variables, conditions and logging commands (runner-exec); ru
 29. A line with no `=`, an empty key or value, a value that isn't a valid connection name (interfaces §13.1), or a key given twice gives `connections-file` naming the line number.
 30. Mapping errors are collected with every other validation error, `valid` is false and the exit code is 3; a missing or unreadable mapping file exits 2 with `run-pipeline:` on stderr.
 31. The plan JSON, the text plan and stderr never contain anything read from a connection file; `--plan` with `--connections` opens no connection file (checked with connection files that aren't readable).
+32. Each pipeline-level ADO-only key gives exactly one warning, and a job-level `pool` on two jobs gives two, each with its own path (`stages[0].jobs[0].pool`, `stages[0].jobs[1].pool`); warnings keep document order.
+33. Without `--plan`, the text plan prints one `[warning]` line per warning, naming the key and its path, before the first stage (interfaces §5.3), so it is in the run log (`output.log`); with `--plan`, stdout holds only the JSON, and each warning is also printed on stderr as `run-pipeline: warning: <message>`.
+34. Warnings never change `valid` or the exit code: a pipeline whose only findings are warnings plans with `valid: true` and exit 0, and a pipeline with a warning and an error reports both, exit 3.
 
 ## Stress cases
 
@@ -81,6 +84,7 @@ Out: running steps, variables, conditions and logging commands (runner-exec); ru
 10. `dependsOn: []` on a stage means no dependencies, unlike an omitted `dependsOn`, which means the previous stage (ADO semantics).
 11. A mapping file with CRLF line endings, comments and blank lines, and a connection name with spaces, matches the same as with LF.
 12. A mapping file for a pipeline that fails validation for another reason (a `task:` step) reports both the step error and any mapping error together.
+13. A real-shaped pipeline with `trigger`, `pr`, `pool` at pipeline level and on every job, and `workspace: { clean: all }` on a job plans valid, with one warning per occurrence and no `unsupported-key`; the same keys nested where they don't belong (`pool` inside `steps`, `trigger` inside a job) are errors.
 
 ## Decisions
 
@@ -91,7 +95,9 @@ Out: running steps, variables, conditions and logging commands (runner-exec); ru
 - [0048](../decisions/0048-document-full-yaml-download.md)
 - [0049](../decisions/0049-reject-container-jobs-and-services.md)
 - [0050](../decisions/0050-tests-run-on-host.md)
+- [0057](../decisions/0057-bash-steps-call-script-files.md) (this spec's own fixtures under `tests/fixtures/runner-plan/` follow it)
+- [0059](../decisions/0059-ado-placement-keys-accepted-with-warning.md)
 
 ## Open
 
-1. **Ignored versus rejected keys.** Architecture §4.3's feature table ignores `lockBehavior`, but its runner rules list doesn't. Which job-level keys are ignored rather than rejected: `pool`, `workspace`, `uses`, `templateContext`, `cancelTimeoutInMinutes`?
+None.

@@ -1,7 +1,7 @@
 # Expected repository layout
 
 **Status:** Binding (decision 0028), moved out of `AGENTS.md`. Parts of it aren't built yet.
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-13
 
 The repository started empty. Build toward this structure, and keep this file updated when the structure changes. If it ever disagrees with [AGENTS.md](../AGENTS.md), `AGENTS.md` wins.
 
@@ -57,13 +57,14 @@ The repository started empty. Build toward this structure, and keep this file up
 ├── examples/
 │   ├── hello.sh
 │   ├── steps.yml
-│   └── pipelines/            # Real fully built pipelines (secrets removed); acceptance tests
+│   └── pipelines/            # Real and synthetic fully built pipelines (secrets removed); acceptance tests
+│       └── scripts/          # The scripts their bash steps call; no inline bash in examples or fixtures (0057)
 ├── package.json              # pnpm devDependencies (Biome from npm; bats and its libraries from GitHub tags); packageManager pins pnpm
 ├── pnpm-lock.yaml            # Pins the exact versions and commits (node_modules/ is git-ignored)
-├── biome.json                # Biome lint and format settings (decision 0030)
+├── biome.json                # Biome lint and format settings (decision 0030); excludes examples/pipelines/ and tests/fixtures/ (0062)
 └── tests/                    # bats-core tests, written BEFORE their artifacts (Test first)
     ├── run-all.sh            # Runs every *-test.bats (--fast skips docker-tagged tests)
-    ├── helpers/              # common.bash (libraries, require_docker, make_repo), docs.bash
+    ├── helpers/              # common.bash (libraries, require_docker, make_repo), docs.bash, connections.bash (require_connection)
     ├── artifact-paths.txt    # Which paths are artifacts and need a covering test
     ├── *-test.bats           # Tooling: check-tests, check-docs, docs-hook, failure-hook,
     │                         #   context-hook, guards, check-red, doctor
