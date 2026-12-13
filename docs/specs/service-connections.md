@@ -1,12 +1,12 @@
 # Service connections
 
-Status: Draft   Wave: 1   Depends on: shared-files, interfaces §4, interfaces §13
+Status: Ready   Wave: 1   Depends on: shared-files, interfaces §4, interfaces §13
 
 ## Goal
 
 Give each job a local stand-in for an ADO service connection, so `bash:` and `script:` steps that call `az` run already signed in, as they would after `AzureCLI@2` with `addSpnToEnvironment: true`. Connections are Azure service principals, one file each, kept on the host outside the repository. A mapping file, passed with `run-sandbox --connections <file>`, names the connection for each job by its planned job id, including matrix and parallel copies. Each mapped job signs in as the step user in its own fresh container before its first step, and its steps get the service principal as environment variables; a job with no mapping doesn't sign in, and its steps see no Azure variables.
 
-The mapping file is the only link between jobs and connections. The pipeline's own `azureSubscription:` values can't be matched, because they sit in `task:` inputs and every task is rejected before anything runs. Tasks stay unsupported: hard requirement 6 is unchanged, and no `task:` step is ever run or emulated ([0056](../decisions/0056-local-service-connections-for-az.md), Proposed).
+The mapping file is the only link between jobs and connections. The pipeline's own `azureSubscription:` values can't be matched, because they sit in `task:` inputs and every task is rejected before anything runs. Tasks stay unsupported: hard requirement 6 is unchanged, and no `task:` step is ever run or emulated ([0056](../decisions/0056-local-service-connections-for-az.md)).
 
 ## Scope
 
@@ -17,7 +17,7 @@ In:
 - `sandbox/connections/login.sh`, run as `vsts` by the entry point before the job runner: `az login --service-principal`, then `az account set --subscription`.
 - The masking rule's list of secret variable names (interfaces §13.5), which runner-exec applies.
 - Tests with a fake `az` on `PATH` that records its arguments, the same way host-wrapper's tests use a fake `docker`, so this spec needs neither the real Azure CLI nor Docker networking.
-- `tests/helpers/connections.bash`, which provides the `require_connection` skip ([0056](../decisions/0056-local-service-connections-for-az.md), Proposed; the owner accepted the skip on 2026-12-13), for this spec's real sign-in test and for pipeline-mode's run of `synthetic-azure-bash` (fixtures).
+- `tests/helpers/connections.bash`, which provides the `require_connection` skip ([0056](../decisions/0056-local-service-connections-for-az.md); the owner accepted the skip on 2026-12-13), for this spec's real sign-in test and for pipeline-mode's run of `synthetic-azure-bash` (fixtures).
 
 Out: parsing `--connections` (host-wrapper); parsing the mapping file and matching its keys to planned jobs, including matrix and parallel copies (runner-plan, interfaces §13.2); checking every mapped connection before the first job and handing each job its own connection (pipeline-mode, interfaces §13.3); calling the login hook from the entry point (sandbox-image); passing the hand-off variables through `compose.yaml` (compose-network); masking step output (runner-exec); installing `az` (toolchain-args, `INSTALL_AZCLI`); any `task:` step, including `AzureCLI@2` (HR6, [0012](../decisions/0012-bash-only-steps.md)); adding hosts to the allowlist; any credential source other than a service principal file, including the user's own `az login` or token cache; any connection type other than Azure.
 
@@ -72,7 +72,7 @@ Out: parsing `--connections` (host-wrapper); parsing the mapping file and matchi
 - [0012](../decisions/0012-bash-only-steps.md)
 - [0043](../decisions/0043-single-allowlist-file.md)
 - [0038](../decisions/0038-fresh-container-per-job.md)
-- [0056](../decisions/0056-local-service-connections-for-az.md) (Proposed; the owner answered its credential source, per-job mapping and Azure-only questions on 2026-12-12, and accepted the `require_connection` skip on 2026-12-13)
+- [0056](../decisions/0056-local-service-connections-for-az.md) (accepted by the owner on 2026-12-13; the owner answered its credential source, per-job mapping and Azure-only questions on 2026-12-12, and accepted the `require_connection` skip on 2026-12-13)
 
 ## Open
 

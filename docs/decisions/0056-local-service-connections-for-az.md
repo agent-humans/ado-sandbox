@@ -58,3 +58,4 @@ On 2026-12-13 the owner answered the last one:
 <!-- Append only. Add a new line for each status change; never edit lines above. -->
 
 - 2026-12-12: Proposed
+- 2026-12-13: Accepted (by the repository owner, with the wave 0 and wave 1 specs)

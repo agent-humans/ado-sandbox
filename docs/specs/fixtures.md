@@ -1,6 +1,6 @@
 # Fixtures
 
-Status: Draft   Wave: 1   Depends on: shared-files, interfaces §12, interfaces §13
+Status: Ready   Wave: 1   Depends on: shared-files, interfaces §12, interfaces §13
 
 ## Goal
 

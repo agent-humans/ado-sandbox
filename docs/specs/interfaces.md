@@ -50,7 +50,7 @@ Options:
   --var-file <file>     repeatable; YAML mapping of NAME: value; read by the runner on the host
   --packages <dir>      mounted read-only at /packages
   --image <name>        sandbox image to run (default ci-sandbox)
-  --connections <file>  mapping file of job ids to service connections; each mapped job signs in before its first step (§13; Proposed)
+  --connections <file>  mapping file of job ids to service connections; each mapped job signs in before its first step (§13)
   --cpus <n>            CPU limit per job container (default 2)
   --memory <size>       memory limit per job container (default 7g)
   --plan                validate and print the plan JSON (§5); run nothing
@@ -444,7 +444,7 @@ A rejected pipeline has `"exitCode": 3`, `"jobs": []` and the expected `errorCod
 
 ## 13. Service connections
 
-Proposed ([0056](../decisions/0056-local-service-connections-for-az.md)); built by the service-connections spec, with the mapping file matched by runner-plan and the per-job hand-off made by pipeline-mode. A local stand-in for an ADO service connection, so `az` in a `bash:` step runs signed in. Azure only: a connection is always an Azure service principal. No task is run or emulated (HR6).
+Decided in [0056](../decisions/0056-local-service-connections-for-az.md); built by the service-connections spec, with the mapping file matched by runner-plan and the per-job hand-off made by pipeline-mode. A local stand-in for an ADO service connection, so `az` in a `bash:` step runs signed in. Azure only: a connection is always an Azure service principal. No task is run or emulated (HR6).
 
 ### 13.1 Connection file
 

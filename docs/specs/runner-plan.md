@@ -1,6 +1,6 @@
 # Runner plan
 
-Status: Draft   Wave: 1   Depends on: shared-files, interfaces §4, interfaces §5, interfaces §13
+Status: Ready   Wave: 1   Depends on: shared-files, interfaces §4, interfaces §5, interfaces §13
 
 ## Goal
 
@@ -11,7 +11,7 @@ Build the runner's front half: `bin/run-pipeline.py`, on the host ([0039](../dec
 In:
 
 - The CLI in interfaces §5, mode handling (`steps` and `script` become one stage and one job), YAML loading, validation with every error collected, planning and ordering, the JSON and text plan.
-- The `--connections` mapping file (interfaces §13.2, [0056](../decisions/0056-local-service-connections-for-az.md), Proposed): parsing it, matching its keys to the planned job ids after matrix and parallel expansion, setting each job's `connection`, and reporting `connections-file`, `unknown-job` and `unknown-connection`. It only checks that `<name>.env` exists in the connections folder; it never reads a connection file, so no credential passes through the plan. Validating the connection files is service-connections' `bin/connections.py`, which pipeline-mode runs.
+- The `--connections` mapping file (interfaces §13.2, [0056](../decisions/0056-local-service-connections-for-az.md)): parsing it, matching its keys to the planned job ids after matrix and parallel expansion, setting each job's `connection`, and reporting `connections-file`, `unknown-job` and `unknown-connection`. It only checks that `<name>.env` exists in the connections folder; it never reads a connection file, so no credential passes through the plan. Validating the connection files is service-connections' `bin/connections.py`, which pipeline-mode runs.
 - Dispatch after a valid plan, without `--plan`: call `orchestrator.pipeline.run(plan, options)` (pipeline-mode). If that module isn't installed yet, exit 4 with `run-pipeline: execution isn't built yet`.
 
 Out: running steps, variables, conditions and logging commands (runner-exec); running jobs in order, job conditions, output variables, the summary (pipeline-mode); the end-to-end fixtures (fixtures).

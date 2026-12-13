@@ -1,6 +1,6 @@
 # Sandbox image
 
-Status: Draft   Wave: 1   Depends on: shared-files, interfaces §1, interfaces §3, interfaces §4, interfaces §11, interfaces §13
+Status: Ready   Wave: 1   Depends on: shared-files, interfaces §1, interfaces §3, interfaces §4, interfaces §11, interfaces §13
 
 ## Goal
 

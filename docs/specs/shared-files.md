@@ -108,7 +108,7 @@ Out: the rest of the spec checker `scripts/check-specs.sh` (built by decision 00
 - [0033](../decisions/0033-one-file-per-session-no-shared-files.md)
 - [0026](../decisions/0026-proposed-drafts-accepted-append-only.md)
 - [0031](../decisions/0031-work-in-worktrees-merge-locally.md)
-- [0054](../decisions/0054-build-specs-in-docs-specs.md) (Proposed)
+- [0054](../decisions/0054-build-specs-in-docs-specs.md)
 - [0055](../decisions/0055-dated-decision-records-generated-registries.md)
 - [0036](../decisions/0036-enforce-rules-as-code-prune-text-by-eval.md) (merged first, as PR #2; this spec builds on its `check-docs.sh`, hooks and skills)
 

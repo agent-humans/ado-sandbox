@@ -47,12 +47,12 @@ The repository started empty. Build toward this structure, and keep this file up
 │   ├── entrypoint.sh         # Copies the read-only workspace to /__w/1/s, switches to vsts, starts run-job.py
 │   ├── run-job.py            # Runs one job's steps; writes its result and output variables
 │   ├── ado-env.sh            # Sets ADO predefined variables
-│   └── connections/          # Service connection sign-in before the first step (0056, Proposed)
+│   └── connections/          # Service connection sign-in before the first step (0056)
 ├── bin/                      # Runs on the host
 │   ├── run-sandbox           # Host wrapper (bash): builds, starts and stops the proxy, calls run-pipeline.py
 │   ├── run-sandbox.ps1       # Host wrapper for Windows/PowerShell
 │   ├── run-pipeline.py       # Validates and plans; runs each job in a fresh container; reports
-│   └── connections.py        # Checks and exports the host-side service connections a --connections mapping names (0056, Proposed)
+│   └── connections.py        # Checks and exports the host-side service connections a --connections mapping names (0056)
 ├── runs/                     # Git-ignored run results: runs/<repo>/<n>/<stage.job>/ is each job's /__w/1/a (0053)
 ├── examples/
 │   ├── hello.sh

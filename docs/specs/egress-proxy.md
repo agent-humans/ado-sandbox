@@ -1,6 +1,6 @@
 # Egress proxy
 
-Status: Draft   Wave: 1   Depends on: shared-files, interfaces §1, interfaces §4, interfaces §8, interfaces §9
+Status: Ready   Wave: 1   Depends on: shared-files, interfaces §1, interfaces §4, interfaces §8, interfaces §9
 
 ## Goal
 

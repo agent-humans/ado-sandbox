@@ -11,7 +11,7 @@ Run a whole plan, on the host ([0039](../decisions/0039-host-side-orchestrator.m
 In:
 
 - The job loop for all three modes, stage and job conditions (using runner-exec's evaluator), `dependencies.<job>.result`, `dependencies.<job>.outputs['<step>.<var>']`, `stageDependencies.<stage>.<job>.outputs[...]`, variable resolution order (architecture §4.3), `--var` and `--var-file`, a fresh container per job with its own workspace copy ([0038](../decisions/0038-fresh-container-per-job.md), [0040](../decisions/0040-fresh-workspace-copy-per-job.md)), job files and results under `<run-dir>/_ci/jobs/` (interfaces §6), `plan.json`, `summary.json` and the text summary (interfaces §5.3).
-- Service connections per job (interfaces §13.3, [0056](../decisions/0056-local-service-connections-for-az.md), Proposed): checking every connection the plan names before the first job, and giving each mapped job its own connection's hand-off variables in its `docker compose run` environment, and no job any it isn't mapped to.
+- Service connections per job (interfaces §13.3, [0056](../decisions/0056-local-service-connections-for-az.md)): checking every connection the plan names before the first job, and giving each mapped job its own connection's hand-off variables in its `docker compose run` environment, and no job any it isn't mapped to.
 - `tests/pipeline-test.bats`: every fixture pair in interfaces §12, run through `bin/run-sandbox` with real Docker.
 - Rejecting nothing new: `container:`, `services:` and `resources.containers` are already rejected by runner-plan ([0049](../decisions/0049-reject-container-jobs-and-services.md)).
 

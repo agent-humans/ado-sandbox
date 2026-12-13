@@ -39,3 +39,4 @@ Planning is done, and the next steps are the sandbox itself (`docs/architecture.
 <!-- Append only. Add a new line for each status change; never edit lines above. -->
 
 - 2026-12-05: Proposed
+- 2026-12-13: Accepted (by the repository owner, with the wave 0 and wave 1 specs)

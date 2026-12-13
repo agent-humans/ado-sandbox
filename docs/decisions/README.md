@@ -111,9 +111,9 @@ Each record has one area, so related decisions can be found together.
 | [0051](0051-numbered-run-folders-in-checkout.md) | Keep each run's results in a numbered folder in the ci-sandbox checkout | dev-experience | Superseded by 0053 |
 | [0052](0052-own-compose-project-per-concurrent-run.md) | Give each concurrent run its own numbered Compose project | platform | Accepted |
 | [0053](0053-run-folders-grouped-by-repository.md) | Group run folders by the pipeline's repository | dev-experience | Accepted |
-| [0054](0054-build-specs-in-docs-specs.md) | Plan the build as checked specs in docs/specs/ | docs | Proposed |
+| [0054](0054-build-specs-in-docs-specs.md) | Plan the build as checked specs in docs/specs/ | docs | Accepted |
 | [0055](0055-dated-decision-records-generated-registries.md) | Name new decision records by date and slug, and generate the shared tables | docs | Accepted |
-| [0056](0056-local-service-connections-for-az.md) | Local service connections for az | pipeline | Proposed |
+| [0056](0056-local-service-connections-for-az.md) | Local service connections for az | pipeline | Accepted |
 | [0057](0057-bash-steps-call-script-files.md) | Bash steps in examples and fixtures call a script file; no inline bash | testing | Accepted |
 | [0058](0058-allowlist-entries-follow-fqdn-conventions.md) | Allowlist entries follow FQDN conventions | network | Accepted |
 | [0059](0059-ado-placement-keys-accepted-with-warning.md) | Keys that only place a run in ADO are accepted with a warning; nothing is ignored silently | pipeline | Accepted |
