@@ -1,6 +1,6 @@
 # Pipeline mode
 
-Status: Draft   Wave: 3   Depends on: runner-exec, compose-network, host-wrapper, fixtures, interfaces §4, interfaces §5, interfaces §6, interfaces §10, interfaces §12
+Status: Draft   Wave: 3   Depends on: runner-exec, compose-network, host-wrapper, fixtures, service-connections, interfaces §4, interfaces §5, interfaces §6, interfaces §10, interfaces §12, interfaces §13
 
 ## Goal
 
@@ -11,6 +11,7 @@ Run a whole plan, on the host ([0039](../decisions/0039-host-side-orchestrator.m
 In:
 
 - The job loop for all three modes, stage and job conditions (using runner-exec's evaluator), `dependencies.<job>.result`, `dependencies.<job>.outputs['<step>.<var>']`, `stageDependencies.<stage>.<job>.outputs[...]`, variable resolution order (architecture §4.3), `--var` and `--var-file`, a fresh container per job with its own workspace copy ([0038](../decisions/0038-fresh-container-per-job.md), [0040](../decisions/0040-fresh-workspace-copy-per-job.md)), job files and results under `<run-dir>/_ci/jobs/` (interfaces §6), `plan.json`, `summary.json` and the text summary (interfaces §5.3).
+- Service connections per job (interfaces §13.3, [0056](../decisions/0056-local-service-connections-for-az.md), Proposed): checking every connection the plan names before the first job, and giving each mapped job its own connection's hand-off variables in its `docker compose run` environment, and no job any it isn't mapped to.
 - `tests/pipeline-test.bats`: every fixture pair in interfaces §12, run through `bin/run-sandbox` with real Docker.
 - Rejecting nothing new: `container:`, `services:` and `resources.containers` are already rejected by runner-plan ([0049](../decisions/0049-reject-container-jobs-and-services.md)).
 
@@ -53,6 +54,9 @@ Out: planning, ordering and matrix expansion (runner-plan); running steps (runne
 17. A `deployment` job runs its flattened hook steps, and its environment is recorded, not contacted.
 18. The `synthetic-blocked` pipeline's report names its unlisted host.
 19. Each job's `/__w/1/a` content is kept in `<run-dir>/<job id>/` after the run, and is not visible to later jobs.
+20. Before the first job, `bin/connections.py check` runs once with every distinct connection the plan names; when it exits 4, the run exits 4 and no job starts.
+21. A job whose plan `connection` is set gets that connection's hand-off variables (interfaces §13.3), from `bin/connections.py export`, in its `docker compose run` environment and in no argument; a job whose `connection` is `null` gets no `CI_SANDBOX_CONN_*` variable, even when the runner's own environment has one (checked with a fake `docker` in this spec's fixtures that records the variable names each call gets).
+22. Two jobs mapped to two different connections each get only their own connection's variables, and a job between them with no mapping gets none.
 
 ## Stress cases
 

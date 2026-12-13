@@ -48,7 +48,7 @@ Out: the proxy's own policy and log format (egress-proxy); the image (sandbox-im
 16. `docker compose down` removes both networks and the proxy container.
 17. With no `CI_SANDBOX_CPUS` or `CI_SANDBOX_MEMORY`, a sandbox container is limited to 2 CPUs and 7 GB (`docker inspect`: `NanoCpus` 2000000000, `Memory` 7516192768); with them set, to their values ([0044](../decisions/0044-hosted-agent-resource-limits.md)). The proxy is not limited.
 18. `compose.yaml` sets `name: ci-sandbox`; started with `-p ci-sandbox-2`, every container and network belongs to project `ci-sandbox-2` ([0052](../decisions/0052-own-compose-project-per-concurrent-run.md)).
-19. `compose.yaml` passes every `CI_SANDBOX_CONN_*` variable of interfaces §13.2 to the `sandbox` service by name only, with no value in the file, and to no other service; `docker compose config` with them set shows them on `sandbox` only.
+19. `compose.yaml` passes every `CI_SANDBOX_CONN_*` variable of interfaces §13.3 to the `sandbox` service by name only, with no value in the file, and to no other service; `docker compose config` with them set shows them on `sandbox` only.
 
 ## Stress cases
 

@@ -59,7 +59,7 @@ Out: loading, validating and planning (runner-plan); the job loop, stage and job
 19. `checkout: self` succeeds without changing `/__w/1/s`; `checkout: none` succeeds and is reported as a step.
 20. In the image, steps run as `vsts` with `sudo -n true` working (HR7).
 21. `script` mode's step (`filePath` plus `arguments`) runs the script with those arguments.
-22. The values of the service-connection secrets listed in interfaces §13.4 are masked as `***` in step output, and never written to `result.json`.
+22. The values of the service-connection secrets listed in interfaces §13.5 are masked as `***` in step output, and never written to `result.json`.
 
 ## Stress cases
 

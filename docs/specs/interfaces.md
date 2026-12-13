@@ -49,7 +49,7 @@ Options:
   --var-file <file>     repeatable; YAML mapping of NAME: value; read by the runner on the host
   --packages <dir>      mounted read-only at /packages
   --image <name>        sandbox image to run (default ci-sandbox)
-  --connection <name>   sign each job in to the service connection <name> before its first step (§13; Proposed)
+  --connections <file>  mapping file of job ids to service connections; each mapped job signs in before its first step (§13; Proposed)
   --cpus <n>            CPU limit per job container (default 2)
   --memory <size>       memory limit per job container (default 7g)
   --plan                validate and print the plan JSON (§5); run nothing
@@ -76,7 +76,7 @@ Order of work (architecture §4.4 and §5): build images unless `--no-build` (`d
 | `CI_SANDBOX_MEMORY` | Memory limit for the job's container | `7g` ([0044](../decisions/0044-hosted-agent-resource-limits.md)) |
 | `CI_SANDBOX_ALLOWLIST` | Allowlist file mounted into the proxy | `./network/allowlist.txt` (override is for tests; **Open: compose-network**) |
 | `CI_SANDBOX_PACKAGES` | `--packages` folder | unset: no `/packages` mount |
-| `CI_SANDBOX_CONN_*` | Service connection hand-off (§13.2), passed by name only | unset: no sign-in |
+| `CI_SANDBOX_CONN_*` | Service connection hand-off (§13.3), set for a mapped job only, passed by name only | unset: no sign-in |
 
 ```bash
 docker compose -p <project> run --rm sandbox
@@ -86,7 +86,7 @@ docker compose -p <project> run --rm sandbox
 
 1. Exits 2 with `entrypoint: no job file at /__w/_ci/job/job.json` on stderr when the job file is missing.
 2. As root, copies `/__w/_ci/source` into `/__w/1/s`, owned by `vsts`, unless the job file's `checkout` is `none`, which leaves `/__w/1/s` empty ([0040](../decisions/0040-fresh-workspace-copy-per-job.md)).
-3. Sources `/opt/ci-sandbox/ado-env.sh`, which exports the predefined variables below. When `CI_SANDBOX_CONN_TYPE` is set, it then signs in as §13.3 says, and exits 4 if that fails.
+3. Sources `/opt/ci-sandbox/ado-env.sh`, which exports the predefined variables below. When `CI_SANDBOX_CONN_NAME` is set, it then signs in as §13.4 says, and exits 4 if that fails.
 4. Runs `python3 /opt/ci-sandbox/run-job.py /__w/_ci/job/job.json /__w/_ci/job/result.json` (§6) as `vsts` with the environment kept, and exits with its exit code. If the job runner is missing it exits 4 with `entrypoint: job runner not installed`.
 
 Predefined variables exported by `ado-env.sh` (job-scoped ones are set by the job runner, §6):
@@ -127,7 +127,7 @@ Used by the wrapper, the entrypoint and the runner alike. The wrapper passes the
 ## 5. Runner CLI and the plan JSON
 
 ```text
-bin/run-pipeline.py <mode> [--var NAME=value]... [--var-file <path>]... [--plan] <file> [script args...]
+bin/run-pipeline.py <mode> [--var NAME=value]... [--var-file <path>]... [--connections <path>] [--plan] <file> [script args...]
 ```
 
 It runs on the host, with Python 3.12+ and `pyyaml` ([0039](../decisions/0039-host-side-orchestrator.md)). Without `--plan`, the wrapper also passes `--project <project> --run-dir <run-dir> --workspace <dir>` and the `--image`, `--packages`, `--cpus` and `--memory` options of §2.
@@ -146,7 +146,7 @@ It runs on the host, with Python 3.12+ and `pyyaml` ([0039](../decisions/0039-ho
   "valid": true,
   "errors": [
     {
-      "code": "not-fully-built | unsupported-key | non-bash-step | unsupported-checkout | variable-group | container-job | services | unknown-dependency | dependency-cycle | duplicate-name | yaml-error | empty",
+      "code": "not-fully-built | unsupported-key | non-bash-step | unsupported-checkout | variable-group | container-job | services | unknown-dependency | dependency-cycle | duplicate-name | yaml-error | empty | connections-file | unknown-job | unknown-connection",
       "message": "human-readable, names the key or step",
       "path": "stages[0].jobs[1].steps[2]",
       "stage": "Build", "job": "Compile", "step": 2, "displayName": "Publish", "key": "task"
@@ -166,6 +166,7 @@ It runs on the host, with Python 3.12+ and `pyyaml` ([0039](../decisions/0039-ho
           "dependsOn": ["Build.Compile"], "condition": "succeeded()",
           "variables": { "os": "linux" },
           "timeoutInMinutes": 60, "continueOnError": false,
+          "connection": null,
           "steps": [
             { "index": 0, "kind": "checkout", "repository": "self", "displayName": "Checkout self" },
             {
@@ -191,6 +192,7 @@ Rules:
 - A matrix job becomes one job per entry: `id` `<stage>.<job>_<entry>`, `matrixEntry` set, entry variables merged into `variables`. `parallel: n` becomes n jobs: `id` `<stage>.<job>_<i>`, `parallelIndex` 1..n. Other jobs' `dependsOn` on the original name expands to all of its copies.
 - A `deployment:` job with `strategy.runOnce` becomes `"kind": "deployment"`, with `environment` recorded and the steps of `preDeploy`, `deploy`, `routeTraffic`, `postRouteTraffic` then `on.success`/`on.failure` hooks flattened in that order (hooks keep their own `condition`).
 - `ignored` lists keys the runner skips with an info line (architecture §4.3).
+- `connection` is the job's service connection name from the `--connections` mapping file, matched as §13.2 says, or `null` when the job has none or no mapping file was given.
 
 ### 5.2 Error codes
 
@@ -204,6 +206,7 @@ Rules:
 | `container-job`, `services` | a job with `container:` or `services:` |
 | `unknown-dependency`, `dependency-cycle`, `duplicate-name` | bad `dependsOn` graphs and repeated stage or job names |
 | `yaml-error`, `empty` | unparsable YAML; a document with nothing to run |
+| `connections-file`, `unknown-job`, `unknown-connection` | a bad line in the `--connections` mapping file, a key that matches no planned job, a connection with no file (§13.2) |
 
 ### 5.3 Text plan and summary
 
@@ -419,46 +422,75 @@ A rejected pipeline has `"exitCode": 3`, `"jobs": []` and the expected `errorCod
 
 ## 13. Service connections
 
-Proposed ([0056](../decisions/0056-local-service-connections-for-az.md)); built by the service-connections spec. A local stand-in for an ADO service connection, so `az` in a `bash:` step runs signed in. No task is run or emulated (HR6).
+Proposed ([0056](../decisions/0056-local-service-connections-for-az.md)); built by the service-connections spec, with the mapping file matched by runner-plan and the per-job hand-off made by pipeline-mode. A local stand-in for an ADO service connection, so `az` in a `bash:` step runs signed in. Azure only: a connection is always an Azure service principal. No task is run or emulated (HR6).
 
 ### 13.1 Connection file
 
-One file per connection, on the host, outside the repository: `$CI_SANDBOX_CONNECTIONS_DIR/<name>.env`, default `~/.ci-sandbox/connections/<name>.env`. `<name>` is the pipeline's `azureSubscription` value, and matches `^[A-Za-z0-9][A-Za-z0-9._ -]*$`.
+One file per connection, on the host, outside the repository: `$CI_SANDBOX_CONNECTIONS_DIR/<name>.env`, default `~/.ci-sandbox/connections/<name>.env`. `<name>` is any name the user chooses, and matches `^[A-Za-z0-9][A-Za-z0-9._ -]*$`. The only credential source is a service principal in this file: the user's own `az login` and token cache are never read, mounted or reused.
 
 ```text
-# comments and blank lines are ignored; one KEY=value per line; no quoting, no expansion
-TYPE=azure
+# lines starting with # are comments; blank lines are ignored
+# one KEY=value per line, split at the first =; no quoting, no expansion
 TENANT_ID=00000000-0000-0000-0000-000000000000
 CLIENT_ID=00000000-0000-0000-0000-000000000000
-CLIENT_SECRET=...            # exactly one of CLIENT_SECRET and CERTIFICATE_PATH
-CERTIFICATE_PATH=/home/me/.ci-sandbox/certs/sp.pem
+CLIENT_SECRET=...
 SUBSCRIPTION_ID=00000000-0000-0000-0000-000000000000
 ```
 
-`TYPE` is required. Only `azure` is accepted; other values are reserved for later types.
+`TENANT_ID`, `CLIENT_ID` and `SUBSCRIPTION_ID` are required. Exactly one of `CLIENT_SECRET` and `CERTIFICATE_PATH` (an absolute host path to a PEM file holding the certificate and its private key) is set. Any other key is an error; there is no `TYPE` key.
 
-### 13.2 Hand-off to the container
+### 13.2 Mapping file
 
-`run-sandbox --connection <name>` runs `bin/connections.py check <name>` before starting the proxy (exit 4 on any problem), then `bin/connections.py export <name>`, and exports these variables into its own environment, so they reach `bin/run-pipeline.py` and each job's `docker compose run` without ever appearing on a command line:
+The mapping file is the only link between a job and a connection. A pipeline's `azureSubscription:` values sit in `task:` inputs, and every task is rejected before anything runs (HR6), so the runner has nothing in the pipeline to match a connection against.
+
+`run-sandbox --connections <file>` names the mapping file; the wrapper passes it to the runner as an absolute host path (§5). The format is the connection file's:
+
+```text
+# lines starting with # are comments; blank lines are ignored
+# one <job id>=<connection name> per line, split at the first =; no quoting, no expansion
+Deploy.Dev=dev-subscription
+Deploy.Prod=prod-subscription
+# every matrix or parallel copy of Build.Test ...
+Build.Test=dev-subscription
+# ... except this one, which this line names exactly
+Build.Test_mac=mac-subscription
+```
+
+- **Keys are job ids** as the plan JSON gives them (§5.1) and `--plan` prints them: `<stage>.<job>`, and `__default.Job` in `steps` and `script` modes. They are matched exactly and case-sensitively.
+- **Matrix and parallel copies.** A key naming a job that runner-plan expanded (`<stage>.<job>`) applies to every copy (`<stage>.<job>_<entry>`, `<stage>.<job>_<i>`), the way `dependsOn` on the original name does. A key naming one copy applies to that copy only, and wins over the original-name key. A `deployment` job is matched by its id like any other job.
+- **Values** are connection names (§13.1), without `.env`. Several jobs may name the same connection; a job has at most one.
+- **A job with no mapping** gets no connection: no sign-in, no `CI_SANDBOX_CONN_*` variable reaches its container, and its steps see none of the step variables of §13.4. Without `--connections`, no job has one.
+- **Errors are found before anything runs.** runner-plan adds them to the plan's `errors` (§5.2), all of them, and exits 3: `connections-file` for a line with no `=`, an empty key or value, a value that isn't a valid connection name, or a key given twice; `unknown-job` for a key that matches no planned job, listing the planned job ids; `unknown-connection` for a value with no `<name>.env` in the connections folder, listing the connections there. A mapping file that is missing or unreadable is a usage error, exit 2. A connection file that exists but is invalid, or whose sign-in hosts aren't allowlisted, fails `bin/connections.py check` before the first job starts, exit 4 (§13.3).
+
+With `--connections`, each planned job's `connection` field (§5.1) holds its connection name, or `null`.
+
+### 13.3 Hand-off to each job's container
+
+Sign-in happens per job, in the job's fresh container ([0038](../decisions/0038-fresh-container-per-job.md)). The pipeline loop (pipeline-mode, on the host):
+
+1. before the first job, runs `bin/connections.py check <name>...` once, with every distinct connection the plan names; on any problem the run exits 4 and no job starts;
+2. for each job, removes every `CI_SANDBOX_CONN_*` variable from the environment it gives that job's `docker compose run`, including any it inherited;
+3. for a job whose `connection` is set, runs `bin/connections.py export <name>` and adds these variables to that job's `docker compose run` environment only, never to a command line:
 
 | Variable | Value |
 | --- | --- |
 | `CI_SANDBOX_CONN_NAME` | `<name>` |
-| `CI_SANDBOX_CONN_TYPE` | `azure` |
 | `CI_SANDBOX_CONN_TENANT_ID` | `TENANT_ID` |
 | `CI_SANDBOX_CONN_CLIENT_ID` | `CLIENT_ID` |
 | `CI_SANDBOX_CONN_CLIENT_SECRET` | `CLIENT_SECRET`, or unset |
 | `CI_SANDBOX_CONN_CERT_PEM` | the PEM content of `CERTIFICATE_PATH`, or unset |
 | `CI_SANDBOX_CONN_SUBSCRIPTION_ID` | `SUBSCRIPTION_ID` |
 
-`compose.yaml` passes each of them to the `sandbox` service by name only (`environment: [CI_SANDBOX_CONN_NAME, ...]`), and to no other service. They are never written to `job.json`, `run.json`, `output.log` or any other file in the run folder.
+`compose.yaml` passes each of them to the `sandbox` service by name only (`environment: [CI_SANDBOX_CONN_NAME, ...]`), and to no other service. They are never written to `job.json`, `run.json`, `output.log` or any other file in the run folder; `job.json` holds the connection's name only, in the job's `connection` field.
 
-### 13.3 In the container
+### 13.4 In the container
 
-When `CI_SANDBOX_CONN_TYPE` is set, the entry point, after copying the workspace and before the job runner:
+When `CI_SANDBOX_CONN_NAME` is set, the entry point, after copying the workspace and before the job runner:
 
 1. sources `/opt/ci-sandbox/connections/env.sh`, which exports the step variables below and unsets every `CI_SANDBOX_CONN_*` variable except those `login.sh` needs, which it passes on;
 2. runs `/opt/ci-sandbox/connections/login.sh` as `vsts`: `az login --service-principal` with the client secret, or with the certificate written to a file under `/dev/shm` (mode 0600, owned by `vsts`), then `az account set --subscription`. A failure exits 4 and no step runs.
+
+When it is unset, neither runs, and no step variable below is set.
 
 Step variables, as `AzureCLI@2` sets them with `addSpnToEnvironment: true`, plus the subscription:
 
@@ -470,8 +502,8 @@ Step variables, as `AzureCLI@2` sets them with `addSpnToEnvironment: true`, plus
 | `tenantId` | tenant ID |
 | `subscriptionId` | subscription ID |
 
-The `az` token cache is in `vsts`'s home in the container, and is discarded with it.
+The `az` token cache is in `vsts`'s home in the job's container, and is discarded with it; the next job signs in again, as its own connection or not at all.
 
-### 13.4 Masking
+### 13.5 Masking
 
 `run-job.py` (runner-exec) masks, as `***`, every occurrence in step output of the value of each of these variables that is set and non-empty: `servicePrincipalKey`, `CI_SANDBOX_CONN_CLIENT_SECRET`, `CI_SANDBOX_CONN_CERT_PEM`, and each line of the certificate's PEM body. Masking uses the values in the job runner's environment; the values are never written to `job.json` (§6), whose `secrets` list holds job variable names only.

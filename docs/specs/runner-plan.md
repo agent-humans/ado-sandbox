@@ -1,6 +1,6 @@
 # Runner plan
 
-Status: Draft   Wave: 1   Depends on: shared-files, interfaces §4, interfaces §5
+Status: Draft   Wave: 1   Depends on: shared-files, interfaces §4, interfaces §5, interfaces §13
 
 ## Goal
 
@@ -11,6 +11,7 @@ Build the runner's front half: `bin/run-pipeline.py`, on the host ([0039](../dec
 In:
 
 - The CLI in interfaces §5, mode handling (`steps` and `script` become one stage and one job), YAML loading, validation with every error collected, planning and ordering, the JSON and text plan.
+- The `--connections` mapping file (interfaces §13.2, [0056](../decisions/0056-local-service-connections-for-az.md), Proposed): parsing it, matching its keys to the planned job ids after matrix and parallel expansion, setting each job's `connection`, and reporting `connections-file`, `unknown-job` and `unknown-connection`. It only checks that `<name>.env` exists in the connections folder; it never reads a connection file, so no credential passes through the plan. Validating the connection files is service-connections' `bin/connections.py`, which pipeline-mode runs.
 - Dispatch after a valid plan, without `--plan`: call `orchestrator.pipeline.run(plan, options)` (pipeline-mode). If that module isn't installed yet, exit 4 with `run-pipeline: execution isn't built yet`.
 
 Out: running steps, variables, conditions and logging commands (runner-exec); running jobs in order, job conditions, output variables, the summary (pipeline-mode); the end-to-end fixtures (fixtures).
@@ -57,6 +58,14 @@ Out: running steps, variables, conditions and logging commands (runner-exec); ru
 21. Without `--plan`, a valid input prints the text plan of interfaces §5.3 before dispatching.
 22. A missing input file, an unknown mode or a bad `--var` (no `=`) exits 2 with `run-pipeline:` on stderr and no JSON.
 23. The runner never opens a network connection or runs a subprocess during `--plan` (checked by running it with no network and a `PATH` holding no tools other than `python3`).
+24. Without `--connections`, every job's `connection` is `null`; with a mapping file `Build.Compile=dev`, `Build.Compile`'s `connection` is `dev` and every other job's is `null`.
+25. A mapping key `<stage>.<job>` for a matrix or `parallel` job sets `connection` on every copy; a key naming one copy (`Build.Test_mac`) sets that copy only and wins over the original-name key, whichever comes first in the file.
+26. In `steps` and `script` modes the key `__default.Job` maps the one job.
+27. A key that matches no planned job gives `unknown-job` naming the key and listing the planned job ids; keys differing only in case don't match (`build.compile` for `Build.Compile`).
+28. A value with no `<name>.env` in `$CI_SANDBOX_CONNECTIONS_DIR` gives `unknown-connection` naming the job and the connection, and listing the connections there.
+29. A line with no `=`, an empty key or value, a value that isn't a valid connection name (interfaces §13.1), or a key given twice gives `connections-file` naming the line number.
+30. Mapping errors are collected with every other validation error, `valid` is false and the exit code is 3; a missing or unreadable mapping file exits 2 with `run-pipeline:` on stderr.
+31. The plan JSON, the text plan and stderr never contain anything read from a connection file; `--plan` with `--connections` opens no connection file (checked with connection files that aren't readable).
 
 ## Stress cases
 
@@ -70,6 +79,8 @@ Out: running steps, variables, conditions and logging commands (runner-exec); ru
 8. A file with CRLF line endings plans the same as with LF.
 9. Duplicate keys in a mapping are an error, not a silent last-wins.
 10. `dependsOn: []` on a stage means no dependencies, unlike an omitted `dependsOn`, which means the previous stage (ADO semantics).
+11. A mapping file with CRLF line endings, comments and blank lines, and a connection name with spaces, matches the same as with LF.
+12. A mapping file for a pipeline that fails validation for another reason (a `task:` step) reports both the step error and any mapping error together.
 
 ## Decisions
 

@@ -62,7 +62,7 @@ Out: the installers behind the build args (toolchain-args); the proxy image (egr
 20. With a workspace mounted read-only at `/__w/_ci/source`, the entry point copies it into `/__w/1/s`, owned by `vsts`, before the job runner starts; a step's change to `/__w/1/s` leaves the mounted workspace unchanged ([0040](../decisions/0040-fresh-workspace-copy-per-job.md)).
 21. With `"checkout": "none"` in the job file, `/__w/1/s` exists and is empty.
 22. The image builds on `linux/amd64` and `linux/arm64`, natively or with `docker buildx build --platform`, and acceptance 1 to 7 pass on both; `AGENT_OSARCHITECTURE` is `X64` or `ARM64` to match ([0046](../decisions/0046-native-builds-amd64-arm64.md)).
-23. When `CI_SANDBOX_CONN_TYPE` is set, the entry point sources `/opt/ci-sandbox/connections/env.sh` and runs `/opt/ci-sandbox/connections/login.sh` as `vsts` after copying the workspace and before the job runner, and exits 4 without running the job runner when the login fails (stub hook scripts). When it is unset, neither runs (interfaces §13.3).
+23. When `CI_SANDBOX_CONN_NAME` is set (the job is mapped to a connection), the entry point sources `/opt/ci-sandbox/connections/env.sh` and runs `/opt/ci-sandbox/connections/login.sh` as `vsts` after copying the workspace and before the job runner, and exits 4 without running the job runner when the login fails (stub hook scripts). When it is unset, neither runs (interfaces §13.4).
 
 ## Stress cases
 

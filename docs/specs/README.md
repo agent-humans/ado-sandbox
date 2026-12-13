@@ -1,7 +1,7 @@
 # Build specs
 
 **Status:** Draft. Contracts for planned work; nothing they describe is built yet.
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-12
 
 One spec per buildable component, written as a contract for an agent task ([0054](../decisions/0054-build-specs-in-docs-specs.md), Proposed). The table below is the task list: each row becomes one task, `Depends on` gives the edges, and `Wave` groups tasks that can run in parallel. Shared contracts are in [interfaces.md](interfaces.md). `AGENTS.md` and the docs it links win over any spec; a spec that disagrees with them is wrong.
 
@@ -19,7 +19,7 @@ One spec per buildable component, written as a contract for an agent task ([0054
 | runner-exec | Draft | 2 | runner-plan, sandbox-image | `sandbox/run-job.py`, `sandbox/runner/__init__.py`, `sandbox/runner/job.py`, `sandbox/runner/expand.py`, `sandbox/runner/conditions.py`, `sandbox/runner/logcmd.py`, `tests/runner-exec-test.bats`, `tests/fixtures/runner-exec/**` |
 | host-wrapper | Draft | 2 | sandbox-image, egress-proxy | `bin/run-sandbox`, `tests/wrapper-test.bats`, `tests/helpers/wrapper.bash`, `tests/fixtures/wrapper/**`, `.gitignore` |
 | toolchain-args | Draft | 2 | sandbox-image | `sandbox/toolchain/*.sh`, `tests/toolchain-test.bats`, `README.md` |
-| pipeline-mode | Draft | 3 | runner-exec, compose-network, host-wrapper, fixtures | `bin/orchestrator/pipeline.py`, `bin/orchestrator/report.py`, `tests/pipeline-mode-test.bats`, `tests/pipeline-test.bats`, `tests/fixtures/pipeline-mode/**` |
+| pipeline-mode | Draft | 3 | runner-exec, compose-network, host-wrapper, fixtures, service-connections | `bin/orchestrator/pipeline.py`, `bin/orchestrator/report.py`, `tests/pipeline-mode-test.bats`, `tests/pipeline-test.bats`, `tests/fixtures/pipeline-mode/**` |
 | host-wrapper-ps1 | Draft | 3 | host-wrapper | `bin/run-sandbox.ps1`, `tests/wrapper-ps1-test.bats`, `tests/fixtures/wrapper-ps1/**` |
 
 Table format: one row per spec file `<spec>.md`; values in a cell are comma-separated; `-` means none; `Owns` globs are in backticks, and `*` matches across `/`. `scripts/check-specs.sh` (run by `scripts/check-docs.sh`) fails when a row and its spec differ.
