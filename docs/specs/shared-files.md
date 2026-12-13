@@ -18,7 +18,7 @@ In:
 - Whatever the owner decides for item 10 (Open 1), for decision records and for the `docs/specs/README.md` table (Open 2).
 - The `AGENTS.md` "Every session" section, `CLAUDE.md`, and the session, failure and decision rules in the update-docs, test-first and verify-change skills.
 
-Out: the spec checker `scripts/check-specs.sh` (already built by decision 0036's change); all sandbox code (every other spec).
+Out: the spec checker `scripts/check-specs.sh` (already built by decision 0054's change); all sandbox code (every other spec).
 
 ## Owns
 
@@ -87,7 +87,7 @@ Out: the spec checker `scripts/check-specs.sh` (already built by decision 0036's
 - [0033](../decisions/0033-one-file-per-session-no-shared-files.md)
 - [0026](../decisions/0026-proposed-drafts-accepted-append-only.md)
 - [0031](../decisions/0031-work-in-worktrees-merge-locally.md)
-- [0036](../decisions/0036-build-specs-in-docs-specs.md) (Proposed)
+- [0054](../decisions/0054-build-specs-in-docs-specs.md) (Proposed)
 
 ## Open
 

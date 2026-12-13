@@ -237,7 +237,7 @@ fi
 
 # 8. The build specs in docs/specs/ follow their template, match the README
 #    table, own no file twice and depend on each other without cycles
-#    (scripts/check-specs.sh, decision 0036).
+#    (scripts/check-specs.sh, decision 0054).
 if [[ -d docs/specs ]]; then
   if [[ ! -f scripts/check-specs.sh ]]; then
     fail "docs/specs/ exists, but scripts/check-specs.sh, which checks it, is missing."

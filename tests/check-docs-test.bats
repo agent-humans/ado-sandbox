@@ -4,7 +4,7 @@
 # progress.md is updated after ANY change in the repository, and the
 # append-only history files (session log, failures log, decision records)
 # don't count as current docs. It also runs scripts/check-specs.sh on
-# docs/specs/, and checks the specs' links (decision 0036, Proposed).
+# docs/specs/, and checks the specs' links (decision 0054, Proposed).
 # Covers: scripts/check-docs.sh scripts/docs-stale-terms.txt
 
 setup() {
@@ -356,7 +356,7 @@ make_specs() {
   printf '# Specs\n\n| Spec | Status | Wave | Depends on | Owns |\n| --- | --- | --- | --- | --- |\n| a | Draft | 0 | - | `a/*` |\n' > "$T/docs/specs/README.md"
 }
 
-@test "a valid docs/specs folder passes check-docs (decision 0036)" {
+@test "a valid docs/specs folder passes check-docs (decision 0054)" {
   make_specs
   update_progress
   run check_docs
@@ -364,7 +364,7 @@ make_specs() {
   assert_output --partial "check-specs: OK"
 }
 
-@test "a docs/specs problem fails check-docs (decision 0036)" {
+@test "a docs/specs problem fails check-docs (decision 0054)" {
   make_specs
   sed_inplace 's/^| a | Draft |/| a | Done |/' "$T/docs/specs/README.md"
   update_progress

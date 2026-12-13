@@ -1,4 +1,4 @@
-# 0036. Plan the build as checked specs in docs/specs/
+# 0054. Plan the build as checked specs in docs/specs/
 
 - **Date:** 2026-12-05
 - **Area:** docs

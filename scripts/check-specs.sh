@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks the build specs in docs/specs/ (decision 0036, Proposed), so the
+# Checks the build specs in docs/specs/ (decision 0054, Proposed), so the
 # README table can be turned straight into a graph of parallel tasks:
 #   - every spec follows the template: a Status line, and exactly the
 #     template's level-2 headings, in order, with numbered acceptance items;

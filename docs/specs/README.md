@@ -3,7 +3,7 @@
 **Status:** Draft. Contracts for planned work; nothing they describe is built yet.
 **Last updated:** 2026-12-05
 
-One spec per buildable component, written as a contract for an agent task ([0036](../decisions/0036-build-specs-in-docs-specs.md), Proposed). The table below is the task list: each row becomes one task, `Depends on` gives the edges, and `Wave` groups tasks that can run in parallel. Shared contracts are in [interfaces.md](interfaces.md). `AGENTS.md` and the docs it links win over any spec; a spec that disagrees with them is wrong.
+One spec per buildable component, written as a contract for an agent task ([0054](../decisions/0054-build-specs-in-docs-specs.md), Proposed). The table below is the task list: each row becomes one task, `Depends on` gives the edges, and `Wave` groups tasks that can run in parallel. Shared contracts are in [interfaces.md](interfaces.md). `AGENTS.md` and the docs it links win over any spec; a spec that disagrees with them is wrong.
 
 ## Specs
 

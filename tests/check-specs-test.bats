@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Requirement: decision 0036 (Proposed): build specs in docs/specs/ follow one
+# Requirement: decision 0054 (Proposed): build specs in docs/specs/ follow one
 # template, the README table matches the spec files, no two specs own the same
 # files, and the dependencies name real specs with no cycles, so the table can
 # be turned into a graph of parallel tasks.
