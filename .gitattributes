@@ -11,3 +11,4 @@
 Dockerfile text eol=lf
 sandbox/* text eol=lf
 *.ps1 text eol=crlf
+union-test.md merge=union
