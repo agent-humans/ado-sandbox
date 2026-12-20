@@ -218,6 +218,62 @@ fingerprint() { find "$T/docs" -type f -name '*.md' -exec cksum {} + | sort; }
   assert_success
 }
 
+# Acceptance 13, as the owner reworded it on 2026-12-20
+# (docs/decisions/2026-12-20-generated-table-merge-conflicts.md): GitHub's
+# merge doesn't apply merge drivers, so two branches that each regenerate a
+# block conflict there. The conflict stays inside generated blocks, and
+# gen-registries.sh clears it.
+@test "A13: two branches that each add a dated record conflict only inside generated blocks; gen-registries.sh clears it and check-docs passes" {
+  commit_all base
+  git -C "$T" checkout -q -b one main
+  record 2026-12-21-record-one.md "Record one" docs Accepted "Topic one: choice one"
+  gen
+  run check_docs
+  assert_success
+  commit_all "add record one"
+  git -C "$T" checkout -q -b two main
+  record 2026-12-22-record-two.md "Record two" docs Accepted "Topic two: choice two"
+  gen
+  run check_docs
+  assert_success
+  commit_all "add record two"
+  git -C "$T" checkout -q main
+  git -C "$T" -c user.name=t -c user.email=t@t merge -q --no-edit one
+  run git -C "$T" -c user.name=t -c user.email=t@t merge --no-edit two
+  assert_failure
+  # Only the generated blocks conflict, and every conflict hunk sits inside one.
+  run git -C "$T" diff --name-only --diff-filter=U
+  assert_output "$(printf 'docs/architecture.md\ndocs/decisions/README.md')"
+  local f
+  for f in docs/architecture.md docs/decisions/README.md; do
+    run awk -v b="$BEGIN_MARK" -v e="$END_MARK" '
+      $0 == b { on = 1 } $0 == e { on = 0 }
+      /^(<<<<<<<|=======|>>>>>>>)/ && !on { bad = 1 }
+      END { exit bad }' "$T/$f"
+    assert_success
+  done
+  run gen
+  assert_success
+  run grep -rlE '^(<<<<<<<|=======|>>>>>>>)' "$T/docs"
+  assert_failure
+  run check_docs
+  assert_success
+  run block "$T/docs/decisions/README.md"
+  assert_output --partial "2026-12-21-record-one.md"
+  assert_output --partial "2026-12-22-record-two.md"
+  git -C "$T" add -A
+  run git -C "$T" -c user.name=t -c user.email=t@t commit -qm "merge two"
+  assert_success
+}
+
+@test "A13: gen-registries.sh refuses a conflict marker outside a generated block" {
+  printf '<<<<<<< HEAD\nprose\n=======\nother prose\n>>>>>>> two\n' >> "$T/docs/architecture.md"
+  run gen
+  assert_failure 1
+  assert_output --partial "docs/architecture.md"
+  assert_output --partial "conflict"
+}
+
 @test "S8: two dated records with the same date get distinct slugs, and their order is stable across runs" {
   record 2026-12-20-beta.md "B" docs Accepted
   record 2026-12-20-alpha.md "A" docs Accepted

@@ -10,6 +10,10 @@
 #   docs/specs/README.md       the spec table, from each spec's title, Status
 #                              line and ## Owns list
 # A file that doesn't exist is skipped (for example, no docs/specs/ yet).
+# After a merge of two branches that each changed a block, the conflict sits
+# inside the block, and a run clears it (GitHub's merge applies no merge
+# driver: docs/decisions/2026-12-20-generated-table-merge-conflicts.md).
+# A conflict outside a block is refused.
 #
 # Usage:
 #   scripts/gen-registries.sh           rewrite the blocks in place
@@ -178,6 +182,7 @@ replace_block() {
 
 stale=()
 missing=()
+conflicts=()
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
@@ -187,6 +192,12 @@ process() {
   local file="$1" content="$2" out="$tmp/out"
   if ! replace_block "$file" "$content" "$out"; then
     missing+=("$file")
+    return 0
+  fi
+  # A merge conflict inside the block is cleared by the rewrite; one outside
+  # it is prose, which a person resolves.
+  if grep -qE '^(<<<<<<<|>>>>>>>)( |$)' "$out"; then
+    conflicts+=("$file")
     return 0
   fi
   if ! cmp -s "$file" "$out"; then
@@ -217,7 +228,10 @@ done
 for f in "${stale[@]+"${stale[@]}"}"; do
   echo "gen-registries: the generated block in $f is out of date. Don't edit it by hand: run bash scripts/gen-registries.sh (decision 0055)." >&2
 done
-(( ${#missing[@]} + ${#stale[@]} == 0 )) || exit 1
+for f in "${conflicts[@]+"${conflicts[@]}"}"; do
+  echo "gen-registries: $f has a merge conflict outside its generated block; resolve it by hand first. Nothing in it was written." >&2
+done
+(( ${#missing[@]} + ${#stale[@]} + ${#conflicts[@]} == 0 )) || exit 1
 if (( check )); then
   echo "gen-registries: OK (all generated blocks current)"
 fi
