@@ -1,0 +1,3 @@
+# Acceptance 4: a script: step is planned as a bash step.
+- script: ./tests/fixtures/runner-plan/scripts/ok.sh cmd
+  displayName: Script step

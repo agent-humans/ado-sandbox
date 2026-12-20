@@ -1,0 +1,14 @@
+# Acceptance 15: a dependsOn cycle.
+jobs:
+  - job: A
+    dependsOn: C
+    steps:
+      - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+  - job: B
+    dependsOn: A
+    steps:
+      - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+  - job: C
+    dependsOn: B
+    steps:
+      - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

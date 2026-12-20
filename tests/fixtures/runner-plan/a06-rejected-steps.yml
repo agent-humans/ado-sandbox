@@ -1,0 +1,8 @@
+# Acceptance 6 (HR6): every non-bash step kind is rejected.
+- publish: out
+  artifact: drop
+- download: current
+- getPackage: feed/pkg
+- pwsh: ./tests/fixtures/runner-plan/scripts/ok.ps1
+- powershell: ./tests/fixtures/runner-plan/scripts/ok.ps1
+- template: steps/build.yml

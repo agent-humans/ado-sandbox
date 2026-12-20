@@ -1,0 +1,17 @@
+# Acceptance 5 (HR6): task steps are rejected, Bash@3 and CmdLine@2 included.
+stages:
+  - stage: Build
+    jobs:
+      - job: Compile
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+            displayName: Fine
+          - task: Bash@3
+            displayName: Bash task
+            inputs:
+              filePath: ./tests/fixtures/runner-plan/scripts/ok.sh
+          - task: CmdLine@2
+            displayName: CmdLine task
+            inputs:
+              script: ./tests/fixtures/runner-plan/scripts/ok.sh
+          - task: PublishBuildArtifacts@1

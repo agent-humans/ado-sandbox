@@ -1,0 +1,7 @@
+# Acceptance 10: a checkout of another repository is rejected.
+jobs:
+  - job: Build
+    steps:
+      - checkout: tools
+        displayName: Tools repo
+      - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

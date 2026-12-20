@@ -1,0 +1,8 @@
+# Stress 13: the same keys where they don't belong are errors.
+jobs:
+  - job: Compile
+    trigger: none
+    steps:
+      - pool:
+          vmImage: ubuntu-latest
+      - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

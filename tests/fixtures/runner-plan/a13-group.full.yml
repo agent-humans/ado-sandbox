@@ -1,0 +1,9 @@
+# Acceptance 13: a variable group needs local values.
+variables:
+  - name: Configuration
+    value: Release
+  - group: azure-sp-dev
+jobs:
+  - job: Build
+    steps:
+      - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

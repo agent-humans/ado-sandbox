@@ -1,0 +1,19 @@
+# Acceptance 7 (HR6): three rejected steps in different jobs are all listed.
+stages:
+  - stage: Build
+    jobs:
+      - job: One
+        steps:
+          - task: Bash@3
+            displayName: First task
+      - job: Two
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+          - publish: out
+            displayName: Publish it
+  - stage: Test
+    jobs:
+      - job: Three
+        steps:
+          - pwsh: ./tests/fixtures/runner-plan/scripts/ok.ps1
+            displayName: Pwsh step

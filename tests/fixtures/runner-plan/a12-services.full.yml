@@ -1,0 +1,7 @@
+# Acceptance 12 (decision 0049): service containers are rejected.
+jobs:
+  - job: WithDb
+    services:
+      db: postgres:16
+    steps:
+      - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

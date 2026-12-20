@@ -1,0 +1,6 @@
+# Stress 6: tags that construct Python objects are refused.
+jobs:
+  - job: Build
+    displayName: !!python/object/apply:os.getcwd []
+    steps:
+      - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

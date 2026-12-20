@@ -1,0 +1,27 @@
+# Acceptance 14: stages and jobs are ordered by dependsOn, ties in document order.
+stages:
+  - stage: Deploy
+    dependsOn: [Test, Build]
+    jobs:
+      - job: Ship
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+  - stage: Build
+    dependsOn: []
+    jobs:
+      - job: Package
+        dependsOn: Compile
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+      - job: Compile
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+      - job: Lint
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+  - stage: Test
+    dependsOn: Build
+    jobs:
+      - job: Unit
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

@@ -1,0 +1,31 @@
+# Acceptance 24 to 31: jobs for the --connections mapping file, with matrix
+# and parallel copies.
+stages:
+  - stage: Build
+    jobs:
+      - job: Compile
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+      - job: Test
+        strategy:
+          matrix:
+            linux:
+              os: linux
+            mac:
+              os: mac
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh $(os)
+      - job: Shard
+        strategy:
+          parallel: 2
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+  - stage: Deploy
+    jobs:
+      - deployment: Dev
+        environment: dev
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

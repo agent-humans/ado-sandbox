@@ -1,0 +1,10 @@
+# Stress 6: anchors, aliases and merge keys are resolved.
+jobs:
+  - &first
+    job: First
+    timeoutInMinutes: 15
+    steps:
+      - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+        displayName: Shared step
+  - <<: *first
+    job: Second

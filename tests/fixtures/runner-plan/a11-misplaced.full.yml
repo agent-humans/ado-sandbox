@@ -1,0 +1,14 @@
+# Acceptance 11: ADO-only keys anywhere else, and other unsupported keys, are errors.
+resources:
+  repositories:
+    - repository: tools
+      type: git
+      name: Tools
+stages:
+  - stage: Build
+    pool:
+      vmImage: ubuntu-latest
+    jobs:
+      - job: Compile
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

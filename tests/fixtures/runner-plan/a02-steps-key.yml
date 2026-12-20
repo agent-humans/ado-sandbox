@@ -1,0 +1,4 @@
+# Acceptance 2: a document with a top-level steps: key, in steps mode.
+steps:
+  - bash: ./tests/fixtures/runner-plan/scripts/ok.sh one
+  - bash: ./tests/fixtures/runner-plan/scripts/ok.sh two

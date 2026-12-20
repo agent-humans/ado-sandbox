@@ -1,0 +1,9 @@
+# Acceptance 17: parallel: 3 becomes three jobs.
+stages:
+  - stage: Build
+    jobs:
+      - job: Shard
+        strategy:
+          parallel: 3
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

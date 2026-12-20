@@ -1,0 +1,10 @@
+# Acceptance 18: deployment strategies other than runOnce are unsupported.
+jobs:
+  - deployment: Ship
+    environment: prod
+    strategy:
+      rolling:
+        maxParallel: 2
+        deploy:
+          steps:
+            - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

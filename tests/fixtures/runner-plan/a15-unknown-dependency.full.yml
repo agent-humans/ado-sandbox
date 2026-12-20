@@ -1,0 +1,14 @@
+# Acceptance 15: a dependsOn naming a missing stage or job.
+stages:
+  - stage: Build
+    jobs:
+      - job: Compile
+        dependsOn: Generate
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+  - stage: Test
+    dependsOn: Bild
+    jobs:
+      - job: Unit
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

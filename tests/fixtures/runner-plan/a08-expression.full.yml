@@ -1,0 +1,6 @@
+# Acceptance 8: a template expression means the YAML isn't fully built.
+jobs:
+  - job: Build
+    displayName: ${{ parameters.name }}
+    steps:
+      - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

@@ -1,0 +1,5 @@
+# Acceptance 8: extends: means the YAML isn't fully built.
+extends:
+  template: pipeline-template.yml
+  parameters:
+    flavor: release

@@ -1,0 +1,10 @@
+# Stress 7: Unicode names survive into the JSON unchanged.
+stages:
+  - stage: Bühne
+    displayName: Étape 構築 🚀
+    jobs:
+      - job: Compile
+        displayName: Compilación ✓
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+            displayName: Schritt «eins» — 一

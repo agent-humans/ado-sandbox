@@ -1,0 +1,10 @@
+# Acceptance 10: checkout: self and checkout: none are planned as checkout steps.
+jobs:
+  - job: WithSource
+    steps:
+      - checkout: self
+      - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+  - job: NoSource
+    steps:
+      - checkout: none
+      - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

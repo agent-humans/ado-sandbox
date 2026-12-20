@@ -1,0 +1,8 @@
+# Acceptance 9: an unknown key is named, with its path.
+stages:
+  - stage: Build
+    jobs:
+      - job: Compile
+        frobnicate: true
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

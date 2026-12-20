@@ -1,0 +1,5 @@
+# Acceptance 1: a bare list of two bash steps.
+- bash: ./tests/fixtures/runner-plan/scripts/ok.sh one
+  displayName: First
+- bash: ./tests/fixtures/runner-plan/scripts/ok.sh two
+  displayName: Second

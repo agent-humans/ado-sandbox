@@ -1,0 +1,6 @@
+# Stress 9: a duplicate key in a mapping is an error (line 6), not last-wins.
+jobs:
+  - job: Build
+    steps:
+      - bash: ./tests/fixtures/runner-plan/scripts/ok.sh one
+        bash: ./tests/fixtures/runner-plan/scripts/ok.sh two

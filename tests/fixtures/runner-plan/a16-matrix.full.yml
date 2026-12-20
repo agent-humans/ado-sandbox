@@ -1,0 +1,19 @@
+# Acceptance 16: a matrix becomes one job per entry.
+stages:
+  - stage: Build
+    jobs:
+      - job: Test
+        strategy:
+          matrix:
+            linux:
+              os: linux
+            mac:
+              os: mac
+        variables:
+          shared: both
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh $(os)
+      - job: Report
+        dependsOn: Test
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

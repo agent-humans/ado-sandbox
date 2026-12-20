@@ -1,0 +1,7 @@
+# Acceptance 19: omitted step, job and stage properties get the ADO defaults.
+stages:
+  - stage: Build
+    jobs:
+      - job: Compile
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

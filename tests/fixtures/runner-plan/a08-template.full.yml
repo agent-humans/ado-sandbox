@@ -1,0 +1,8 @@
+# Acceptance 8: a template: reference means the YAML isn't fully built.
+stages:
+  - template: stages/build.yml
+  - stage: Test
+    jobs:
+      - job: Unit
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

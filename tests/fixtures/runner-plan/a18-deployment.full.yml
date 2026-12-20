@@ -1,0 +1,34 @@
+# Acceptance 18: a runOnce deployment job, hooks written out of order on purpose.
+stages:
+  - stage: Deploy
+    jobs:
+      - deployment: Ship
+        displayName: Ship it
+        environment: dev
+        strategy:
+          runOnce:
+            on:
+              failure:
+                steps:
+                  - bash: ./tests/fixtures/runner-plan/scripts/ok.sh failure
+                    displayName: on-failure
+              success:
+                steps:
+                  - bash: ./tests/fixtures/runner-plan/scripts/ok.sh success
+                    displayName: on-success
+            postRouteTraffic:
+              steps:
+                - bash: ./tests/fixtures/runner-plan/scripts/ok.sh post
+                  displayName: postRouteTraffic
+            deploy:
+              steps:
+                - bash: ./tests/fixtures/runner-plan/scripts/ok.sh deploy
+                  displayName: deploy
+            routeTraffic:
+              steps:
+                - bash: ./tests/fixtures/runner-plan/scripts/ok.sh route
+                  displayName: routeTraffic
+            preDeploy:
+              steps:
+                - bash: ./tests/fixtures/runner-plan/scripts/ok.sh pre
+                  displayName: preDeploy

@@ -1,0 +1,2 @@
+# Stress 2: a pipeline with nothing to run.
+stages: []

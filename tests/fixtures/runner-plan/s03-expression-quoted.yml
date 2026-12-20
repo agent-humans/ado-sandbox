@@ -1,0 +1,6 @@
+# conventions: inline-bash (tests that ${{ inside a step body is not fully built)
+# Stress 3: ${{ inside a quoted string, and inside a step body.
+- bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+  displayName: "Build ${{ parameters.flavor }}"
+- bash: |
+    echo "${{ variables.name }}"

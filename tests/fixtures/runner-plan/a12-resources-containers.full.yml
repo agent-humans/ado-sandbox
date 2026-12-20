@@ -1,0 +1,10 @@
+# Acceptance 12 (decision 0049): a resources.containers entry that a job uses is rejected.
+resources:
+  containers:
+    - container: builder
+      image: ubuntu:24.04
+jobs:
+  - job: Build
+    container: builder
+    steps:
+      - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

@@ -1,0 +1,4 @@
+# Stress 2: a job with an empty step list has nothing to run.
+jobs:
+  - job: Build
+    steps: []

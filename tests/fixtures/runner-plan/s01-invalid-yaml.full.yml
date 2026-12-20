@@ -1,0 +1,5 @@
+# Stress 1: invalid YAML (an unclosed flow sequence on line 5).
+jobs:
+  - job: Build
+    steps:
+      - bash: [./tests/fixtures/runner-plan/scripts/ok.sh

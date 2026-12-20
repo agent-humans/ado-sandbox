@@ -1,0 +1,54 @@
+# Acceptance 11 and 32 (decision 0059): keys that only place a run in ADO are
+# accepted, each occurrence with one ado-only-key warning.
+trigger:
+  branches:
+    include: [main]
+pr: none
+schedules:
+  - cron: "0 3 * * *"
+    branches:
+      include: [main]
+pool:
+  vmImage: ubuntu-latest
+resources:
+  pipelines:
+    - pipeline: upstream
+      source: Upstream-CI
+lockBehavior: sequential
+stages:
+  - stage: Build
+    jobs:
+      - job: Compile
+        pool:
+          vmImage: ubuntu-latest
+        workspace:
+          clean: all
+        uses:
+          repositories: [self]
+        templateContext:
+          note: kept
+        cancelTimeoutInMinutes: 5
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+      - job: Test
+        pool: Default
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+  - stage: Deploy
+    jobs:
+      - deployment: Ship
+        environment: dev
+        pool:
+          vmImage: ubuntu-latest
+        workspace:
+          clean: all
+        uses:
+          repositories: [self]
+        templateContext:
+          note: kept
+        cancelTimeoutInMinutes: 5
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

@@ -1,0 +1,18 @@
+# Stress 10: dependsOn: [] means no dependencies; omitted means the previous stage.
+stages:
+  - stage: A
+    jobs:
+      - job: J
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+  - stage: B
+    jobs:
+      - job: J
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
+  - stage: C
+    dependsOn: []
+    jobs:
+      - job: J
+        steps:
+          - bash: ./tests/fixtures/runner-plan/scripts/ok.sh

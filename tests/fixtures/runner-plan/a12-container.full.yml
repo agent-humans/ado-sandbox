@@ -1,0 +1,6 @@
+# Acceptance 12 (decision 0049): container jobs are rejected.
+jobs:
+  - job: InContainer
+    container: ubuntu:24.04
+    steps:
+      - bash: ./tests/fixtures/runner-plan/scripts/ok.sh
