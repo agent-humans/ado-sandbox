@@ -1,0 +1,20 @@
+# Stress 7 of the service-connections spec: two jobs, of which the test's
+# mapping file maps only Azure.SignedIn to the test connection.
+stages:
+  - stage: Azure
+    jobs:
+      - job: SignedIn
+        steps:
+          - checkout: none
+          - bash: az account show --query id -o tsv
+            displayName: Show the signed-in subscription
+      - job: SignedOut
+        steps:
+          - checkout: none
+          - bash: |
+              if az account show > /dev/null 2>&1; then
+                echo "unexpectedly signed in"
+                exit 1
+              fi
+              echo "signed out as expected"
+            displayName: Check no account is signed in

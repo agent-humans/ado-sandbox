@@ -1,0 +1,5 @@
+# Test allowlist that covers neither sign-in host. The near misses must not
+# count: a suffix that isn't a parent domain, and the parent of an exact entry.
+example.com
+microsoftonline.com
+xmanagement.azure.com

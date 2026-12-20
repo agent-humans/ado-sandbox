@@ -1,0 +1,4 @@
+# Test allowlist: leading-dot entries for the parent domains, written in
+# another case and with a trailing dot, which the allowlist rules normalize.
+.MicrosoftOnline.com.
+.azure.com

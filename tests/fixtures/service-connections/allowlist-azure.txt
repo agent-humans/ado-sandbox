@@ -1,0 +1,4 @@
+# Test allowlist for tests/service-connections-test.bats only: it is copied
+# into a throwaway repository, never into network/allowlist.txt.
+login.microsoftonline.com
+management.azure.com
