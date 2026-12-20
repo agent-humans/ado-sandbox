@@ -1,6 +1,9 @@
 #!/usr/bin/env bats
-# Service connections: the service-connections spec (docs/specs/service-connections.md),
+# Requirement: the service-connections spec (docs/specs/service-connections.md),
 # interfaces §13, decision 0056 and 2026-12-20-env-sh-keeps-login-variables.
+# The inner bash -c scripts are single-quoted on purpose: they expand in the
+# inner shell, and the backticks in A14 are Markdown code spans.
+# shellcheck disable=SC2016
 # Each test is named after the spec item it checks: A<n> for Acceptance n,
 # S<n> for Stress case n.
 #
@@ -11,6 +14,8 @@
 # the vsts user and /dev/shm; those tests are tagged docker.
 #
 # Covers: bin/connections.py sandbox/connections/*
+
+bats_require_minimum_version 1.5.0
 
 setup() {
   load helpers/common
@@ -411,10 +416,12 @@ az_call() { awk -v n="$1" '$0 == "--end--" { i++; next } i == n - 1' "$REC/az-ar
       carriers+=("$v")
     done < <(env -i PATH="$PATH" ENV_SH="$ENV_SH" OUT="$out" SECRET="$SECRET" bash -c '
       set -euo pipefail
+      secret="$SECRET"
+      unset SECRET
       while IFS= read -r -d "" pair; do export "${pair%%=*}=${pair#*=}"; done < "$OUT"
       source "$ENV_SH"
       for v in $(compgen -e); do
-        [[ "${!v}" == *"$SECRET"* || "${!v}" == *BEGIN* ]] && echo "$v"
+        [[ "${!v}" == *"$secret"* || "${!v}" == *BEGIN* ]] && echo "$v"
       done; true')
   done
   (( ${#carriers[@]} >= 3 )) || fail "expected at least three secret carriers, found: ${carriers[*]}"
@@ -442,7 +449,7 @@ inner_bats() {
   local repo
   repo="$(make_repo AGENTS.md bin/connections.py tests/helpers/common.bash tests/helpers/connections.bash \
     tests/fixtures/service-connections/require-connection.bats)"
-  ln -s "$REPO_ROOT/node_modules" "$repo/node_modules"
+  [[ -e "$repo/node_modules" ]] || ln -s "$REPO_ROOT/node_modules" "$repo/node_modules"
   mkdir -p "$repo/network"
   cp "$(fixture service-connections/allowlist-azure.txt)" "$repo/network/allowlist.txt"
   run "$REPO_ROOT/node_modules/.bin/bats" "$repo/tests/fixtures/service-connections/require-connection.bats"
