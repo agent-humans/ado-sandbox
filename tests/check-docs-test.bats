@@ -21,7 +21,7 @@ add_record() {
   local name="$1" date="$2" status="${3:-Accepted}"
   printf '# %s\n\n- **Date:** %s\n- **Area:** docs\n\n## Status history\n\n- %s: %s\n' \
     "${name%.md}" "$date" "$date" "$status" > "$T/docs/decisions/$name"
-  printf '| [%s](%s) | %s |\n' "${name%.md}" "$name" "${name%.md}" >> "$T/docs/decisions/README.md"
+  regen
 }
 
 @test "a minimal valid repository passes" {
@@ -173,6 +173,7 @@ add_record() {
   run check_docs
   assert_failure
   assert_output --partial "2026-12-20-proxy-per-run.md is not in the index"
+  assert_output --partial "gen-registries.sh"
 }
 
 @test "A14: a new numbered record after the last existing number fails" {
@@ -212,7 +213,7 @@ add_record() {
 
 @test "A14: a dated record without an explicit status fails" {
   printf '# Vague\n\n- **Date:** 2026-12-20\n' > "$T/docs/decisions/2026-12-20-vague.md"
-  echo "| [vague](2026-12-20-vague.md) | Vague |" >> "$T/docs/decisions/README.md"
+  regen
   run check_docs
   assert_failure
   assert_output --partial "2026-12-20-vague.md has no explicit status"
@@ -225,6 +226,13 @@ add_record() {
   run check_docs
   assert_failure
   assert_output --partial "append-only"
+}
+
+@test "A18: without scripts/gen-registries.sh, check-docs fails instead of skipping the generated tables" {
+  rm "$T/scripts/gen-registries.sh"
+  run check_docs
+  assert_failure
+  assert_output --partial "scripts/gen-registries.sh"
 }
 
 # --- Decision 0026: decided records are append-only ---------------------------
@@ -248,6 +256,7 @@ add_record() {
 @test "appending to an existing decision record passes" {
   commit_all
   echo "- 2026-02-01: Deprecated" >> "$T/docs/decisions/0001-first.md"
+  regen
   run check_docs
   assert_success
 }
@@ -256,7 +265,7 @@ add_record() {
 # and commits the repository.
 make_proposed_record() {
   printf '# 0002. Draft\n\nFirst wording.\n\n## Status history\n\n- 2026-01-02: Proposed\n' > "$T/docs/decisions/0002-draft.md"
-  echo "| [0002](0002-draft.md) | Draft |" >> "$T/docs/decisions/README.md"
+  regen
   commit_all
 }
 
@@ -271,6 +280,7 @@ make_proposed_record() {
   make_proposed_record
   sed_inplace 's/First wording./Final wording./' "$T/docs/decisions/0002-draft.md"
   echo "- 2026-01-03: Accepted" >> "$T/docs/decisions/0002-draft.md"
+  regen
   run check_docs
   assert_success
 }
@@ -313,9 +323,9 @@ make_proposed_record() {
   local s n=2
   for s in "Proposed" "Accepted" "Rejected" "Deprecated" "Superseded by [0001](0001-first.md)"; do
     printf '# %04d. S\n\n## Status history\n\n- 2026-01-02: Proposed\n- 2026-01-03: %s\n' "$n" "$s" > "$T/docs/decisions/$(printf '%04d' "$n")-s.md"
-    echo "| [$(printf '%04d' "$n")]($(printf '%04d' "$n")-s.md) | S |" >> "$T/docs/decisions/README.md"
     n=$((n + 1))
   done
+  regen
   run check_docs
   assert_success
 }
@@ -329,8 +339,8 @@ make_specs() {
   printf '# Interfaces\n\n## 1. Shared\n' > "$T/docs/specs/interfaces.md"
   # shellcheck disable=SC2016  # the backticks are Markdown code spans, not shell
   printf '# a\n\nStatus: Draft   Wave: 0   Depends on: -\n\n## Goal\n\nG.\n\n## Scope\n\nS.\n\n## Owns\n\n- `a/*`\n\n## Interface\n\nI.\n\n## Acceptance\n\n1. A.\n\n## Stress cases\n\n1. S.\n\n## Decisions\n\n- none\n\n## Open\n\nNone.\n' > "$T/docs/specs/a.md"
-  # shellcheck disable=SC2016  # the backticks are Markdown code spans, not shell
-  printf '# Specs\n\n| Spec | Status | Wave | Depends on | Owns |\n| --- | --- | --- | --- | --- |\n| a | Draft | 0 | - | `a/*` |\n' > "$T/docs/specs/README.md"
+  printf '# Specs\n\n%s\n%s\n' "$GEN_BEGIN" "$GEN_END" > "$T/docs/specs/README.md"
+  regen
 }
 
 @test "a valid docs/specs folder passes check-docs (decision 0054)" {
@@ -342,7 +352,7 @@ make_specs() {
 
 @test "a docs/specs problem fails check-docs (decision 0054)" {
   make_specs
-  sed_inplace 's/^| a | Draft |/| a | Done |/' "$T/docs/specs/README.md"
+  sed_inplace 's/^Status: Draft   Wave: 0/Status: Draft   Wave: x/' "$T/docs/specs/a.md"
   run check_docs
   assert_failure
   assert_output --partial "check-specs"

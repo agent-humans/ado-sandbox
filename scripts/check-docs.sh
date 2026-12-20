@@ -227,10 +227,10 @@ fi
 # 7. The generated tables are current (decision 0055): the decision index,
 #    the architecture §9 summary and the spec table are written only by
 #    scripts/gen-registries.sh.
-if [[ -f scripts/gen-registries.sh ]]; then
-  if ! gen_out="$(bash scripts/gen-registries.sh --check 2>&1)"; then
-    fail "$gen_out"
-  fi
+if [[ ! -f scripts/gen-registries.sh ]]; then
+  fail "scripts/gen-registries.sh is missing, so the generated tables can't be checked (decision 0055)."
+elif ! gen_out="$(bash scripts/gen-registries.sh --check 2>&1)"; then
+  fail "$gen_out"
 fi
 
 # 8. The build specs in docs/specs/ follow their template, match the README

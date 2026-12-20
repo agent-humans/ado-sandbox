@@ -47,7 +47,7 @@ REQUIRED_FILES=(
   .claude/hooks/context-hook.sh package.json pnpm-lock.yaml tests/run-all.sh tests/helpers/common.bash
   scripts/check-lint.sh
   scripts/check-conventions.sh .claude/hooks/bash-hook.sh .github/workflows/checks.yml
-  scripts/session.sh
+  scripts/session.sh scripts/gen-registries.sh
 )
 
 problems=()
