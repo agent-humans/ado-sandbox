@@ -1,0 +1,35 @@
+# An output variable set in one job and read by a later job in the same stage
+# (dependencies) and by a job in a later stage (stageDependencies).
+stages:
+- stage: Build
+  displayName: Build
+  jobs:
+  - job: Produce
+    displayName: Produce
+    steps:
+    - bash: ./examples/pipelines/scripts/set-output.sh Greeting hello
+      name: setvar
+      displayName: Set Greeting
+  - job: ConsumeJob
+    displayName: Consume in a later job
+    dependsOn: Produce
+    variables:
+      FromJob: $[ dependencies.Produce.outputs['setvar.Greeting'] ]
+    steps:
+    - bash: ./examples/pipelines/scripts/expect-env.sh VALUE hello
+      displayName: Read Greeting
+      env:
+        VALUE: $(FromJob)
+- stage: Deploy
+  displayName: Deploy
+  dependsOn: Build
+  jobs:
+  - job: ConsumeStage
+    displayName: Consume in a later stage
+    variables:
+      FromStage: $[ stageDependencies.Build.Produce.outputs['setvar.Greeting'] ]
+    steps:
+    - bash: ./examples/pipelines/scripts/expect-env.sh VALUE hello
+      displayName: Read Greeting
+      env:
+        VALUE: $(FromStage)

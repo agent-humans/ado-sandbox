@@ -1,0 +1,11 @@
+{
+  "input": "examples/pipelines/synthetic-task.full.yml",
+  "mode": "pipeline",
+  "args": [],
+  "exitCode": 3,
+  "result": "Failed",
+  "jobs": [],
+  "errorCodes": ["non-bash-step"],
+  "outputContains": ["Bash@3"],
+  "blocked": []
+}

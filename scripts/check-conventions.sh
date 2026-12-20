@@ -179,6 +179,125 @@ for f in "${files[@]}"; do
   grep -qE '^# Covers: ' "$f" || fail "$f needs a '# Covers:' line listing the artifacts it covers."
 done
 
+# 13. Example and fixture steps call a script file; no inline bash (decision
+#     0057, interfaces section 12). Unlike the rules above, this one also reads
+#     tests/fixtures/. A file that tests rejection or unexpanded input opts out
+#     with "# conventions: inline-bash (<reason>)". Invalid YAML is skipped: a
+#     fixture may be invalid on purpose.
+step_files=()
+while IFS= read -r f; do
+  [[ -f "$f" ]] && step_files+=("$f")
+done < <(
+  if git rev-parse --git-dir >/dev/null 2>&1; then
+    { git ls-files -z -- examples tests/fixtures; git ls-files --others --exclude-standard -z -- examples tests/fixtures; } | tr '\0' '\n'
+  else
+    find examples tests/fixtures -type f 2>/dev/null
+  fi | grep -E '^(examples|tests/fixtures)/.*\.ya?ml$' | sort -u || true
+)
+if (( ${#step_files[@]} > 0 )); then
+  py="$(command -v python3 || true)"
+  # -P, not -I: yaml may be in the user's site-packages, which -I hides.
+  if [[ -z "$py" ]] || ! "$py" -P -c 'import yaml' 2>/dev/null; then
+    notes+=("python3 with yaml is not installed, so the no-inline-bash rule (decision 0057) is NOT VERIFIED")
+  else
+    while IFS= read -r line; do
+      [[ -n "$line" ]] && fail "$line"
+    done < <("$py" -P - "${step_files[@]}" <<'PY'
+import os, re, shlex, sys
+import yaml
+
+ROOT = os.path.realpath(os.getcwd())
+EXEMPT = re.compile(r"^[ \t]*#[ \t]*conventions:[ \t]*inline-bash\b(.*)$", re.M)
+# An ADO macro is $(Name): a dotted name, or one with a capital letter, as ADO's
+# own variables are. All-lowercase $(date) is shell command substitution.
+MACRO = re.compile(r"\$\((?=[A-Za-z0-9_.]*[A-Z.])[A-Za-z_][A-Za-z0-9_.]*\)")
+PREFIXES = ("$(Build.SourcesDirectory)/", "$(System.DefaultWorkingDirectory)/")
+FORBIDDEN = [(";", "';'"), ("&", "'&' or '&&'"), ("|", "'|' or '||'"), ("<", "'<'"), (">", "'>'"), ("`", "a backquote")]
+
+def step_lists(node, path):
+    """Yields (path, list) for a top-level list (a step list) and every steps: list."""
+    if isinstance(node, list):
+        if path == "":
+            path = "steps"
+            yield path, node
+        for i, item in enumerate(node):
+            yield from step_lists(item, f"{path}[{i}]")
+    elif isinstance(node, dict):
+        for key, value in node.items():
+            sub = f"{path}.{key}" if path else str(key)
+            if key == "steps" and isinstance(value, list):
+                yield sub, value
+                for i, item in enumerate(value):
+                    yield from step_lists(item, f"{sub}[{i}]")
+            else:
+                yield from step_lists(value, sub)
+
+def problem(body):
+    if not isinstance(body, str):
+        return "the body isn't a string"
+    body = body.strip()
+    if not body:
+        return "the body is empty; it must call a script file"
+    if "\n" in body:
+        return "the body is more than one line; put the logic in a script file"
+    for ch, name in FORBIDDEN:
+        if ch in body:
+            return f"the body holds {name}; put the logic in a script file"
+    if "$(" in MACRO.sub("", body):
+        return "the body holds '$(' command substitution (only ADO macros $(Name) are allowed); put the logic in a script file"
+    try:
+        words = shlex.split(body)
+    except ValueError:
+        return "the body has unbalanced quotes"
+    first = words[0]
+    for p in PREFIXES:
+        if first.startswith(p):
+            first = first[len(p):]
+            break
+    if "/" not in first:
+        return f"the first word '{first}' is a command, not a script path; call a script file (for example ./examples/hello.sh)"
+    if os.path.isabs(first):
+        return f"'{first}' is an absolute path; give the script's path from the repository root"
+    real = os.path.realpath(os.path.join(ROOT, first))
+    if os.path.relpath(real, ROOT).startswith(".."):
+        return f"'{first}' leaves the repository"
+    if os.path.isdir(real):
+        return f"'{first}' names a folder, not a script file"
+    if not os.path.isfile(real):
+        return f"'{first}' calls a script that doesn't exist in the repository"
+    return None
+
+for path in sys.argv[1:]:
+    try:
+        with open(path, encoding="utf-8") as fh:
+            source = fh.read()
+    except (OSError, UnicodeDecodeError):
+        continue
+    m = EXEMPT.search(source)
+    if m:
+        if not re.match(r"^[ \t]*\(.*\S.*\)[ \t]*$", m.group(1)):
+            print(f"{path}: the '# conventions: inline-bash (<reason>)' line needs a reason in parentheses (decision 0057).")
+        continue
+    try:
+        doc = yaml.safe_load(source)
+    except yaml.YAMLError:
+        continue
+    for where, steps in step_lists(doc, ""):
+        for i, step in enumerate(steps):
+            if not isinstance(step, dict):
+                continue
+            for kind in ("bash", "script"):
+                if kind not in step:
+                    continue
+                reason = problem(step[kind])
+                if reason:
+                    name = step.get("displayName") or step.get("name") or "(no displayName)"
+                    print(f"{path}: step {where}[{i}] ({name}), {kind}: {reason} (decision 0057).")
+PY
+)
+  fi
+fi
+
 if (( hook == 1 )); then
   for n in "${notes[@]+"${notes[@]}"}"; do echo "NOTE: $n" >&2; done
   (( ${#problems[@]} == 0 )) && exit 0

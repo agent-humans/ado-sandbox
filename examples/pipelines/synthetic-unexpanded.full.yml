@@ -1,0 +1,8 @@
+# conventions: inline-bash (tests that a pipeline that isn't fully built is rejected before any step runs)
+# A pipeline that ADO hasn't expanded: it still holds a ${{ }} template
+# expression, so it is rejected as not fully built (decision 0011).
+variables:
+  Configuration: ${{ parameters.configuration }}
+steps:
+- bash: echo "building ${{ variables.Configuration }}"
+  displayName: Never runs

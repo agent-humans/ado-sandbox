@@ -1,0 +1,15 @@
+{
+  "input": "examples/pipelines/synthetic-multistage.full.yml",
+  "mode": "pipeline",
+  "args": [],
+  "exitCode": 0,
+  "result": "Succeeded",
+  "jobs": [
+    { "id": "Build.Compile", "result": "Succeeded" },
+    { "id": "Build.Test", "result": "Succeeded" },
+    { "id": "Deploy.Publish", "result": "Succeeded" }
+  ],
+  "errorCodes": [],
+  "outputContains": ["say: compiling", "say: testing", "say: publishing", "==> Summary"],
+  "blocked": []
+}

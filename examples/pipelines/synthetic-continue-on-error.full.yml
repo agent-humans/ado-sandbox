@@ -1,0 +1,12 @@
+# A failing step with continueOnError: the next step still runs, and the job
+# and the run end SucceededWithIssues, with exit code 0.
+jobs:
+- job: Build
+  displayName: Build
+  steps:
+  - checkout: self
+  - bash: ./examples/pipelines/scripts/fail.sh 2
+    displayName: Allowed to fail
+    continueOnError: true
+  - bash: ./examples/pipelines/scripts/say.sh still running
+    displayName: Still running

@@ -1,0 +1,46 @@
+# Signs in to Azure and lists resource groups with bash only, no task
+# (decision 0061). Each job has its own service principal from a variable
+# group; the values come from --var or --var-file, never from this file, and
+# the secret reaches the step only through env:, as in ADO.
+jobs:
+- job: Dev
+  displayName: Dev
+  variables:
+  - group: azure-sp-dev
+  steps:
+  - checkout: self
+  - bash: ./examples/pipelines/scripts/azure-signin.sh
+    displayName: Sign in to Azure (Dev)
+    env:
+      AZURE_TENANT_ID: $(DEV_AZURE_TENANT_ID)
+      AZURE_CLIENT_ID: $(DEV_AZURE_CLIENT_ID)
+      AZURE_CLIENT_SECRET: $(DEV_AZURE_CLIENT_SECRET)
+      AZURE_SUBSCRIPTION_ID: $(DEV_AZURE_SUBSCRIPTION_ID)
+  - bash: ./examples/pipelines/scripts/azure-list-groups.sh
+    displayName: List resource groups (Dev)
+    env:
+      AZURE_TENANT_ID: $(DEV_AZURE_TENANT_ID)
+      AZURE_CLIENT_ID: $(DEV_AZURE_CLIENT_ID)
+      AZURE_CLIENT_SECRET: $(DEV_AZURE_CLIENT_SECRET)
+      AZURE_SUBSCRIPTION_ID: $(DEV_AZURE_SUBSCRIPTION_ID)
+- job: Prod
+  displayName: Prod
+  dependsOn: Dev
+  variables:
+  - group: azure-sp-prod
+  steps:
+  - checkout: self
+  - bash: ./examples/pipelines/scripts/azure-signin.sh
+    displayName: Sign in to Azure (Prod)
+    env:
+      AZURE_TENANT_ID: $(PROD_AZURE_TENANT_ID)
+      AZURE_CLIENT_ID: $(PROD_AZURE_CLIENT_ID)
+      AZURE_CLIENT_SECRET: $(PROD_AZURE_CLIENT_SECRET)
+      AZURE_SUBSCRIPTION_ID: $(PROD_AZURE_SUBSCRIPTION_ID)
+  - bash: ./examples/pipelines/scripts/azure-list-groups.sh
+    displayName: List resource groups (Prod)
+    env:
+      AZURE_TENANT_ID: $(PROD_AZURE_TENANT_ID)
+      AZURE_CLIENT_ID: $(PROD_AZURE_CLIENT_ID)
+      AZURE_CLIENT_SECRET: $(PROD_AZURE_CLIENT_SECRET)
+      AZURE_SUBSCRIPTION_ID: $(PROD_AZURE_SUBSCRIPTION_ID)

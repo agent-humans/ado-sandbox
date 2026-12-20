@@ -1,0 +1,15 @@
+{
+  "input": "examples/pipelines/synthetic-azure-bash.full.yml",
+  "mode": "pipeline",
+  "requires": ["connection"],
+  "args": [],
+  "exitCode": 0,
+  "result": "Succeeded",
+  "jobs": [
+    { "id": "__default.Dev", "result": "Succeeded" },
+    { "id": "__default.Prod", "result": "Succeeded" }
+  ],
+  "errorCodes": [],
+  "outputContains": ["azure-signin: signing in as", "==> Summary"],
+  "blocked": []
+}

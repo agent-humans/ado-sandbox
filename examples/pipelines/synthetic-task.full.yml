@@ -1,0 +1,11 @@
+# conventions: inline-bash (tests that a pipeline with a task step is rejected before any step runs)
+# A task: step, which must be rejected before anything runs (HR6, decision
+# 0012), even Bash@3. The bash step before it must never run.
+steps:
+- bash: echo "this step must never run"
+  displayName: Never runs
+- task: Bash@3
+  displayName: A task
+  inputs:
+    targetType: inline
+    script: echo "tasks are never run"

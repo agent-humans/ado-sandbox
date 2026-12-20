@@ -1,0 +1,11 @@
+{
+  "input": "examples/pipelines/synthetic-unexpanded.full.yml",
+  "mode": "pipeline",
+  "args": [],
+  "exitCode": 3,
+  "result": "Failed",
+  "jobs": [],
+  "errorCodes": ["not-fully-built"],
+  "outputContains": ["${{"],
+  "blocked": []
+}

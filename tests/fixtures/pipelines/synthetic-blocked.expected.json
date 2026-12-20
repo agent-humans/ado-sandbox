@@ -1,0 +1,11 @@
+{
+  "input": "examples/pipelines/synthetic-blocked.full.yml",
+  "mode": "pipeline",
+  "args": [],
+  "exitCode": 1,
+  "result": "Failed",
+  "jobs": [{ "id": "__default.Fetch", "result": "Failed" }],
+  "errorCodes": [],
+  "outputContains": ["fetch: https://example.com/", "==> Summary"],
+  "blocked": ["example.com"]
+}

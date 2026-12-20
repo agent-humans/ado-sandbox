@@ -1,0 +1,29 @@
+# A passing multi-stage pipeline: two stages, a job dependency inside a stage,
+# and a stage dependency.
+stages:
+- stage: Build
+  displayName: Build
+  jobs:
+  - job: Compile
+    displayName: Compile
+    steps:
+    - checkout: self
+    - bash: ./examples/pipelines/scripts/say.sh compiling
+      displayName: Compile
+  - job: Test
+    displayName: Test
+    dependsOn: Compile
+    steps:
+    - checkout: self
+    - bash: ./examples/pipelines/scripts/say.sh testing
+      displayName: Test
+- stage: Deploy
+  displayName: Deploy
+  dependsOn: Build
+  jobs:
+  - job: Publish
+    displayName: Publish
+    steps:
+    - checkout: none
+    - script: ./examples/pipelines/scripts/say.sh publishing
+      displayName: Publish

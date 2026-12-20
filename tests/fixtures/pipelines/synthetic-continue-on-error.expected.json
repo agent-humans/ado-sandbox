@@ -1,0 +1,11 @@
+{
+  "input": "examples/pipelines/synthetic-continue-on-error.full.yml",
+  "mode": "pipeline",
+  "args": [],
+  "exitCode": 0,
+  "result": "SucceededWithIssues",
+  "jobs": [{ "id": "__default.Build", "result": "SucceededWithIssues" }],
+  "errorCodes": [],
+  "outputContains": ["fail: exiting with 2", "say: still running", "==> Summary"],
+  "blocked": []
+}

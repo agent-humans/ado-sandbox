@@ -4,6 +4,7 @@
 # (decision 0036). Each test feeds the check one violating example.
 # Covers: scripts/check-conventions.sh
 # shellcheck disable=SC2119,SC2120 # check() passes optional arguments through
+# shellcheck disable=SC2016 # step bodies are literal YAML text, never expanded here
 
 setup() {
   load helpers/common
@@ -218,6 +219,142 @@ check() { run bash "$T/scripts/check-conventions.sh" "$@"; }
   check
   assert_failure
   assert_output --partial ".claude/skills/demo/SKILL.md"
+}
+
+# The no-inline-bash rule (docs/specs/fixtures.md acceptance 13-16, stress 6
+# and 7; interfaces section 12; decision 0057). Test names start with the
+# fixtures spec item they check.
+
+# hello_script: the script the example steps call, in the throwaway repository.
+hello_script() {
+  mkdir -p "$T/examples"
+  printf '#!/usr/bin/env bash\nset -euo pipefail\necho hello\n' > "$T/examples/hello.sh"
+  chmod +x "$T/examples/hello.sh"
+}
+
+# steps_file <path> <yaml>: writes a step list into the throwaway repository.
+steps_file() {
+  mkdir -p "$(dirname "$T/$1")"
+  printf '%s\n' "$2" > "$T/$1"
+}
+
+@test "fixtures acceptance 13: inline bodies fail, naming the file, the step and the reason" {
+  hello_script
+  local body
+  steps_file examples/pipelines/multi.full.yml $'steps:\n- checkout: self\n- bash: |\n    ./examples/hello.sh\n    ./examples/hello.sh\n  displayName: Two calls'
+  check
+  assert_failure
+  assert_output --partial "examples/pipelines/multi.full.yml"
+  assert_output --partial "steps[1]"
+  assert_output --partial "Two calls"
+  assert_output --partial "more than one line"
+  for body in './examples/hello.sh; true' './examples/hello.sh && true' './examples/hello.sh || true' \
+    './examples/hello.sh | cat' './examples/hello.sh > out.txt' './examples/hello.sh `date`' './examples/hello.sh $(date)'; do
+    steps_file examples/steps.yml "- script: '$body'"
+    check
+    assert_failure
+    assert_output --partial "examples/steps.yml"
+    assert_output --partial "steps[0]"
+  done
+  steps_file examples/steps.yml '- script: ./examples/hello.sh $(date)'
+  check
+  assert_output --partial '$('
+  steps_file examples/steps.yml $'- bash: ./examples/missing.sh\n  displayName: Missing'
+  check
+  assert_failure
+  assert_output --partial "Missing"
+  assert_output --partial "doesn't exist"
+  steps_file examples/steps.yml '- bash: echo hi'
+  check
+  assert_failure
+  assert_output --partial "echo"
+  assert_output --partial "not a script path"
+}
+
+@test "fixtures acceptance 13: one-line calls to a script file, with arguments and ADO macros, pass" {
+  hello_script
+  steps_file examples/steps.yml $'- bash: ./examples/hello.sh\n- bash: ./examples/hello.sh $(Configuration) --flag\n- script: $(Build.SourcesDirectory)/examples/hello.sh\n- script: $(System.DefaultWorkingDirectory)/examples/hello.sh "$(Build.BuildId)"'
+  check
+  assert_success
+  steps_file examples/pipelines/ok.full.yml $'stages:\n- stage: A\n  jobs:\n  - job: B\n    steps:\n    - checkout: self\n    - bash: ./examples/hello.sh\n  - deployment: C\n    strategy:\n      runOnce:\n        deploy:\n          steps:\n          - script: ./examples/hello.sh'
+  check
+  assert_success
+  steps_file examples/pipelines/ok.full.yml $'jobs:\n- deployment: C\n  strategy:\n    runOnce:\n      deploy:\n        steps:\n        - script: echo deep'
+  check
+  assert_failure
+  assert_output --partial "examples/pipelines/ok.full.yml"
+}
+
+@test "fixtures acceptance 14: the rule covers tests/fixtures/, which the other rules skip" {
+  hello_script
+  mkdir -p "$T/tests/fixtures/runner-exec"
+  printf '#!/bin/sh\n' > "$T/tests/fixtures/runner-exec/ignored.sh"
+  check
+  assert_success
+  steps_file tests/fixtures/runner-exec/x.yml '- bash: echo inline'
+  check
+  assert_failure
+  assert_output --partial "tests/fixtures/runner-exec/x.yml"
+  refute_output --partial "ignored.sh"
+}
+
+@test "fixtures acceptance 15: an inline-bash line with a reason exempts a file; with an empty reason it fails" {
+  hello_script
+  steps_file examples/pipelines/synthetic-task.full.yml $'# conventions: inline-bash (tests that a task step is rejected)\nsteps:\n- bash: echo never runs\n- task: Bash@3'
+  check
+  assert_success
+  steps_file examples/pipelines/synthetic-task.full.yml $'# conventions: inline-bash ()\nsteps:\n- bash: echo never runs'
+  check
+  assert_failure
+  assert_output --partial "examples/pipelines/synthetic-task.full.yml"
+  assert_output --partial "reason"
+}
+
+@test "fixtures acceptance 15: within examples/pipelines/ only synthetic-task and synthetic-unexpanded carry the exemption" {
+  run grep -rlE '^[[:space:]]*#[[:space:]]*conventions:[[:space:]]*inline-bash' "$REPO_ROOT/examples"
+  assert_success
+  assert_equal "$(printf '%s\n' "${lines[@]#"$REPO_ROOT"/}" | sort | tr '\n' ' ')" \
+    "examples/pipelines/synthetic-task.full.yml examples/pipelines/synthetic-unexpanded.full.yml "
+}
+
+@test "fixtures acceptance 16: every pipeline and step list in the repository passes the rule" {
+  run bash "$REPO_ROOT/scripts/check-conventions.sh"
+  assert_success
+  run find "$REPO_ROOT/examples" -name '*.yml'
+  assert_output --partial "examples/steps.yml"
+}
+
+@test "fixtures stress 6: the rule judges the body YAML produces, not the source line" {
+  hello_script
+  steps_file examples/steps.yml $'- bash: |\n    ./examples/hello.sh\n'
+  check
+  assert_success
+  steps_file examples/steps.yml $'- bash: |\n    ./examples/hello.sh\n    ./examples/hello.sh\n'
+  check
+  assert_failure
+  assert_output --partial "more than one line"
+  steps_file examples/steps.yml '- bash: ./examples/../../outside.sh'
+  touch "$BATS_TEST_TMPDIR/outside.sh"
+  check
+  assert_failure
+  assert_output --partial "leaves the repository"
+  steps_file examples/steps.yml '- bash: ./examples'
+  check
+  assert_failure
+  assert_output --partial "folder"
+}
+
+@test "fixtures stress 7: a fixture that is invalid YAML on purpose doesn't crash the check, and the other rules still run" {
+  hello_script
+  steps_file tests/fixtures/runner-plan/yaml-error.yml $'steps:\n- bash: [unclosed\n  : :'
+  check
+  assert_success
+  refute_output --partial "Traceback"
+  printf '#!/bin/sh\n' > "$T/scripts/bad.sh"
+  check
+  assert_failure
+  assert_output --partial "scripts/bad.sh"
+  refute_output --partial "Traceback"
 }
 
 @test "a bats test without a Requirement or Covers line fails" {

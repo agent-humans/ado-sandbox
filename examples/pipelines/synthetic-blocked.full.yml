@@ -1,0 +1,9 @@
+# A step that reaches a host not on network/allowlist.txt: the proxy refuses
+# it, the step fails, and the host is in the blocked-host report.
+jobs:
+- job: Fetch
+  displayName: Fetch
+  steps:
+  - checkout: self
+  - bash: ./examples/pipelines/scripts/fetch.sh https://example.com/
+    displayName: Fetch a host that isn't allowlisted

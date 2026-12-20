@@ -1,0 +1,6 @@
+# A bare list of steps: run-sandbox steps ./examples/steps.yml
+# Each step is one line that calls a script file (decision 0057).
+- bash: ./examples/hello.sh
+  displayName: Say hello
+- script: ./examples/hello.sh steps
+  displayName: Say hello to the steps

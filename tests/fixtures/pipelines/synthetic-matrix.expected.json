@@ -1,0 +1,14 @@
+{
+  "input": "examples/pipelines/synthetic-matrix.full.yml",
+  "mode": "pipeline",
+  "args": [],
+  "exitCode": 0,
+  "result": "Succeeded",
+  "jobs": [
+    { "id": "__default.Test_linux", "result": "Succeeded" },
+    { "id": "__default.Test_mac", "result": "Succeeded" }
+  ],
+  "errorCodes": [],
+  "outputContains": ["say: testing on linux", "say: testing on mac", "==> Summary"],
+  "blocked": []
+}

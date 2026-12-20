@@ -1,0 +1,15 @@
+{
+  "input": "examples/pipelines/synthetic-output-variables.full.yml",
+  "mode": "pipeline",
+  "args": [],
+  "exitCode": 0,
+  "result": "Succeeded",
+  "jobs": [
+    { "id": "Build.Produce", "result": "Succeeded" },
+    { "id": "Build.ConsumeJob", "result": "Succeeded" },
+    { "id": "Deploy.ConsumeStage", "result": "Succeeded" }
+  ],
+  "errorCodes": [],
+  "outputContains": ["set-output: Greeting=hello", "expect-env: VALUE is 'hello'", "==> Summary"],
+  "blocked": []
+}

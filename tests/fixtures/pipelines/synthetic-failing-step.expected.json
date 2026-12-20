@@ -1,0 +1,14 @@
+{
+  "input": "examples/pipelines/synthetic-failing-step.full.yml",
+  "mode": "pipeline",
+  "args": [],
+  "exitCode": 1,
+  "result": "Failed",
+  "jobs": [
+    { "id": "__default.Build", "result": "Failed" },
+    { "id": "__default.Later", "result": "Skipped" }
+  ],
+  "errorCodes": [],
+  "outputContains": ["say: before the failure", "fail: exiting with 3", "==> Summary"],
+  "blocked": []
+}

@@ -1,0 +1,14 @@
+# A matrix: one job per entry, each with its entry's variables.
+jobs:
+- job: Test
+  displayName: Test
+  strategy:
+    matrix:
+      linux:
+        TargetOs: linux
+      mac:
+        TargetOs: mac
+  steps:
+  - checkout: self
+  - bash: ./examples/pipelines/scripts/say.sh testing on $(TargetOs)
+    displayName: Test

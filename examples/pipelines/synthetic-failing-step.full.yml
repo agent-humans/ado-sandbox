@@ -1,0 +1,19 @@
+# A deliberately failing step: the run fails with exit code 1, the step after
+# it doesn't run, and the job that depends on the failed job is skipped.
+jobs:
+- job: Build
+  displayName: Build
+  steps:
+  - checkout: self
+  - bash: ./examples/pipelines/scripts/say.sh before the failure
+    displayName: Before
+  - bash: ./examples/pipelines/scripts/fail.sh 3
+    displayName: Fail
+  - bash: ./examples/pipelines/scripts/say.sh after the failure
+    displayName: After
+- job: Later
+  displayName: Later
+  dependsOn: Build
+  steps:
+  - bash: ./examples/pipelines/scripts/say.sh later job
+    displayName: Later
