@@ -47,7 +47,7 @@ Out: parsing `--connections` (host-wrapper); parsing the mapping file and matchi
 5. `check a b` with `a` valid and `b` missing exits 4 and reports `b`; with two invalid connections it reports the problems of both; with no name it exits 2.
 6. `export` prints exactly the hand-off variables of interfaces §13.3 that the named connection sets, NUL-separated: `CI_SANDBOX_CONN_CLIENT_SECRET` only for a secret, `CI_SANDBOX_CONN_CERT_PEM` only for a certificate, holding its PEM content, not its host path.
 7. No secret value appears in any file `connections.py` writes, in its stderr, or in its exit message; it writes no files.
-8. With the hand-off variables set, `env.sh` exports `servicePrincipalId`, `servicePrincipalKey` (or `servicePrincipalCertificatePath`), `tenantId` and `subscriptionId`, and unsets every `CI_SANDBOX_CONN_*` variable.
+8. With the hand-off variables set, `env.sh` exports `servicePrincipalId`, `servicePrincipalKey` (or `servicePrincipalCertificatePath`), `tenantId` and `subscriptionId`, and unsets every `CI_SANDBOX_CONN_*` variable except `CI_SANDBOX_CONN_NAME` and `CI_SANDBOX_CONN_CERT_PEM`, which `login.sh` uses (interfaces §13.4; the owner's decision, [2026-12-20-env-sh-keeps-login-variables](../decisions/2026-12-20-env-sh-keeps-login-variables.md)).
 9. With no `CI_SANDBOX_CONN_*` variable set, sourcing `env.sh` sets none of those step variables, so a job with no mapping sees no Azure variables.
 10. `login.sh` with a fake `az` calls `az login --service-principal --username <client id> --tenant <tenant id>` with the secret passed through the environment or a file, never as a command-line argument, then `az account set --subscription <subscription id>`.
 11. With a certificate, `login.sh` writes the PEM to a file under `/dev/shm` (mode 0600, owned by `vsts`), passes that path to `az login --certificate`, and `servicePrincipalCertificatePath` names it; the file is never under `/__w/`.
@@ -73,6 +73,7 @@ Out: parsing `--connections` (host-wrapper); parsing the mapping file and matchi
 - [0043](../decisions/0043-single-allowlist-file.md)
 - [0038](../decisions/0038-fresh-container-per-job.md)
 - [0056](../decisions/0056-local-service-connections-for-az.md) (accepted by the owner on 2026-12-13; the owner answered its credential source, per-job mapping and Azure-only questions on 2026-12-12, and accepted the `require_connection` skip on 2026-12-13)
+- [2026-12-20-env-sh-keeps-login-variables](../decisions/2026-12-20-env-sh-keeps-login-variables.md) (the owner's rewording of Acceptance 8, 2026-12-20)
 
 ## Open
 
