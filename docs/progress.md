@@ -1,6 +1,6 @@
 # Progress
 
-**Last updated:** 2026-12-13 (the owner approved the wave 0 and wave 1 specs: five more specs Ready, decisions 0054 and 0056 Accepted, PR #3 merged; 11 Open questions remain in the wave 2 and 3 specs)
+**Last updated:** 2026-12-19 (building the shared-files spec, wave 0, on branch `aka5h2017/wave0-shared-files`: `scripts/session.sh` and its tests are in; this file is deleted when the spec is done)
 
 The handoff between sessions. It describes **only the present**, and is rewritten at the end of every session so it stays true (decision 0024). History goes in [session-log.md](session-log.md); failed implementation attempts go in [failures.md](failures.md).
 
