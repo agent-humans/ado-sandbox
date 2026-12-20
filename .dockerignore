@@ -1,0 +1,6 @@
+# Keep the ci-sandbox build context small: the image needs only sandbox/.
+.git/
+node_modules/
+runs/
+**/node_modules/
+*.local.*
