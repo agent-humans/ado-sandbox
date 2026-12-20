@@ -1,6 +1,6 @@
 # Terms that were renamed or removed. scripts/check-docs.sh fails if any of
-# these appear in AGENTS.md, CLAUDE.md, docs/*.md or skills. History is not
-# checked: decision records, docs/session-log.md and docs/failures.md.
+# these appear in AGENTS.md, CLAUDE.md, docs/*.md, docs/issues/, docs/awaiting/
+# or skills. History is not checked: decision records and agent-sessions/.
 #
 # When you rename or remove something, add the old name here, with a comment
 # saying what replaced it. Exact text match, case-sensitive.
@@ -29,7 +29,7 @@ check-tests-test.sh
 failure-hook-test.sh
 context-hook-test.sh
 tests/lib/assert.sh
-# The session log moved out of progress.md into docs/session-log.md (decision 0024)
+# The session log moved out of the old handoff file into its own log (decision 0024)
 add a session log entry at the bottom
 # Tasks are rejected; there is no skip flag (decision 0012)
 --skip-tasks
@@ -50,3 +50,9 @@ all jobs share one container
 # One allowlist file, no profiles (decision 0043); no full-YAML fetch helper (decision 0048)
 allowlist.d/
 fetch-full-yaml
+# One file per session in agent-sessions/, one per issue (docs/issues/) and
+# owner question (docs/awaiting/); failed attempts in the session file
+# (decision 0033, built by the shared-files spec)
+docs/progress.md
+docs/session-log.md
+docs/failures.md

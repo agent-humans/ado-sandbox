@@ -1,0 +1,3 @@
+# Move the old architecture §9 rows into their records?
+
+Decision [0055](../decisions/0055-dated-decision-records-generated-registries.md) generates the `docs/architecture.md` §9 summary from each record's `- **Summary:** <Decision>: <Chosen>` header line. The records before 0055 have no such line, and decided records are append-only ([0026](../decisions/0026-proposed-drafts-accepted-append-only.md)), so their rows stay in a hand-written table above the generated one (the coordinator's choice while building the shared-files spec). Adding a `Summary:` line to each old record would let one generated table replace both, but it edits decided records, which needs the owner's decision.

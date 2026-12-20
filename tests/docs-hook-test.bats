@@ -1,8 +1,9 @@
 #!/usr/bin/env bats
-# Requirement: decisions 0015 and 0021. The docs hook runs check-docs.sh after
-# every .md edit (without the progress check) and before a turn ends (with it),
-# sends failures back to the agent with exit 2, and never blocks twice in a
-# row. Its blocks are process checks, not failures to record.
+# Requirement: decisions 0015, 0021 and 0033. The docs hook runs check-docs.sh
+# after every .md edit and before a turn ends, sends failures back to the
+# agent with exit 2, and never blocks twice in a row. Its blocks are process
+# checks, not failures to record. There is no progress check any more
+# (decision 0033: session.sh check is a Stop hook of its own).
 # Covers: .claude/hooks/docs-hook.sh
 
 setup() {
@@ -33,10 +34,11 @@ stop() { printf '%s' "$1" | bash "$T/.claude/hooks/docs-hook.sh" stop; }
   assert_output --partial "update-docs"
 }
 
-@test "post doesn't require a progress update yet" {
-  sleep 1; echo "More." >> "$T/docs/architecture.md"
+@test "post passes after a plain docs change, with no progress.md (decision 0033)" {
+  echo "More." >> "$T/docs/architecture.md"
   run post "$T/docs/architecture.md"
   assert_success
+  assert_file_not_exists "$T/docs/progress.md"
 }
 
 @test "post understands Windows paths" {
@@ -46,11 +48,17 @@ stop() { printf '%s' "$1" | bash "$T/.claude/hooks/docs-hook.sh" stop; }
   assert_failure 2
 }
 
-@test "stop blocks with exit 2 when progress.md is stale" {
-  sleep 1; echo "More." >> "$T/docs/architecture.md"
+@test "stop blocks with exit 2 when the docs are broken" {
+  echo "Use run-steps.py" >> "$T/docs/architecture.md"
   run stop '{}'
   assert_failure 2
-  assert_output --partial "docs/progress.md is older than"
+  assert_output --partial "run-steps.py"
+}
+
+@test "stop passes after a plain docs change, with no progress.md (decision 0033)" {
+  echo "More." >> "$T/docs/architecture.md"
+  run stop '{}'
+  assert_success
 }
 
 @test "stop passes when the docs are in sync" {
@@ -59,14 +67,15 @@ stop() { printf '%s' "$1" | bash "$T/.claude/hooks/docs-hook.sh" stop; }
 }
 
 @test "stop doesn't block twice in a row" {
-  sleep 1; echo "More." >> "$T/docs/architecture.md"
+  echo "Use run-steps.py" >> "$T/docs/architecture.md"
   run stop '{"stop_hook_active": true}'
   assert_success
 }
 
-@test "blocks are not recorded in docs/failures.md" {
+@test "blocks are not recorded as failed attempts" {
   echo "Use run-steps.py" >> "$T/docs/architecture.md"
   run post "$T/docs/architecture.md"
-  run grep -cE '^- [0-9]{4}-' "$T/docs/failures.md"
-  assert_output 0
+  assert_failure 2
+  assert_dir_not_exists "$T/agent-sessions"
+  assert_file_not_exists "$T/docs/failures.md"
 }

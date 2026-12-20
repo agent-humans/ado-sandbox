@@ -89,7 +89,7 @@ overlaps() {
   return 1
 }
 
-declare -A status wave deps
+declare -A status wave deps title
 specs=()
 owner_globs=() # "<spec>|<glob>"
 
@@ -98,6 +98,7 @@ while IFS= read -r f; do
   name="$(basename "$f" .md)"
   [[ "$name" == "README" || "$name" == "interfaces" ]] && continue
   specs+=("$name")
+  title[$name]="$(sed 's/\r$//' "$f" | grep -m 1 -E '^# ' | sed 's/^# //' || true)"
   if [[ ! "$name" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
     fail "$f: spec file names are lowercase-slug.md."
   fi
@@ -163,27 +164,45 @@ declare -A row_seen
 if [[ ! -f "$README" ]]; then
   fail "$README is missing: it holds the spec table."
 else
+  # Two table forms: the hand-written one (Spec, Status, Wave, Depends on,
+  # Owns), and the one scripts/gen-registries.sh writes, with a Title column
+  # after Spec and "|" in cells escaped as "\|" (decision 0055).
   in_table=0
+  with_title=0
+  SEP=$'\x01'
   while IFS= read -r line; do
     line="${line%$'\r'}"
     if [[ "$line" =~ ^\|[[:space:]]*Spec[[:space:]]*\|[[:space:]]*Status[[:space:]]*\|[[:space:]]*Wave[[:space:]]*\|[[:space:]]*Depends\ on[[:space:]]*\|[[:space:]]*Owns[[:space:]]*\|$ ]]; then
-      in_table=1; continue
+      in_table=1; with_title=0; continue
+    fi
+    if [[ "$line" =~ ^\|[[:space:]]*Spec[[:space:]]*\|[[:space:]]*Title[[:space:]]*\|[[:space:]]*Status[[:space:]]*\|[[:space:]]*Wave[[:space:]]*\|[[:space:]]*Depends\ on[[:space:]]*\|[[:space:]]*Owns[[:space:]]*\|$ ]]; then
+      in_table=1; with_title=1; continue
     fi
     (( in_table )) || continue
     [[ "$line" == \|* ]] || { in_table=0; continue; }
     [[ "$line" =~ ^\|[[:space:]-]+\| ]] && [[ ! "$line" =~ [a-z0-9] ]] && continue
-    IFS='|' read -r _ c_spec c_status c_wave c_deps c_owns _ <<< "$line"
+    line="${line//\\|/$SEP}"
+    if (( with_title )); then
+      IFS='|' read -r _ c_spec c_title c_status c_wave c_deps c_owns _ <<< "$line"
+    else
+      IFS='|' read -r _ c_spec c_status c_wave c_deps c_owns _ <<< "$line"
+    fi
     r_spec="$(trim "${c_spec//\`/}")"
     row_seen[$r_spec]=1
     if [[ -z "${status[$r_spec]+x}" ]]; then
       fail "$README has a row for '$r_spec', but there is no $DIR/$r_spec.md."
       continue
     fi
+    if (( with_title )); then
+      r_title="$(trim "${c_title//$SEP/|}")"
+      [[ "$r_title" == "${title[$r_spec]}" ]] \
+        || fail "$README: '$r_spec' Title is '$r_title', but the spec's title is '${title[$r_spec]}'."
+    fi
     [[ "$(trim "$c_status")" == "${status[$r_spec]}" ]] \
       || fail "$README: '$r_spec' Status is '$(trim "$c_status")', but the spec says '${status[$r_spec]}'."
     [[ "$(trim "$c_wave")" == "${wave[$r_spec]}" ]] \
       || fail "$README: '$r_spec' Wave is '$(trim "$c_wave")', but the spec says '${wave[$r_spec]}'."
-    r_deps="$(split_list "$c_deps" | sorted_csv)"
+    r_deps="$(split_list "$c_deps" | { grep -vE '^interfaces[[:space:]]+§[0-9]+$' || true; } | sorted_csv)"
     [[ "$r_deps" == "${deps[$r_spec]}" ]] \
       || fail "$README: '$r_spec' Depends on is '${r_deps:--}', but the spec says '${deps[$r_spec]:--}'."
     r_owns="$(split_list "$c_owns" | sorted_csv)"

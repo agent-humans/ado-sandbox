@@ -13,6 +13,7 @@ REQUIRED_FILES=(
   .claude/hooks/context-hook.sh package.json pnpm-lock.yaml tests/run-all.sh tests/helpers/common.bash
   scripts/check-lint.sh
   scripts/check-conventions.sh .claude/hooks/bash-hook.sh .github/workflows/checks.yml
+  scripts/session.sh scripts/gen-registries.sh
 )
 
 setup() {
@@ -57,6 +58,35 @@ drop_line() { grep -vF -- "$2" "$T/$1" > "$T/$1.tmp"; mv "$T/$1.tmp" "$T/$1"; }
   assert_failure 1
   assert_output --partial "docs-hook.sh stop"
   assert_output --partial "check-guards.sh --hook stop"
+}
+
+# Requirement: decision 0033; shared-files spec, Acceptance 8.
+@test "A8: a missing SessionStart session.sh recent hook fails" {
+  drop_line .claude/settings.json 'scripts/session.sh\" recent'
+  run guards
+  assert_failure 1
+  assert_output --partial "session.sh recent (SessionStart)"
+}
+
+@test "A8: a missing Stop session.sh check hook fails" {
+  drop_line .claude/settings.json 'scripts/session.sh\" check --hook stop'
+  run guards
+  assert_failure 1
+  assert_output --partial "session.sh check --hook stop (Stop)"
+}
+
+@test "A8: a missing scripts/session.sh fails" {
+  rm "$T/scripts/session.sh"
+  run guards
+  assert_failure 1
+  assert_output --partial "enforcement file missing: scripts/session.sh"
+}
+
+@test "a missing scripts/gen-registries.sh fails (decision 0055)" {
+  rm "$T/scripts/gen-registries.sh"
+  run guards
+  assert_failure 1
+  assert_output --partial "enforcement file missing: scripts/gen-registries.sh"
 }
 
 @test "missing failure and context hooks fail" {

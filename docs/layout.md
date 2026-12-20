@@ -8,7 +8,8 @@ The repository started empty. Build toward this structure, and keep this file up
 ```text
 .
 ├── AGENTS.md                 # Source of truth and index, under 100 lines (decision 0028)
-├── CLAUDE.md                 # Imports AGENTS.md and docs/progress.md for Claude Code
+├── CLAUDE.md                 # Imports AGENTS.md for Claude Code
+├── agent-sessions/           # One file per session: YYYY/MM/<UTC time>--<branch>--<session id>.md; README.md has the format (0033)
 ├── README.md                 # User-facing quick start
 ├── .gitattributes            # LF line endings
 ├── .claude/
@@ -25,12 +26,13 @@ The repository started empty. Build toward this structure, and keep this file up
 │   ├── check-guards.sh       # Fails if hooks, artifact list or enforcement files are missing
 │   ├── check-red.sh          # Proves each test fails without its artifacts
 │   ├── check-specs.sh        # Checks docs/specs: template, table, ownership, dependencies (0054)
+│   ├── session.sh            # Session files: new, recent, check, head (0033)
+│   ├── gen-registries.sh     # Writes the generated decision index, §9 summary and spec table (0055)
 │   ├── doctor.sh             # Reports which tools are available
 │   └── docs-stale-terms.txt  # Renamed or removed terms that must not return
 ├── docs/
-│   ├── progress.md           # Session handoff: the present only
-│   ├── session-log.md        # Append-only history, one entry per session
-│   ├── failures.md           # Append-only failure log, written by failure-hook.sh
+│   ├── issues/               # One file per known issue (<slug>.md); closed by deleting it (0033)
+│   ├── awaiting/             # One file per question for the repository owner (<slug>.md) (0033)
 │   ├── architecture.md       # Design and decisions summary
 │   ├── network.md            # Network allowlist rules
 │   ├── layout.md             # This file

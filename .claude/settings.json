@@ -47,6 +47,12 @@
           },
           {
             "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/session.sh\" check --hook stop",
+            "timeout": 30,
+            "statusMessage": "Checking the session file is filled in and its head matches"
+          },
+          {
+            "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/tests-hook.sh\" stop",
             "timeout": 30,
             "statusMessage": "Checking every artifact has a test"
@@ -95,7 +101,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/failure-hook.sh\" recent",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/session.sh\" recent",
             "timeout": 15
           },
           {

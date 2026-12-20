@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Records failed implementation attempts in docs/failures.md (decision 0021).
+# Records failed implementation attempts (decision 0021, scope; decision 0033,
+# place) in the "## Failed attempts" section of the current session's file in
+# agent-sessions/, found or created with scripts/session.sh.
 #   failure-hook.sh record   reads PostToolUseFailure JSON on stdin. Writes a
 #                            line only when a command that runs a bats test
 #                            (tests/**/*-test.bats) fails AND an artifact it covers
@@ -7,16 +9,16 @@
 #                            attempt. Red runs and other failures are ignored.
 #   failure-hook.sh note <requirement or test> <what was tried, why it failed>
 #                            records an attempt by hand
-#   failure-hook.sh recent   prints the latest entries (SessionStart)
+#   failure-hook.sh recent   prints the latest handoffs and their failed
+#                            attempts (scripts/session.sh recent)
 # Never fails: a broken recorder must not get in the way of the work.
 # conventions: no-errexit (a broken recorder must not get in the way)
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 0
-LOG="$ROOT/docs/failures.md"
-RECENT=15
-ENTRY='^- [0-9]{4}-[0-9]{2}-[0-9]{2} '
+SESSION="$ROOT/scripts/session.sh"
+input=""
 
 shopt -s nocasematch   # Windows paths are case-insensitive
 
@@ -70,28 +72,53 @@ relative() {
   printf '%s' "${p#./}"
 }
 
-ensure_log() {
-  [[ -f "$LOG" ]] && return 0
-  mkdir -p "$(dirname "$LOG")"
-  cat > "$LOG" <<'EOF'
-# Failures
-
-The append-only log of **failed implementation attempts**: tries to meet a requirement that didn't work (decision 0021). It is not a log of every failed command.
-
-1. **Automatic:** `.claude/hooks/failure-hook.sh` adds a line when a test run fails after an artifact the test covers has changed (a failed green attempt). Expected red runs aren't recorded.
-2. **By hand:** when you abandon an approach, revert an attempt, or can't meet a requirement, run `bash .claude/hooks/failure-hook.sh note "<requirement or test>" "<what was tried and why it failed>"`.
-3. When an entry teaches something, append an indented `- Lesson:` line under it. Never edit or delete lines, and never paste secrets.
-
-Format: `- <UTC time> · implementation · <test> → <changed artifacts> · <first failing line>`, or `- <UTC time> · <requirement> · <what was tried>` for entries written by hand.
-
-<!-- Append only. New lines go at the bottom; never edit or delete lines. -->
-
-EOF
+# The session id: the hook input's session_id wins, as it names the session
+# that ran the command.
+hook_session_id() {
+  local id=""
+  [[ -n "$input" ]] && id="$(json_value session_id)"
+  printf '%s' "${id:-${CI_SANDBOX_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 }
 
+# The current session's file, created with session.sh new when it doesn't
+# exist yet. Prints nothing when that fails.
+session_file() {
+  local id path
+  id="$(hook_session_id)"
+  [[ -f "$SESSION" ]] || return 0
+  path="$(CI_SANDBOX_SESSION_ID="$id" bash "$SESSION" path 2>/dev/null)"
+  if [[ -z "$path" ]]; then
+    path="$(CI_SANDBOX_SESSION_ID="$id" bash "$SESSION" new 2>/dev/null)"
+  fi
+  [[ -n "$path" && -f "$ROOT/$path" ]] && printf '%s' "$ROOT/$path"
+}
+
+# append <line>: adds the line at the end of the "## Failed attempts"
+# section, dropping the section's fill-in placeholder.
 append() {
-  ensure_log
-  printf '%s\n' "$1" >> "$LOG"
+  local file
+  file="$(session_file)"
+  if [[ -z "$file" ]]; then
+    echo "failure-hook: no session file to record in (scripts/session.sh missing or failing): $1" >&2
+    return 0
+  fi
+  awk -v entry="$1" '
+    {
+      line = $0; sub(/\r$/, "", line)
+      if (!done && line == "## Failed attempts") { print; print ""; in_section = 1; next }
+      if (in_section && line ~ /^## /) {
+        print entry; print ""; in_section = 0; done = 1; print; next
+      }
+      if (in_section && line ~ /^<!-- fill in/) next
+      if (in_section && line == "") { if (content) blank++; next }
+      if (in_section) { while (blank > 0) { print ""; blank-- } content = 1 }
+      print
+    }
+    END {
+      if (in_section) { print entry; done = 1 }
+      if (!done) { print ""; print "## Failed attempts"; print ""; print entry }
+    }
+  ' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
 }
 
 now() { date -u '+%Y-%m-%d %H:%MZ'; }
@@ -143,12 +170,7 @@ case "$mode" in
     append "- $(now) · $what · $message"
     ;;
   recent)
-    [[ -f "$LOG" ]] || exit 0
-    total="$(grep -cE "$ENTRY" "$LOG" 2>/dev/null || true)"
-    [[ "${total:-0}" == 0 ]] && exit 0
-    shown=$(( total < RECENT ? total : RECENT ))
-    echo "Recent failed implementation attempts (showing $shown of $total; full log: docs/failures.md). Check whether any affect your task:"
-    grep -E "$ENTRY" "$LOG" | tail -n "$RECENT"
+    [[ -f "$SESSION" ]] && bash "$SESSION" recent
     ;;
   *)
     echo "usage: failure-hook.sh record|note <requirement> <message>|recent" >&2

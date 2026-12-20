@@ -1,9 +1,12 @@
-# NNNN. Short title in sentence case
+# Short title in sentence case
+
+<!-- Save a copy as docs/decisions/YYYY-MM-DD-<slug>.md, with the Date below (decision 0055). -->
 
 - **Date:** YYYY-MM-DD
 - **Area:** scope | platform | sandbox | network | pipeline | toolchain | dev-experience | testing | docs
 - **Deciders:** Repository owner
-- **Supersedes:** none | [NNNN](NNNN-slug.md)
+- **Supersedes:** none | [<record>](<record file name>)
+- **Summary:** <Decision>: <Chosen> (one line; scripts/gen-registries.sh puts it in the architecture §9 table)
 
 ## Context
 

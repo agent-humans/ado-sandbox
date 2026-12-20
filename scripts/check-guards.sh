@@ -30,7 +30,8 @@ REQUIRED_HOOKS=(
   'Stop|scripts/check-lint.sh\" --hook stop|check-lint.sh --hook stop (Stop)'
   'Stop|.claude/hooks/context-hook.sh|context-hook.sh (Stop)'
   'PostToolUseFailure|.claude/hooks/failure-hook.sh\" record|failure-hook.sh record (PostToolUseFailure)'
-  'SessionStart|.claude/hooks/failure-hook.sh\" recent|failure-hook.sh recent (SessionStart)'
+  'SessionStart|scripts/session.sh\" recent|session.sh recent (SessionStart)'
+  'Stop|scripts/session.sh\" check --hook stop|session.sh check --hook stop (Stop)'
   'SessionStart|scripts/check-guards.sh\" --hook session|check-guards.sh --hook session (SessionStart)'
   'PreToolUse|.claude/hooks/bash-hook.sh\" pre|bash-hook.sh pre (PreToolUse)'
   'Stop|scripts/check-conventions.sh\" --hook stop|check-conventions.sh --hook stop (Stop)'
@@ -46,6 +47,7 @@ REQUIRED_FILES=(
   .claude/hooks/context-hook.sh package.json pnpm-lock.yaml tests/run-all.sh tests/helpers/common.bash
   scripts/check-lint.sh
   scripts/check-conventions.sh .claude/hooks/bash-hook.sh .github/workflows/checks.yml
+  scripts/session.sh scripts/gen-registries.sh
 )
 
 problems=()

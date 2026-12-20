@@ -1,0 +1,3 @@
+# Only Claude Code runs the checks locally and automatically
+
+CI (`.github/workflows/checks.yml`, decision [0036](../decisions/0036-enforce-rules-as-code-prune-text-by-eval.md)) runs every checker and the suite on each push and pull request, but other agents and humans only find out there. Locally they must run `scripts/check-docs.sh`, `scripts/check-tests.sh --all`, `scripts/check-guards.sh`, `scripts/check-lint.sh`, `scripts/check-shell.sh`, `scripts/check-conventions.sh`, `scripts/session.sh check` and `tests/run-all.sh` themselves. CI doesn't run `session.sh check`, because its shallow checkout has no local `main`. A pre-commit hook, written test-first, would close this.
