@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
 # Checks that the docs follow the rules in AGENTS.md and the update-docs skill.
-# Usage: scripts/check-docs.sh [--no-progress]
-#   --no-progress  skip the "docs/progress.md is up to date" check (used after
-#                  each edit, while a change is still in progress)
-# Exit code: 0 when every check passes, 1 otherwise. Failures go to stderr.
+# Usage: scripts/check-docs.sh
+# Exit code: 0 when every check passes, 1 otherwise, 2 on a usage error.
+# Failures go to stderr.
+#
+# Session handoff is checked by scripts/session.sh check, a Stop hook of its
+# own (decision 0033), not here.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-check_progress=1
-if [[ "${1:-}" == "--no-progress" ]]; then
-  check_progress=0
+if (( $# > 0 )); then
+  echo "usage: scripts/check-docs.sh (no options)" >&2
+  exit 2
 fi
+
+shopt -s nullglob
 
 failures=0
 fail() {
@@ -24,26 +28,29 @@ fail() {
 LIMIT=100
 STALE_TERMS="scripts/docs-stale-terms.txt"
 
-# Docs that describe the present. The append-only history files (decision
-# records, docs/session-log.md, docs/failures.md) are excluded: they may name
-# old things, and appending to them doesn't require a progress update.
-HISTORY_DOCS=(docs/session-log.md docs/failures.md)
+# Docs that describe the present: AGENTS.md, CLAUDE.md, docs/*.md, the
+# issues and owner questions (decision 0033), and the skills. History is
+# excluded: decision records and agent-sessions/ may name old things.
 current_docs=(AGENTS.md CLAUDE.md)
-while IFS= read -r f; do current_docs+=("$f"); done < <(find docs -maxdepth 1 -name '*.md' -not -name 'failures.md' -not -name 'session-log.md' | sort)
+while IFS= read -r f; do current_docs+=("$f"); done < <(find docs -maxdepth 1 -name '*.md' 2>/dev/null | sort)
+while IFS= read -r f; do current_docs+=("$f"); done < <(find docs/issues docs/awaiting -maxdepth 1 -name '*.md' 2>/dev/null | sort)
 while IFS= read -r f; do current_docs+=("$f"); done < <(find .claude/skills -name 'SKILL.md' 2>/dev/null | sort)
 
-decision_records=()
-while IFS= read -r f; do decision_records+=("$f"); done < <(find docs/decisions -maxdepth 1 -name '[0-9][0-9][0-9][0-9]-*.md' 2>/dev/null | sort)
-
-# Prints a doc's text for checking. For progress.md, drops the append-only
-# session log, which is history.
-doc_text() {
-  if [[ "$1" == "docs/progress.md" ]]; then
-    sed '/^## Session log/,$d' "$1"
+# Decision records: numbered (NNNN-slug.md, before decision 0055) and dated
+# (YYYY-MM-DD-slug.md, decision 0055).
+DATED_RE='^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*\.md$'
+DATED_PREFIX_RE='^[0-9]{4}-[0-9]{2}-[0-9]{2}-'
+NUMBERED_RE='^[0-9]{4}-[a-z0-9-]+\.md$'
+numbered_records=()
+dated_records=()
+while IFS= read -r f; do
+  name="$(basename "$f")"
+  if [[ "$name" =~ $DATED_PREFIX_RE ]]; then
+    dated_records+=("$f")
   else
-    cat "$1"
+    numbered_records+=("$f")
   fi
-}
+done < <(find docs/decisions -maxdepth 1 -name '[0-9][0-9][0-9][0-9]-*.md' 2>/dev/null | sort)
 
 # 1. AGENTS.md line limit.
 lines=$(wc -l < AGENTS.md | tr -d ' ')
@@ -58,20 +65,25 @@ if [[ -f "$STALE_TERMS" ]]; then
     [[ -z "$term" || "$term" == \#* ]] && continue
     for f in "${current_docs[@]}"; do
       [[ -f "$f" ]] || continue
-      if doc_text "$f" | grep -qF -- "$term"; then
+      if grep -qF -- "$term" "$f"; then
         fail "$f mentions '$term', which is listed in $STALE_TERMS as removed or renamed."
       fi
     done
   done < "$STALE_TERMS"
 fi
 
-# 3. Every doc in docs/ is listed in AGENTS.md.
+# 3. Every doc in docs/ is listed in AGENTS.md, and so are the folders of
+#    one-file-each items (decision 0033).
 for f in docs/*.md; do
   grep -qF "$f" AGENTS.md || fail "$f is not listed in the AGENTS.md documentation table."
 done
 if [[ -d docs/decisions ]]; then
   grep -qF "docs/decisions/" AGENTS.md || fail "docs/decisions/ is not listed in AGENTS.md."
 fi
+for d in docs/issues docs/awaiting agent-sessions; do
+  [[ -d "$d" ]] || continue
+  grep -qF "$d/" AGENTS.md || fail "$d/ is not listed in AGENTS.md."
+done
 # Every skill is linked from AGENTS.md, so agents without skill support find
 # the rules it holds (decision 0028).
 while IFS= read -r f; do
@@ -99,9 +111,9 @@ check_links() {
     [[ -e "$path" ]] || fail "$file links to '$target', which does not exist."
   done < <(awk '/^```/{f=!f; next} !f' "$file" | sed 's/`[^`]*`//g' | grep -oE '\]\([^)#[:space:]]+' || true)
 }
-# Decision records are history, like the session log: they may link to docs
-# that were removed later, and they can't be edited (decision 0036). The build
-# specs (decision 0054) are checked for links too.
+# Decision records and session files are history: they may link to docs that
+# were removed later, and they can't be edited (decisions 0036, 0033). The
+# build specs (decision 0054) are checked for links too.
 spec_docs=()
 while IFS= read -r f; do spec_docs+=("$f"); done < <(find docs/specs -maxdepth 1 -name '*.md' 2>/dev/null | sort)
 for f in "${current_docs[@]}" docs/decisions/README.md "${spec_docs[@]+"${spec_docs[@]}"}"; do
@@ -122,31 +134,71 @@ last_status() {
   '
 }
 
+# record_date: reads a record on stdin, prints its "- **Date:** YYYY-MM-DD".
+record_date() {
+  sed 's/\r$//' | grep -m 1 -E '^- \*\*Date:\*\* ' | sed -E 's/^- \*\*Date:\*\* *//; s/[[:space:]].*$//' || true
+}
+
 # An explicit status (decision 0026): Proposed, Accepted, Rejected,
-# Deprecated or "Superseded by NNNN", optionally followed by a note.
+# Deprecated or "Superseded by <record>", optionally followed by a note.
 STATUS_RE='^((Proposed|Accepted|Rejected|Deprecated)([^A-Za-z].*)?|Superseded by .+)$'
 
+check_status() {
+  local f="$1"
+  if ! grep -q '^## Status history' "$f"; then
+    fail "$f has no explicit status: no '## Status history' section."
+  elif [[ ! "$(last_status < "$f")" =~ $STATUS_RE ]]; then
+    fail "$f has no explicit status: the last status history line must be Proposed, Accepted, Rejected, Deprecated or Superseded by <record>."
+  fi
+}
+
 # 5. Decision records: naming, numbering, index, explicit status.
+#    Numbered records are sequential with no gaps. Once dated names start
+#    (decision 0055), docs/decisions/README.md says "Numbered records end at
+#    NNNN.", and no numbered record may come after that number.
 if [[ -d docs/decisions ]]; then
+  last_numbered="$(sed 's/\r$//' docs/decisions/README.md 2>/dev/null | grep -m 1 -oE 'Numbered records end at [0-9]{4}' | grep -oE '[0-9]{4}$' || true)"
   expected=1
-  for f in "${decision_records[@]}"; do
+  for f in "${numbered_records[@]+"${numbered_records[@]}"}"; do
     name="$(basename "$f")"
     [[ "$name" == "0000-template.md" ]] && continue
-    if [[ ! "$name" =~ ^[0-9]{4}-[a-z0-9-]+\.md$ ]]; then
-      fail "$f: name must be NNNN-lowercase-slug.md."
+    if [[ ! "$name" =~ $NUMBERED_RE ]]; then
+      fail "$f: name must be NNNN-lowercase-slug.md (or, for a new record, YYYY-MM-DD-<slug>.md)."
       continue
     fi
     num=$((10#${name:0:4}))
+    if [[ -n "$last_numbered" ]] && (( num > 10#$last_numbered )); then
+      fail "$f: numbered records end at $last_numbered (decision 0055). Name a new record YYYY-MM-DD-<slug>.md, after its Date: line."
+      continue
+    fi
     if (( num != expected )); then
       fail "$f: expected record number $(printf '%04d' "$expected"). Numbers are sequential with no gaps or duplicates."
     fi
     expected=$((num + 1))
     grep -qF "($name)" docs/decisions/README.md || fail "$f is not in the index in docs/decisions/README.md."
-    if ! grep -q '^## Status history' "$f"; then
-      fail "$f has no explicit status: no '## Status history' section."
-    elif [[ ! "$(last_status < "$f")" =~ $STATUS_RE ]]; then
-      fail "$f has no explicit status: the last status history line must be Proposed, Accepted, Rejected, Deprecated or Superseded by NNNN."
+    check_status "$f"
+  done
+  declare -A dated_slugs=()
+  for f in "${dated_records[@]+"${dated_records[@]}"}"; do
+    name="$(basename "$f")"
+    if [[ ! "$name" =~ $DATED_RE ]]; then
+      fail "$f: a dated record is named YYYY-MM-DD-<slug>.md, with a lowercase slug of letters, digits and hyphens (decision 0055)."
+      continue
     fi
+    file_date="${name:0:10}"
+    slug="${name:11}"
+    slug="${slug%.md}"
+    if [[ -n "${dated_slugs[$slug]+x}" ]]; then
+      fail "$f: duplicate slug '$slug', also used by ${dated_slugs[$slug]}. Give each record a distinct slug (decision 0055)."
+    else
+      dated_slugs[$slug]="$f"
+    fi
+    date_line="$(record_date < "$f")"
+    if [[ "$date_line" != "$file_date" ]]; then
+      fail "$f: the file name's date is $file_date, but its Date: line says '${date_line:-nothing}'. They must match (decision 0055)."
+    fi
+    grep -qF "($name)" docs/decisions/README.md || fail "$f is not in the index in docs/decisions/README.md."
+    check_status "$f"
   done
 fi
 
@@ -156,6 +208,8 @@ fi
 if git rev-parse --verify HEAD >/dev/null 2>&1; then
   while IFS=$'\t' read -r _ deleted path; do
     [[ -z "${path:-}" ]] && continue
+    # The template isn't a record.
+    [[ "$path" == "docs/decisions/0000-template.md" ]] && continue
     if [[ "$deleted" != "0" ]]; then
       if [[ "$(git show "HEAD:$path" 2>/dev/null | last_status)" =~ ^Proposed([^A-Za-z].*)?$ ]]; then
         continue
@@ -170,68 +224,12 @@ else
   echo "note: append-only check for decision records skipped (no git repository or no commits yet)."
 fi
 
-# 7. docs/progress.md is updated after ANY change in the repository (docs,
-#    code, tests, settings), so the next session never inherits a stale state.
-#    Exempt: git internals, vendored code, installed packages (node_modules,
-#    decision 0029), local files, and the append-only history files. In a git
-#    repository, git decides what changed (decision
-#    0032): uncommitted and untracked files, and files committed since
-#    progress.md was last committed. Elsewhere, modification times decide.
-exempt_from_progress() {
-  local h
-  case "$1" in
-    docs/progress.md|*.local.*|.git|.git/*|vendor/*|node_modules/*) return 0 ;;
-  esac
-  for h in "${HISTORY_DOCS[@]}"; do [[ "$1" == "$h" ]] && return 0; done
-  return 1
-}
-show_list() {
-  local -a items=("$@")
-  local shown="${items[*]:0:10}"
-  (( ${#items[@]} > 10 )) && shown="$shown (and $(( ${#items[@]} - 10 )) more)"
-  printf '%s' "$shown"
-}
-PROGRESS_HINT="Update its current state, known issues, next steps and awaiting-owner list, and append an entry to docs/session-log.md."
-if (( check_progress == 1 )) && [[ -f docs/progress.md ]]; then
-  newer=()
-  if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    # Uncommitted changes (staged, unstaged, deleted) and untracked files that
-    # git doesn't ignore.
-    dirty=()
-    while IFS= read -r f; do dirty+=("$f"); done < <(
-      { git diff HEAD --name-only 2>/dev/null || true
-        git ls-files --others --exclude-standard; } | sort -u)
-    progress_dirty=0
-    for f in "${dirty[@]}"; do [[ "$f" == docs/progress.md ]] && progress_dirty=1; done
-    # A change in the working tree needs progress.md changed too, and no older.
-    for f in "${dirty[@]}"; do
-      exempt_from_progress "$f" && continue
-      if (( progress_dirty == 0 )) || [[ "$f" -nt docs/progress.md ]]; then
-        newer+=("$f")
-      fi
-    done
-    # Files committed since progress.md was last committed, unless progress.md
-    # is being updated now.
-    if (( progress_dirty == 0 )) && git rev-parse --verify HEAD >/dev/null 2>&1; then
-      since="$(git log -1 --format=%H -- docs/progress.md)"
-      [[ -z "$since" ]] && since="$(git hash-object -t tree /dev/null)"
-      committed=()
-      while IFS= read -r f; do
-        exempt_from_progress "$f" || committed+=("$f")
-      done < <(git diff --name-only "$since" HEAD)
-      if (( ${#committed[@]} > 0 )); then
-        fail "docs/progress.md was not updated after commits that changed: $(show_list "${committed[@]}"). $PROGRESS_HINT"
-      fi
-    fi
-  else
-    while IFS= read -r f; do
-      f="${f#./}"
-      exempt_from_progress "$f" && continue
-      [[ "$f" -nt docs/progress.md ]] && newer+=("$f")
-    done < <(find . -type f -not -path './.git/*' -not -path './vendor/*' -not -path './node_modules/*' | sort)
-  fi
-  if (( ${#newer[@]} > 0 )); then
-    fail "docs/progress.md is older than: $(show_list "${newer[@]}"). $PROGRESS_HINT"
+# 7. The generated tables are current (decision 0055): the decision index,
+#    the architecture §9 summary and the spec table are written only by
+#    scripts/gen-registries.sh.
+if [[ -f scripts/gen-registries.sh ]]; then
+  if ! gen_out="$(bash scripts/gen-registries.sh --check 2>&1)"; then
+    fail "$gen_out"
   fi
 fi
 

@@ -52,11 +52,11 @@ Details are in [docs/architecture.md §4.5](../../../docs/architecture.md#45-tes
 - `scripts/check-tests.sh` refuses any artifact that no test covers. Claude Code runs it through hooks: before every Edit or Write, which blocks the write, and before finishing, which scans every artifact. If the checker itself crashes, writes go through with a warning so it can be repaired, but finishing stays blocked.
 - Removing a line from `tests/artifact-paths.txt`, or a `Covers:` line from a test, weakens enforcement. Treat it like deleting a test.
 
-**Failed implementation attempts are recorded** ([0021](../../../docs/decisions/0021-failures-are-implementation-failures.md)). `docs/failures.md` is for failures to implement something, not for every failed command.
+**Failed implementation attempts are recorded** ([0021](../../../docs/decisions/0021-failures-are-implementation-failures.md) for what counts, [0033](../../../docs/decisions/0033-one-file-per-session-no-shared-files.md) for where) in the "Failed attempts" section of your session file in `agent-sessions/`. It is for failures to implement something, not for every failed command.
 
-- **Automatic:** when a test run fails after an artifact it covers has changed (a failed green attempt), `.claude/hooks/failure-hook.sh` appends a line. Expected red runs, other failed commands, and hook blocks are not recorded.
+- **Automatic:** when a test run fails after an artifact it covers has changed (a failed green attempt), `.claude/hooks/failure-hook.sh` adds a line to the current session's file, creating the file with `scripts/session.sh new` if needed. Expected red runs, other failed commands, and hook blocks are not recorded.
 - **By hand:** when you abandon an approach, revert an attempt, or can't meet a requirement, record it with `bash .claude/hooks/failure-hook.sh note "<requirement or test>" "<what was tried and why it failed>"`.
-- Never edit or delete lines. When a failure teaches something, append an indented `- Lesson:` line under it. A failure that keeps coming back belongs in progress.md's known issues.
+- Don't delete lines. When a failure teaches something, add an indented `- Lesson:` line under it. A failure that keeps coming back becomes a known issue: a file in `docs/issues/`. `bash scripts/session.sh recent` shows the latest sessions' failed attempts.
 - Run tests directly, not piped into `grep` or `tail`, so their exit code reaches the hook.
 
 ## Procedure
@@ -116,13 +116,13 @@ Rules for the test:
 
 ### 5a. When the artifact won't go green
 
-- A test run that fails after you changed a covered artifact is a **failed implementation attempt**. The PostToolUseFailure hook records it in `docs/failures.md` (decision 0021), so run tests directly, not piped into `grep` or `tail`.
+- A test run that fails after you changed a covered artifact is a **failed implementation attempt**. The PostToolUseFailure hook records it in your session file's "Failed attempts" (decisions 0021 and 0033), so run tests directly, not piped into `grep` or `tail`.
 - If you abandon an approach, revert an attempt, or conclude a requirement can't be met as written, record it by hand: `bash .claude/hooks/failure-hook.sh note "<requirement or test>" "<what was tried and why it failed>"`. If it taught something, add a `- Lesson:` line.
 - Expected red runs (step 3) are not failures, and aren't recorded.
 
 ### 6. Record and report
 
-- In `docs/progress.md`, update the current state. In `docs/session-log.md`, add a line for each requirement: the test name, a one-line summary of the red, and green.
+- In your session file's "Done", add a line for each requirement: the test name, a one-line summary of the red, and green. Put what couldn't run in "Verified and not verified".
 - Before calling the change done, run through the [verify-change skill](../verify-change/SKILL.md).
 - Tell the user, for each requirement: its source, the test, how it failed first, and that it now passes. If a test couldn't run, say so and why.
 

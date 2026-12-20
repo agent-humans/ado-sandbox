@@ -391,7 +391,7 @@ These must stay true. Each one has a test in `tests/network-test.bats`.
 | Run results | `runs/<repo>/<n>/` in the ci-sandbox checkout, one subfolder per job; `run-sandbox --repo <name>` sets `<repo>` | Written by the runner; users delete old runs ([0053](decisions/0053-run-folders-grouped-by-repository.md)) |
 | CPU and memory per job | `run-sandbox --cpus <n> --memory <size>`; default 2 CPUs and 7 GB | Users, per run ([0044](decisions/0044-hosted-agent-resource-limits.md)) |
 | Context window shown at the end of each turn | `CI_SANDBOX_CONTEXT_WINDOW` (tokens) overrides the assumed window | Users, per environment ([0022](decisions/0022-report-context-window-at-stop.md)) |
-| Failure log | `docs/failures.md`: failed implementation attempts, recorded by `.claude/hooks/failure-hook.sh` (failed green test runs) or by agents (`note`) | Hooks and agents append; agents add `Lesson:` lines; nobody edits ([0021](decisions/0021-failures-are-implementation-failures.md)) |
+| Failure log | The "Failed attempts" section of each session's file in `agent-sessions/`: failed implementation attempts, recorded by `.claude/hooks/failure-hook.sh` (failed green test runs) or by agents (`note`) | The session's hook and agent add lines and `Lesson:` lines; other sessions never edit it ([0021](decisions/0021-failures-are-implementation-failures.md), [0033](decisions/0033-one-file-per-session-no-shared-files.md)) |
 | Lint and format rules | `biome.json`, checked by `scripts/check-lint.sh` (`pnpm lint`) | Maintainers, through PRs ([0030](decisions/0030-lint-and-format-with-biome.md)) |
 | Variable groups and secrets | `run-sandbox --var NAME=value`, `--var-file <file>` | Users, per run. Never committed |
 

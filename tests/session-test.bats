@@ -363,6 +363,87 @@ EOF
   assert_success
 }
 
+# --- the migration, in the real repository --------------------------------------
+
+@test "A10: the retired files don't exist, and each name is a stale term" {
+  local f
+  for f in docs/progress.md docs/session-log.md docs/failures.md; do
+    assert_file_not_exists "$REPO_ROOT/$f"
+    run grep -qxF "$f" "$REPO_ROOT/scripts/docs-stale-terms.txt"
+    assert_success
+  done
+}
+
+# The 29 entry headings of docs/session-log.md as it was before the migration
+# (commit b3cb834).
+OLD_LOG_COMMIT=b3cb834
+OLD_LOG_HEADINGS=(
+  "2026-11-27: Planning session 1"
+  "2026-11-27: Planning session 1 (continued)"
+  "2026-11-27: Planning session 1 (docs enforcement)"
+  "2026-11-27: Planning session 1 (test first)"
+  "2026-11-27: Planning session 1 (test presence enforcement)"
+  "2026-11-27: Planning session 1 (test file naming)"
+  "2026-11-27: Planning session 1 (bats-core)"
+  "2026-11-27: Planning session 1 (failure log)"
+  "2026-11-27: Planning session 1 (failure log rescoped)"
+  "2026-11-27: Planning session 1 (context window hook)"
+  "2026-11-27: Planning session 1 (session-start hardening)"
+  "2026-11-27: Planning session 2 (bats through pnpm)"
+  "2026-11-28: Session 3 (Proposed vs decided records; hooks in .claude/hooks)"
+  "2026-11-28: Session 4 (doctor on macOS)"
+  "2026-11-28: Session 5 (pnpm at the root, Biome linting)"
+  "2026-11-28: Session 6 (progress check uses git)"
+  "2026-11-28: Session 5, continued (decision 0033: no shared handoff files)"
+  "2026-11-28: Session 5, continued (bats from pnpm: decision 0034)"
+  "2026-11-28: Session 4 on origin/main (docs Stop hook false positive in a fresh worktree; macOS)"
+  "2026-12-05: Merge \`origin/main\` (PR #1) into \`main\`, then push (macOS, worktree \`reconcile-main\`)"
+  "2026-12-05: Session 6 (rules as code: decision 0036)"
+  "2026-12-12: Land PR #2 (rules as code; eval stopped) (macOS, worktree \`barracuda\`)"
+  "2026-11-28: Session 5 (planning: open questions and Proposed decisions settled)"
+  "2026-12-12: Port the planning decisions onto \`main\` (macOS, worktree \`land-merges\`, branch \`aka5h2017/port-planning-decisions\`)"
+  "2026-12-05: Session 6 (build specs: decision 0036, Proposed)"
+  "2026-12-12: Land PR #3 (build specs) on top of the planning decisions (macOS, worktree \`specs\`)"
+  "2026-12-12: Service connections: the owner's three answers (macOS, worktree \`specs\`)"
+  "2026-12-13: The owner's spec-review answers (macOS, worktree \`specs\`)"
+  "2026-12-13: Wave 0 and wave 1 specs approved; merge PR #3 (macOS, worktree \`specs\`)"
+)
+
+# done_text <file>: the non-blank lines of a session file's Done section.
+done_text() { awk '/^## Done$/ { on = 1; next } /^## / { on = 0 } on && NF' "$1"; }
+
+@test "A11: every entry of the old docs/session-log.md exists as one file in agent-sessions/" {
+  local h n matches
+  n=0
+  for h in "${OLD_LOG_HEADINGS[@]}"; do
+    n=$((n + 1))
+    matches="$(grep -rlxF -- "### $h" "$REPO_ROOT/agent-sessions" | wc -l | tr -d ' ')"
+    [[ "$matches" == 1 ]] || fail "entry $n ('$h') is in $matches session files, not 1"
+  done
+  assert_equal "$n" 29
+  # Each migrated file is a filled-in session file.
+  run bash -c "ls '$REPO_ROOT'/agent-sessions/*/*/*--session-log-*.md | wc -l"
+  assert_output --regexp '^ *29$'
+  run grep -rl --include='*--session-log-*.md' -- '<!-- fill in' "$REPO_ROOT/agent-sessions"
+  assert_failure
+}
+
+@test "A11: each migrated file's Done section is its entry's text, unchanged" {
+  # The old log is in history at $OLD_LOG_COMMIT. A shallow clone (CI) may not
+  # have it; then the headings test above still holds.
+  if ! git -C "$REPO_ROOT" cat-file -e "$OLD_LOG_COMMIT:docs/session-log.md" 2>/dev/null; then
+    return 0
+  fi
+  local old="$BATS_TEST_TMPDIR/old-log.md" h file expected n=0
+  git -C "$REPO_ROOT" show "$OLD_LOG_COMMIT:docs/session-log.md" > "$old"
+  for h in "${OLD_LOG_HEADINGS[@]}"; do
+    n=$((n + 1))
+    file="$(grep -rlxF -- "### $h" "$REPO_ROOT/agent-sessions")"
+    expected="$(awk -v h="### $h" '$0 == h { on = 1; next } /^### / { on = 0 } on && NF' "$old")"
+    [[ "$(done_text "$file")" == "$expected" ]] || fail "entry $n ('$h'): $file's Done section differs from the old entry"
+  done
+}
+
 # --- merging ------------------------------------------------------------------
 
 @test "A12: two branches that each add a session file, an issue and an awaiting item merge into main without a conflict" {

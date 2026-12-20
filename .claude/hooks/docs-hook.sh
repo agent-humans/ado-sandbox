@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Claude Code hook that runs scripts/check-docs.sh.
 #   docs-hook.sh post   PostToolUse on Edit|Write: checks after a .md file changes
-#   docs-hook.sh stop   Stop: full check, including docs/progress.md, before the
-#                       agent finishes
+#   docs-hook.sh stop   Stop: the same check, before the agent finishes (the
+#                       session handoff is checked by scripts/session.sh check,
+#                       a Stop hook of its own: decision 0033)
 # Exit 2 sends the failures back to the agent so it fixes them.
 # conventions: no-errexit (it collects the checker's failures and reports them)
 set -uo pipefail
@@ -19,7 +20,7 @@ case "$mode" in
       *.md) ;;
       *) exit 0 ;;
     esac
-    if ! out="$(bash "$ROOT/scripts/check-docs.sh" --no-progress 2>&1)"; then
+    if ! out="$(bash "$ROOT/scripts/check-docs.sh" 2>&1)"; then
       printf '%s\n' "$out" >&2
       echo "Docs check failed after editing $file. Fix these before you finish (see .claude/skills/update-docs/SKILL.md)." >&2
       exit 2

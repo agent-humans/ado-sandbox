@@ -1,13 +1,13 @@
 # Decision records
 
-**Last updated:** 2026-12-13
+**Last updated:** 2026-12-20
 
-This folder is the permanent log of decisions about ci-sandbox: what was decided, why, and what was rejected. Records are short and numbered. Each is explicitly **Proposed** (a draft) or decided, and decided records are **append-only** ([0026](0026-proposed-drafts-accepted-append-only.md)).
+This folder is the permanent log of decisions about ci-sandbox: what was decided, why, and what was rejected. Records are short. Each is explicitly **Proposed** (a draft) or decided, and decided records are **append-only** ([0026](0026-proposed-drafts-accepted-append-only.md)).
 
 ## Rules
 
-1. **One decision per file**, named `NNNN-short-slug.md`, for example `0012-bash-only-steps.md`. Numbers are four digits, sequential, and never reused, even for rejected records.
-2. **An explicit status.** The last line of every record's `## Status history` is one of `Proposed`, `Accepted`, `Rejected`, `Deprecated` or `Superseded by NNNN`. `scripts/check-docs.sh` fails a record without one.
+1. **One decision per file.** New records are named by date and slug, `YYYY-MM-DD-<slug>.md`, for example `2026-12-12-proxy-per-run.md` ([0055](0055-dated-decision-records-generated-registries.md)). The date is the record's `Date:` line; the slug is lowercase letters, digits and hyphens, and no two dated records share one. Numbered records end at 0062. The records before then keep their `NNNN-short-slug.md` names, for example `0012-bash-only-steps.md`, and no new numbered record is added. Link a record by its file name.
+2. **An explicit status.** The last line of every record's `## Status history` is one of `Proposed`, `Accepted`, `Rejected`, `Deprecated` or `Superseded by <record>`. `scripts/check-docs.sh` fails a record without one.
 3. **Proposed records are drafts.** While the committed status is `Proposed`, the text may be revised. Agents may write and revise Proposed records, but only the repository owner moves a record out of Proposed, by appending the new status.
 4. **Decided records are append-only.** Once a status other than `Proposed` is committed, the existing text is never edited or deleted. Two kinds of change are allowed, and both only add lines at the end:
    - **Status changes:** append a line to the record's `## Status history`, for example `- 2027-03-02: Superseded by [0021](0021-fresh-container-per-job.md)`.
@@ -15,11 +15,11 @@ This folder is the permanent log of decisions about ci-sandbox: what was decided
 5. **Changing a decided record means a new record.** The new record says `Supersedes: [NNNN](...)` and explains what changed. Then append `Superseded by` to the old record's status history.
 6. **No record is deleted.** A dropped proposal is marked `Rejected`.
 7. **Record rejected options too**, when they were seriously considered. A `Rejected` record stops the same question from being argued again without new information.
-8. **Start from the template:** copy [0000-template.md](0000-template.md). Keep records short: one screen is the target.
+8. **Start from the template:** copy [0000-template.md](0000-template.md) to `YYYY-MM-DD-<slug>.md`. Fill in its `Summary:` line (`<Decision>: <Chosen>`), which becomes the record's row in the `docs/architecture.md` §9 summary. Keep records short: one screen is the target.
 9. **Flow:** a decision that changes a rule goes into `AGENTS.md` first, then down through `docs/`, as the [update-docs skill](../../.claude/skills/update-docs/SKILL.md) describes. The record holds the reasoning. `AGENTS.md` holds the resulting rule. `docs/architecture.md` holds the design.
 10. **No personal names, secrets or internal URLs.** Use roles, such as "Repository owner".
 
-This README is the one file in the folder that is edited in place. Update a row in the index whenever a record's status history changes.
+This README is the one file in the folder that is edited in place, and its index is generated: never edit the index by hand. After adding a record or changing its status history, run `bash scripts/gen-registries.sh`, which rewrites the index below and the §9 summary from the records' headers (`scripts/check-docs.sh` fails while either is out of date).
 
 ## Status lifecycle
 

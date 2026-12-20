@@ -23,7 +23,7 @@ Before you call a change done (every test here was written before its artifact; 
 4. Building with each optional build arg set to `true` still succeeds. For a quick check, at least build with all of them enabled at once. A change to either Dockerfile must build on both `linux/amd64` and `linux/arm64` (natively, or the other one with `docker buildx build --platform`). If you could build only one, say which.
 5. `tests/pipeline-test.bats` and `tests/runner-test.bats` pass. Every example and every pipeline in `examples/pipelines/` produces the expected exit code and output. The tests include a deliberately failing step, a pipeline with a `task:` step that must be rejected before anything runs, and a two-job pipeline showing that the second job doesn't see the first job's installs or workspace changes, and that the host workspace is unchanged after the run.
 6. `scripts/check-shell.sh` (ShellCheck 0.10+ on the host, [0035](../../../docs/decisions/0035-shellcheck-on-the-host.md)) passes on all shell scripts, and `scripts/check-lint.sh` (Biome, [0030](../../../docs/decisions/0030-lint-and-format-with-biome.md)) passes on every file type Biome supports.
-7. `scripts/check-docs.sh` passes.
+7. `scripts/check-docs.sh` passes, including `scripts/gen-registries.sh --check` (the generated tables are current: [0055](../../../docs/decisions/0055-dated-decision-records-generated-registries.md)).
 8. `scripts/check-tests.sh --all` and `scripts/check-guards.sh` pass, and `tests/run-all.sh` passes with no `docker` tests skipped.
 9. `scripts/check-red.sh --all` passes: every test fails without its artifacts.
 
@@ -31,8 +31,8 @@ If you cannot run Docker in your environment, say so explicitly. Do not claim th
 
 Then commit at the end of the change, once all checks pass, with the attribution trailer. Work happens in a worktree on its own branch, never on `main` ([0031](../../../docs/decisions/0031-work-in-worktrees-merge-locally.md)):
 
-1. Run every check above in the worktree, and commit there.
-2. Merge the branch into local `main` (`git merge` from the main checkout) only when the checks pass. If a check can't run (for example, there's no Docker), say so, and don't merge without the owner's OK.
-3. Run the checks again on `main` after the merge. If they fail, fix the problem in a worktree; don't commit on `main`.
+1. Run every check above in the worktree, and commit there. Then fill in your session file, run `bash scripts/session.sh head`, and commit the session file ([0033](../../../docs/decisions/0033-one-file-per-session-no-shared-files.md)).
+2. **Merge gate:** `bash scripts/session.sh check` passes in the worktree: the branch adds a filled-in session file whose `head` matches, and changes no other session's file. Merge the branch into local `main` (`git merge` from the main checkout) only when it and the checks pass. If a check can't run (for example, there's no Docker), say so, and don't merge without the owner's OK.
+3. Run the checks again on `main` after the merge. If they fail, fix the problem in a worktree; don't commit on `main`. When `main` gained a decision record or a spec since your branch started, merge `main` into your branch in the worktree first and run `bash scripts/gen-registries.sh` there, so the generated tables are rebuilt before the merge ([0055](../../../docs/decisions/0055-dated-decision-records-generated-registries.md)).
 
 Never push without being asked.
